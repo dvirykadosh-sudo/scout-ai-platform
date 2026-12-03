@@ -6,12 +6,13 @@ import { assertProductionSafe, config } from "./config.js";
 import { openDb } from "./db.js";
 import { createMailer } from "./email.js";
 import { seedIfEmpty } from "./seed.js";
+import { ensureLibrary } from "./library/index.js";
 import { installProcessGuards } from "./server-errors.js";
 
 assertProductionSafe();
 
 const db = openDb();
-const seeded = seedIfEmpty(db);
+const seeded = seedIfEmpty(db) + ensureLibrary(db);
 const adminCreated = ensureAdmin(db);
 timingDummyRounds(); // מחשבים מראש את ההשוואה לחשבון לא קיים, כדי שהכניסה הראשונה אחרי עלייה לא תהיה איטית יותר
 const mailer = createMailer(db, config.smtp);

@@ -1,0 +1,28 @@
+// שלב 123: מאגר של 100 פעולות מוכנות מכל הסוגים. מתווסף למאגר החי בלי לגעת בקיים (לפי שם, רק פעולות זרע).
+import { insertActivity } from "../activities.js";
+import { MIDOT } from "../shared/constants.js";
+import { PEAK } from "./peak.js";
+import { CONTENT } from "./content.js";
+import { VALUE } from "./value.js";
+import { INTRO, SUMMARY } from "./intro.js";
+import { SOCIAL } from "./social.js";
+import { FIELD } from "./field.js";
+
+export const LIBRARY = [...PEAK, ...CONTENT, ...VALUE, ...INTRO, ...SUMMARY, ...SOCIAL, ...FIELD];
+
+const conclusion = (value) => `הסיכום מחבר בין "${value}" לבין ${MIDOT.d.label} (${MIDOT.d.text}) ו${MIDOT.h.label} (${MIDOT.h.text}).`;
+
+/** מוסיף למאגר כל פעולה מהספרייה שעוד לא קיימת (לפי שם). מחזיר כמה נוספו. כבוי עם LIBRARY_SEED=0. */
+export function ensureLibrary(db, env = process.env) {
+  if (env.LIBRARY_SEED === "0") return 0;
+  const has = db.prepare("SELECT 1 FROM activities WHERE title = ? AND is_seed = 1");
+  let added = 0;
+  for (const a of LIBRARY) {
+    if (has.get(a.title)) continue;
+    const stages = a.stages.map((s) => ({ ...s }));
+    stages[4].content = `${stages[4].content} ${conclusion(a.leadingValue)}`;
+    insertActivity(db, { ...a, stages, tribe: "שבט מעוז", battalion: "", groupSize: 20, conclusionNote: conclusion(a.leadingValue), isSeed: true });
+    added += 1;
+  }
+  return added;
+}
