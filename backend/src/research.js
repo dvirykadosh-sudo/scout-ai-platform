@@ -33,27 +33,48 @@ export function related(topic, text) {
   return words.some((w) => hay.includes(w) || (w.length > 3 && /^[הוכלבמש]/.test(w) && hay.includes(w.slice(1))));
 }
 
+/** כותרות מועמדות לערך: הביטוי המלא, ואז כל מילה (מהסוף להתחלה, כי בעברית הנושא העיקרי הוא לרוב בסוף) עם ובלי אות יחס בתחילתה. */
+export function titleCandidates(topic) {
+  const words = String(topic || "").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3).reverse();
+  const out = [clip(topic, 80)];
+  for (const w of words) {
+    out.push(w);
+    if (w.length > 3 && /^[הוכלבמש]/.test(w)) out.push(w.slice(1));
+  }
+  return [...new Set(out)].slice(0, 10);
+}
+
+// שלב 115: מחפשים ערכים לפי כותרת מדויקת בלבד. חיפוש חופשי החזיר ערכים לא מתאימים (לדוגמה "טיסה ליפן" הביא ערך על התרסקות מטוס).
 async function wikipedia(fetchImpl, topic) {
+  const cands = titleCandidates(topic);
   const q = new URLSearchParams({
     action: "query",
     format: "json",
-    generator: "search",
-    gsrsearch: topic,
-    gsrlimit: "1",
-    prop: "extracts|info",
+    titles: cands.join("|"),
+    redirects: "1",
+    prop: "extracts|info|pageprops",
     exintro: "1",
     explaintext: "1",
     exchars: "1200",
+    exlimit: "max",
     inprop: "url",
-    redirects: "1",
+    ppprop: "disambiguation",
   });
   const j = await getJson(fetchImpl, `https://he.wikipedia.org/w/api.php?${q}`);
-  const page = Object.values(j?.query?.pages || {})[0];
-  const extract = clip(page?.extract, 1200);
-  const url = String(page?.fullurl || "");
-  if (!page?.title || extract.length < 60 || !/^https:\/\/he\.wikipedia\.org\//.test(url)) return null;
-  if (!related(topic, `${page.title} ${extract}`)) return null;
-  return { title: clip(page.title, 120), extract, url, source: "ויקיפדיה" };
+  const redirect = new Map((j?.query?.redirects || []).map((r) => [r.from, r.to]));
+  const normalized = new Map((j?.query?.normalized || []).map((r) => [r.from, r.to]));
+  const byTitle = new Map(Object.values(j?.query?.pages || {}).map((p) => [p.title, p]));
+  for (const c of cands) {
+    const t1 = normalized.get(c) ?? c;
+    const page = byTitle.get(redirect.get(t1) ?? t1);
+    if (!page || "missing" in page || page.pageprops?.disambiguation !== undefined) continue;
+    const extract = clip(page.extract, 1200);
+    const url = String(page.fullurl || "");
+    if (extract.length < 60 || !/^https:\/\/he\.wikipedia\.org\//.test(url)) continue;
+    if (!related(topic, `${page.title} ${extract}`)) continue;
+    return { title: clip(page.title, 120), extract, url, source: "ויקיפדיה" };
+  }
+  return null;
 }
 
 async function youtube(fetchImpl, topic, key) {

@@ -1,19 +1,24 @@
 // שלב 115: חקירת נושא ברשת (ויקיפדיה ויוטיוב) עם קישורים אמיתיים בלבד
 import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { researchTopic, researchable, related, clearResearchCache, youtubeSearchUrl } from "../src/research.js";
+import { researchTopic, researchable, related, titleCandidates, clearResearchCache, youtubeSearchUrl } from "../src/research.js";
 import { startEnv } from "./helpers/cal76-env.js";
 
 const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
-const WIKI = {
-  query: { pages: { 1: { title: "יפן", extract: "יפן היא מדינת אי במזרח אסיה, שבירתה טוקיו. היא מורכבת מארבעה איים עיקריים והיא ידועה בתרבותה העשירה ובמסורת הציור והכתיבה שלה.", fullurl: "https://he.wikipedia.org/wiki/יפן" } } },
+const JAPAN = { pageid: 1, title: "יפן", extract: "יפן היא מדינת אי במזרח אסיה, שבירתה טוקיו. היא מורכבת מארבעה איים עיקריים והיא ידועה בתרבותה העשירה ובמסורת הציור והכתיבה שלה.", fullurl: "https://he.wikipedia.org/wiki/יפן" };
+// תשובת ויקיפדיה לבקשת titles: ערכים שלא קיימים מסומנים missing, ושאר הכותרות מוחזרות
+const wikiFor = (url) => {
+  const titles = decodeURIComponent(new URL(url).searchParams.get("titles") || "").split("|");
+  const pages = {};
+  titles.forEach((t, i) => (pages[t === "יפן" ? "1" : `-${i + 1}`] = t === "יפן" ? JAPAN : { title: t, missing: "" }));
+  return { query: { pages } };
 };
 const YT = { items: [{ id: { videoId: "CSSnD9b1VUQ" }, snippet: { title: "איך מציירים מקדש יפני", channelTitle: "ציירים" } }, { id: { videoId: "bad" }, snippet: { title: "מזהה לא תקין", channelTitle: "x" } }, { id: { videoId: "aaaaaaaaaaa" }, snippet: { title: "", channelTitle: "x" } }] };
 
 function fakeFetch(calls = []) {
   return async (url) => {
     calls.push(String(url));
-    if (String(url).includes("wikipedia.org")) return json(WIKI);
+    if (String(url).includes("wikipedia.org")) return json(wikiFor(String(url)));
     if (String(url).includes("googleapis.com/youtube")) return json(YT);
     throw new Error("unexpected " + url);
   };
@@ -54,9 +59,22 @@ describe("שלב 115: חקירת נושא", () => {
     assert.ok(r.searchUrl);
   });
 
-  it("ערך לא קשור לנושא נזרק (בעיקר בסלנג)", async () => {
+  it("נושא בסלנג בלי ערך בשם מדויק לא מקבל ערך אקראי", async () => {
     const r = await researchTopic("למה כולם בפלאפון", { fetchImpl: fakeFetch(), env: {} });
     assert.equal(r.summary, null);
+  });
+
+  it("חיפוש לפי כותרת מדויקת בלבד: אין חיפוש חופשי, והמילה האחרונה עדיפה", async () => {
+    const calls = [];
+    await researchTopic("טיסה ליפן", { fetchImpl: fakeFetch(calls), env: {} });
+    const u = new URL(calls.find((c) => c.includes("wikipedia.org")));
+    assert.equal(u.searchParams.get("generator"), null);
+    assert.deepEqual(titleCandidates("טיסה ליפן").slice(0, 3), ["טיסה ליפן", "ליפן", "יפן"]);
+  });
+
+  it("דף פירושונים לא נבחר", async () => {
+    const f = async () => json({ query: { pages: { 5: { title: "יפן", extract: "יפן יכול להתייחס ל: מדינה, שם פרטי ועוד הרבה דברים אחרים שונים", fullurl: "https://he.wikipedia.org/wiki/x", pageprops: { disambiguation: "" } } } } });
+    assert.equal((await researchTopic("יפן", { fetchImpl: f, env: {} })).summary, null);
   });
 
   it("related מתעלם מאות יחס בתחילת מילה", () => {
