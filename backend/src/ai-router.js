@@ -183,12 +183,16 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
       // שלב 69: תמונה נשלחת רק ל-Gemini (Groq לא מקבל תמונות, ו-Anthropic בתשלום)
       if (o.image) pool = pool.filter((id) => id === "gemini");
       let lastErr = null;
+      const trace = []; // שלב 106: מה בפועל נוסה, לאבחון
       // שלב 82: מכסת AI יומית לפי תפקיד. חריגה זורקת, והקוראים חוזרים למחולל המקומי
       if (pool.length) takeAiQuotaFromContext();
       let stop = false;
       for (const id of pool) {
         if (stop) break;
-        if (usableNow(id) !== "ready") continue;
+        if (usableNow(id) !== "ready") {
+          trace.push(`${id}:skip(${usableNow(id)})`);
+          continue;
+        }
         const p = st[id];
         try {
           if (id === "anthropic") requireAiBudget();
@@ -202,7 +206,11 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
           try {
             // שלב 84: ניסיון חוזר אחד לאותו ספק בתקלה זמנית (5xx או רשת), עם המתנה קצרה, לפני מעבר לספק הבא
             const { res, read } = await callWithRetry(id, p, model, opt);
-            if (res.status === 404 && p.models.length > 1) continue; // דגם שלא קיים: הבא אחריו
+            trace.push(`${id}/${model}:${res.status}`);
+            if (res.status === 404) {
+              lastErr = new Error(`${id}/${model} HTTP 404`);
+              if (p.models.length > 1) continue; // דגם שלא קיים: הבא אחריו
+            }
             if (res.status === 429) {
               const ra = Number(res.headers?.get?.("retry-after"));
               cool(id, Math.min(Math.max(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 60_000, 5_000), 15 * 60_000), "rate-limit");
@@ -242,7 +250,7 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
       }
       // שלב 105: כשאף ספק לא נוסה, הסיבה נרשמת במפורש (מצב כל ספק ואם השליחה החוצה פתוחה), ולא רק "אין ספק"
       const why = ids.map((id) => `${id}:${usableNow(id)}`).join(",");
-      const err = new AiUnavailable(lastErr ? `no provider answered (${lastErr.message})` : `no AI provider available (external=${isOn() ? "on" : "off"}; ${why})`);
+      const err = new AiUnavailable(lastErr ? `no provider answered (${lastErr.message}; trace=${trace.join(",") || "-"})` : `no AI provider available (external=${isOn() ? "on" : "off"}; ${why}; pool=${pool.join("|") || "-"}; trace=${trace.join(",") || "-"})`);
       throw err;
     },
   };
