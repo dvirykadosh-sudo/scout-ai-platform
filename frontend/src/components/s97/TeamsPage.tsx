@@ -38,9 +38,12 @@ export function TeamsPage() {
   if (!ready) return <Skeleton lines={4} />;
   if (!token)
     return (
-      <p className="card">
-        צריך להתחבר. <Link href="/login?next=/teams">כניסה</Link>
-      </p>
+      <>
+        <h1 className="sr-only">צוותים</h1>
+        <p className="card">
+          צריך להתחבר. <Link href="/login?next=/teams">כניסה</Link>
+        </p>
+      </>
     );
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     try {

@@ -20,7 +20,7 @@ export function LivePreview({ form, sel, style }: { form: PreviewForm; sel: Reco
   const tone = (STYLE_OPTIONS.tone.options as Record<string, string>)[style.tone];
 
   return (
-    <aside className="live-preview card glass" aria-labelledby="preview-title">
+    <section className="live-preview card glass" aria-labelledby="preview-title">
       <h2 id="preview-title" className="section-title">
         תצוגה מקדימה
       </h2>
@@ -51,6 +51,6 @@ export function LivePreview({ form, sel, style }: { form: PreviewForm; sel: Reco
         <p className="hint">עוד לא נבחרו שיטות.</p>
       )}
       {missing.length > 0 && <p className="hint">עוד חסר: {missing.join(", ")}.</p>}
-    </aside>
+    </section>
   );
 }

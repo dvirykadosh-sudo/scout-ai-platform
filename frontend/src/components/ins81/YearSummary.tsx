@@ -34,15 +34,19 @@ export function YearSummary() {
       .then(setD)
       .catch((e) => setErr(errorMessage(e)));
   }, [token]);
-  if (!ready) return <Skeleton lines={4} />;
+  const h1 = <h1 className="sr-only">סיכום שנת הצופים</h1>;
+  if (!ready) return <>{h1}<Skeleton lines={4} /></>;
   if (!token)
     return (
-      <p className="card">
-        צריך להתחבר. <Link href="/login?next=/insights/year">כניסה</Link>
-      </p>
+      <>
+        {h1}
+        <p className="card">
+          צריך להתחבר. <Link href="/login?next=/insights/year">כניסה</Link>
+        </p>
+      </>
     );
-  if (err) return <p role="alert">{err}</p>;
-  if (!d) return <Skeleton lines={6} />;
+  if (err) return <>{h1}<p role="alert">{err}</p></>;
+  if (!d) return <>{h1}<Skeleton lines={6} /></>;
   const s = d.summary;
   return (
     <article className="i81-year">

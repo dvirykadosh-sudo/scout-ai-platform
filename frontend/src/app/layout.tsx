@@ -71,7 +71,15 @@ export const metadata: Metadata = {
   applicationName: "מחולל פעולות",
   // שלב 85: התקנה כאפליקציה גם באייפון (מסך הבית, שורת מצב, אייקון)
   appleWebApp: { capable: true, title: "מחולל פעולות", statusBarStyle: "black-translucent" },
-  icons: { apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },
+  // שלב 129: קישורי אייקון מפורשים (בלי זה הדף לא הכריז על אייקון, ודפדפנים ביקשו favicon.ico וקיבלו 404)
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   formatDetection: { telephone: false },
   alternates: { canonical: "./" },
   robots: INDEXING ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" } } : { index: false, follow: false },

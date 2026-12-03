@@ -5,7 +5,7 @@ const SUGGEST: [string, string][] = [["/library", "מאגר הפעולות"], ["
 
 export default function NotFound() {
   return (
-    <main id="main" style={{ maxWidth: 560, margin: "10vh auto", padding: 16, textAlign: "center" }}>
+    <div style={{ maxWidth: 560, margin: "10vh auto", padding: 16, textAlign: "center" }}>
       <h1>הדף לא נמצא</h1>
       <p>ייתכן שהקישור ישן או שנכתב בו משהו לא נכון. אפשר לחפש פעולה:</p>
       <form action="/library" method="get" role="search" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "12px 0" }}>
@@ -29,6 +29,6 @@ export default function NotFound() {
           חזרה לדף הבית
         </Link>
       </p>
-    </main>
+    </div>
   );
 }

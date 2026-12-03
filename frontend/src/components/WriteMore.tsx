@@ -467,11 +467,20 @@ export function SharedView({ token }: { token: string }) {
   }, [d, token, cur]);
   if (err)
     return (
-      <p className="error-box" role="alert">
-        {err} <Link href="/">לדף הראשי</Link>
-      </p>
+      <>
+        <h1 className="sr-only">פעולה משותפת</h1>
+        <p className="error-box" role="alert">
+          {err} <Link href="/">לדף הראשי</Link>
+        </p>
+      </>
     );
-  if (!d) return <Skeleton lines={5} />;
+  if (!d)
+    return (
+      <>
+        <h1 className="sr-only">פעולה משותפת</h1>
+        <Skeleton lines={5} />
+      </>
+    );
   const m = d.meta;
   return (
     <article className="write-shared">

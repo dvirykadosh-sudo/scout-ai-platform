@@ -87,7 +87,13 @@ export function TrailMap() {
     return m;
   }, [shown, t]);
 
-  if (!token) return <p className="card">צריך להתחבר כדי לראות את שביל השנה.</p>;
+  if (!token)
+    return (
+      <>
+        <h1 className="sr-only">מפת שביל השנה</h1>
+        <p className="card">צריך להתחבר כדי לראות את שביל השנה.</p>
+      </>
+    );
   if (error)
     return (
       <p className="error-box" role="alert">

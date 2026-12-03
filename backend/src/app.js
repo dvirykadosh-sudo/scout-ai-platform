@@ -189,7 +189,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   // CORS: only the configured site origin (same-origin calls need no CORS at all); no wildcard, no credentials
   // שלב 91: CORS לרשימת מקורות מפורשת (WEB_ORIGIN, ואפשר כמה מופרדים בפסיק ב-CORS_ORIGINS). בלי כוכבית ובלי credentials
   const corsList = [config.webOrigin, ...String(process.env.CORS_ORIGINS || "").split(",")].map((x) => x.trim()).filter((x) => /^https?:\/\/[^/\s]+$/.test(x));
-  app.use(cors({ origin: (o, cb) => cb(null, !!o && corsList.includes(o) ? o : false), methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-CSRF-Token"], maxAge: 600 }));
+  app.use(cors({ origin: (o, cb) => cb(null, !!o && corsList.includes(o) ? o : false), methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-CSRF-Token", "X-Page"], maxAge: 600 }));
   // שלב 58: גוף של עד 3MB נקרא רק אם נשלחה כותרת התחברות (האימות המלא נעשה בנתיב עצמו)
   app.use("/api/chat", (req, res, next) => {
     const h = req.headers.authorization || req.headers["x-maoz-ext"];

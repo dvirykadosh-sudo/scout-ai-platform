@@ -78,9 +78,12 @@ export function TribePage() {
   if (!ready) return <Skeleton lines={4} />;
   if (!token)
     return (
-      <p className="card">
-        צריך להתחבר. <Link href="/login?next=/tribe">כניסה</Link>
-      </p>
+      <>
+        <h1 className="sr-only">ניהול שבט</h1>
+        <p className="card">
+          צריך להתחבר. <Link href="/login?next=/tribe">כניסה</Link>
+        </p>
+      </>
     );
   return (
     <>

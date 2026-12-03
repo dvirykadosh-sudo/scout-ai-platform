@@ -380,7 +380,13 @@ export function Wrapped() {
       .catch((e) => setError(errorMessage(e)));
   }, [tab, t, token]);
 
-  if (!token) return <p className="card">צריך להתחבר כדי לראות את סיכום השנה.</p>;
+  if (!token)
+    return (
+      <>
+        <h1 className="sr-only">סיכום השנה</h1>
+        <p className="card">צריך להתחבר כדי לראות את סיכום השנה.</p>
+      </>
+    );
   if (error)
     return (
       <p className="error-box" role="alert">
