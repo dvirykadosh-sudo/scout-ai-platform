@@ -498,8 +498,82 @@ html.hc .safety {
   margin: 0 0 8px;
 }
 .research-videos {
-  margin: 0 0 8px;
-  padding-inline-start: 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.video-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 14px);
+  text-decoration: none !important;
+  background: var(--field);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.video-tile:hover { transform: translateY(-1px); border-color: var(--accent); }
+.video-play {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--on-accent);
+  font-size: 0.9rem;
+}
+.video-text { display: grid; gap: 2px; min-width: 0; }
+.video-title { font-weight: 600; line-height: 1.35; }
+.video-meta { font-size: 0.82rem; color: var(--muted); }
+
+/* 119: חלקים ממוספרים בתוך שלב */
+.part-intro { margin: 0 0 10px; }
+.part-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.part-card {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: var(--r-md, 14px);
+  background: var(--field);
+}
+.part-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.part-n {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.part-title { font-size: 1rem; }
+.part-min {
+  margin-inline-start: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.part-body { margin: 8px 0 0; line-height: 1.6; }
+.part-eq { margin: 8px 0 0; font-size: 0.9rem; color: var(--muted); }
+.part-eq span {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--tint-c, rgba(123, 224, 184, 0.14));
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.78rem;
 }
 .research a {
   text-decoration: underline;

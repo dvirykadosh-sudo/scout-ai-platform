@@ -4,6 +4,31 @@ import { KIND_LABELS } from "@/lib/kind-labels";
 import { StatPill } from "./v21/StatPill";
 import { StatStrip } from "./v21/StatStrip";
 import type { Activity } from "@/lib/types";
+import { parseParts } from "@/lib/parts";
+
+/** שלב 119: תוכן שלב, וכשיש בו חלקים ממוספרים מציג אותם ככרטיסים עם זמן וציוד. */
+export function StageContent({ content }: { content: string }) {
+  const parsed = parseParts(content);
+  if (!parsed) return <>{content}</>;
+  return (
+    <>
+      {parsed.intro && <p className="part-intro">{parsed.intro}</p>}
+      <ol className="part-list">
+        {parsed.parts.map((p) => (
+          <li key={p.n} className="part-card">
+            <div className="part-head">
+              <span className="part-n" aria-hidden="true">{p.n}</span>
+              <strong className="part-title">{p.title}</strong>
+              {p.minutes ? <span className="part-min">{p.minutes} דק'</span> : null}
+            </div>
+            <p className="part-body">{p.body}</p>
+            {p.equipment && <p className="part-eq"><span>ציוד</span> {p.equipment}</p>}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
 
 export function StageTable({ stages }: { stages: Activity["stages"] }) {
   return (
@@ -26,7 +51,7 @@ export function StageTable({ stages }: { stages: Activity["stages"] }) {
               </th>
               <td data-label="שכבה חינוכית">{s.layer}</td>
               <td data-label="תוכן" className="stage-content">
-                {s.content}
+                <StageContent content={s.content} />
               </td>
             </tr>
           ))}
@@ -71,10 +96,13 @@ export function ResearchCard({ research }: { research?: Activity["research"] }) 
         <ul className="research-videos">
           {videos.map((v) => (
             <li key={v.url}>
-              <a href={v.url} target="_blank" rel="noopener noreferrer">
-                ▶ {v.title}
+              <a href={v.url} target="_blank" rel="noopener noreferrer" className="video-tile">
+                <span className="video-play" aria-hidden="true">▶</span>
+                <span className="video-text">
+                  <span className="video-title">{v.title}</span>
+                  <span className="video-meta">{v.channel ? `${v.channel} · ` : ""}יוטיוב</span>
+                </span>
               </a>
-              {v.channel ? <span> · {v.channel}</span> : null}
             </li>
           ))}
         </ul>
