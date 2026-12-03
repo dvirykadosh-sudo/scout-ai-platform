@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { INDEXING, siteUrl } from "@/lib/seo";
 import { MIN_ITEMS, THEMES, topicBySlug, topicItems } from "@/lib/topics95";
 
-// נושא שלא קיים: עמוד "לא נמצא" עם noindex (הסטטוס נשאר 200 בגלל הזרמת העמוד; מגבלה מתועדת)
+// נושא שלא קיים: עמוד "לא נמצא". קוד 404 אמיתי נקבע בשרת (backend/src/topics-guard.js), כי Next כבר שלח 200 בהזרמה
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const t = topicBySlug((await params).slug);

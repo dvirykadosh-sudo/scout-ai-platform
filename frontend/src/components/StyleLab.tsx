@@ -49,8 +49,12 @@ export function StyleLabModal({ open, onClose, snap, token, onInsert }: { open: 
   const loadProfiles = () => api<{ profiles: Profile[] }>("/api/write/lab/profiles", { token }).then((r) => setProfiles(r.profiles)).catch(err);
   const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { err(e); } finally { setBusy(false); } };
 
-  useEffect(() => { if (open) { loadProfiles(); setAn(null); setRw(null); setScore(null); setReview(null); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
-  useEffect(() => { if (open && tab === "mine" && !mine) api<MyStyle>("/api/write/lab/my-style", { token }).then(setMine).catch(err); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open, tab]);
+  // נטען רק בפתיחה (loadProfiles נוצרת מחדש בכל רינדור ולכן לא בתלויות)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { loadProfiles(); setAn(null); setRw(null); setScore(null); setReview(null); } }, [open]);
+  // נטען פעם אחת כשנכנסים ללשונית "הסגנון שלי"
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open && tab === "mine" && !mine) api<MyStyle>("/api/write/lab/my-style", { token }).then(setMine).catch(err); }, [open, tab]);
 
   const analyze = () => run(async () => setAn(await api<Analysis>("/api/write/lab/analyze", { method: "POST", token, body: docBody(snap) })));
   const saveProfile = () => run(async () => {

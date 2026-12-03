@@ -228,7 +228,9 @@ export function StoryQuizModal({ open, onClose, snap, token, onInsert }: { open:
       setStories(s.ideas); setQuiz(q);
     } catch (e) { toast(errorMessage(e), { kind: "error" }); }
   };
-  useEffect(() => { if (open) void run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  // רץ רק בפתיחה
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) void run(); }, [open]);
   return (
     <Modal open={open} onClose={onClose} title="פתיחה וחידון" wide footer={<Close onClose={onClose} />}>
       <h3>הצעות לפתיחה</h3>

@@ -1,0 +1,150 @@
+[
+ {
+  "key": "GET /api/health",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": {
+   "ok": true,
+   "time": "2026-01-01T00:00:00.000Z",
+   "boot": "0123456789ab",
+   "build": "abc1234",
+   "maintenance": "",
+   "persist": "off"
+  }
+ },
+ {
+  "key": "GET /api/ready",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": {
+   "ready": true,
+   "build": "abc1234"
+  }
+ },
+ {
+  "key": "GET /api/health/data",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": {
+   "ok": true,
+   "integrity": "ok",
+   "persist": "off"
+  }
+ },
+ {
+  "key": "GET /api/activities",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": {
+   "items": [
+    {
+     "id": 5,
+     "title": "פעולת נעורים: ממונהג למנהיג",
+     "durationMin": 60,
+     "author": "צוות הדרכה",
+     "instructor": null,
+     "instructorRole": null,
+     "tribe": "שבט מעוז",
+     "battalion": "",
+     "ageGroup": "כיתה י' - מעורב",
+     "groupSize": 20,
+     "leadingValue": "מנהיגות ערכית",
+     "equipment": "כסף מונופול, כרטיסי ערכים, שעון עצר",
+     "safetyNotes": "במכרז: לוודא שאין בידוד חברתי של חניכים שלא רכשו ערך, ולהדגיש שזה משחק.",
+     "conclusionNote": "הסיכום מחבר בין \"מנהיגות ערכית\" לבין מידה ד' (הצופה רע לכל אדם ואח לכל צופה) ..."
+    },
+    {
+     "id": 4,
+     "title": "תחבורה ציבורית בשבת",
+     "durationMin": 30,
+     "author": "ליאור",
+     "instructor": null,
+     "instructorRole": null,
+     "tribe": "שבט מעוז",
+     "battalion": "",
+     "ageGroup": "כיתה ט' - מעורב",
+     "groupSize": 20,
+     "leadingValue": "כבוד הדדי ומציאת מכנה משותף",
+     "equipment": "דפי עמדות, דף סיכום",
+     "safetyNotes": "נושא פוליטי-דתי רגיש: לשמור על שיח מכבד, לא להציג אף עמדה כ'נכונה' ולא להכתיב...",
+     "conclusionNote": "הסיכום מחבר בין \"כבוד הדדי ומציאת מכנה משותף\" לבין מידה ד' (הצופה רע לכל אדם ..."
+    }
+   ],
+   "total": 5,
+   "page": 1,
+   "pageSize": 12
+  }
+ },
+ {
+  "key": "GET /api/activities/:id",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": {
+   "id": 1,
+   "title": "פעולת שיא - קדוש",
+   "durationMin": 50,
+   "author": "צוות הדרכה",
+   "instructor": null,
+   "instructorRole": null,
+   "tribe": "שבט מעוז",
+   "battalion": "",
+   "ageGroup": "כיתה ח' - מעורב",
+   "groupSize": 20,
+   "leadingValue": "קדושה כהתייחדות והקדשה למטרה משותפת",
+   "equipment": "נעליים, כיסוי עיניים, חפץ 'אוצר', קונוסים",
+   "safetyNotes": "תופסת קיצונית: להגדיר גבולות גזרה, לוודא משטח בטוח ולהוריד שעונים וצמידים.",
+   "conclusionNote": "הסיכום מחבר בין \"קדושה כהתייחדות והקדשה למטרה משותפת\" לבין מידה ד' (הצופה רע ..."
+  }
+ },
+ {
+  "key": "POST /api/auth/login",
+  "label": "סיסמה שגויה",
+  "status": 401,
+  "request": {
+   "username": "admin",
+   "password": "wrong-password"
+  },
+  "response": {
+   "error": {
+    "code": "BAD_CREDENTIALS",
+    "message": "פרטי ההתחברות שגויים"
+   }
+  }
+ },
+ {
+  "key": "GET /api/team97/teams",
+  "label": null,
+  "status": 200,
+  "request": null,
+  "response": []
+ },
+ {
+  "key": "POST /api/team97/teams",
+  "label": null,
+  "status": 201,
+  "request": {
+   "name": "צוות כיתה ח",
+   "kind": "grade"
+  },
+  "response": {
+   "id": 1
+  }
+ },
+ {
+  "key": "GET /api/team97/teams",
+  "label": "בלי התחברות",
+  "status": 401,
+  "request": null,
+  "response": {
+   "error": {
+    "code": "UNAUTHORIZED",
+    "message": "נדרשת התחברות"
+   }
+  }
+ }
+]

@@ -472,6 +472,8 @@ export function PlayerApp() {
       );
     }
     return <Skeleton lines={3} inline />;
+    // rate נוצרת מחדש בכל רינדור; התצוגה מתעדכנת לפי rated והמצב
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missing, ready, info, token, view, poll.offset, poll.slow, poll.refresh, code, loadInfo, rated]);
 
   return (

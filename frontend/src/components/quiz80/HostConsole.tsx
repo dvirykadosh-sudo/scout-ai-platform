@@ -4,7 +4,7 @@
 // המדריך רואה מי ענה (לא מה ענה), והתשובה הנכונה נחשפת לכולם רק בלחיצה או כשהזמן נגמר.
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { KIND_LABEL, codeSpaced, joinUrl, pct, phaseOf, remainingMs, screenUrl, secsCeil, type HostView, type QStats, type TeamRow } from "@/lib/quiz80";
 import { useAuth, useToast } from "../Providers";
@@ -208,7 +208,8 @@ export function HostConsole() {
     [id, token, poll],
   );
 
-  const primary = v?.state === "lobby" ? { what: "start" as const, label: "התחלת המשחק" } : v?.state === "question" ? { what: "reveal" as const, label: "חשיפת התשובה" } : v?.state === "reveal" ? { what: "next" as const, label: v.qi + 1 >= v.total ? "סיום ותוצאות" : "השאלה הבאה" } : null;
+  const vState = v?.state, vQi = v?.qi, vTotal = v?.total;
+  const primary = useMemo(() => vState === "lobby" ? { what: "start" as const, label: "התחלת המשחק" } : vState === "question" ? { what: "reveal" as const, label: "חשיפת התשובה" } : vState === "reveal" ? { what: "next" as const, label: (vQi ?? 0) + 1 >= (vTotal ?? 0) ? "סיום ותוצאות" : "השאלה הבאה" } : null, [vState, vQi, vTotal]);
 
   // קיצורים: רווח או Enter מתקדמים, P מקרן. לא כשמקלידים או כשכפתור ממוקד (שיפעל כרגיל)
   useEffect(() => {

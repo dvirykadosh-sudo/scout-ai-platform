@@ -56,7 +56,7 @@ export function Composer({ token }: { token: string }) {
   const [dry, setDry] = useState<DryRun | null>(null);
   const [idem, setIdem] = useState(() => newIdemKey(rnd()));
 
-  const all = contacts.data ?? [];
+  const all = useMemo(() => contacts.data ?? [], [contacts.data]);
   const chosen = useMemo(() => all.filter((c) => ids.includes(c.id)), [all, ids]);
   const hasTrainees = chosen.some((c) => c.audience === "trainees");
   const whenMs = when ? new Date(when).getTime() : 0;

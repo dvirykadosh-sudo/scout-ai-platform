@@ -1,5 +1,6 @@
 // שירות יחיד לפריסה: ה-API והאתר (Next.js) באותו פורט ובאותה כתובת.
 // הרצה: node backend/src/all.js  (אחרי: node run.mjs build-prod)
+import { hasBadEncoding, isUnknownTopicUrl } from "./topics-guard.js";
 import { cspNonce } from "./csp91.js";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -83,8 +84,10 @@ app.set("restartOnRestore", true);
 // Next.js כבר שלח "200" כשהוא מגלה זאת בתוך מבנה הטעינה, לכן הקוד נקבע כאן, לפני שהוא מתחיל.
 const LIB = /^\/library\/([^/?#]+)(?:\/(?:cards|brief))?\/?(?:[?#].*)?$/;
 app.use((req, res) => {
+  if (hasBadEncoding(req.url)) return res.status(400).type("text/plain; charset=utf-8").send("כתובת לא תקינה");
   const m = LIB.exec(req.url);
   if (m && m[1] !== "import" && !(/^\d{1,9}$/.test(m[1]) && getActivity(db, Number(m[1])))) res.statusCode = 404;
+  if (isUnknownTopicUrl(req.url)) res.statusCode = 404; // שלב 101: גם נושא שלא קיים
   cspNonce(req, res); // שלב 91: CSP עם nonce (רק כש-CSP_NONCE=1)
   return handle(req, res);
 });

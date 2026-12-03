@@ -220,6 +220,8 @@ export function ComfortWizard() {
           </>
         );
     }
+    // התצוגה תלויה במצב בלבד; הפונקציות נוצרות מחדש בכל רינדור ואינן משנות את התוצאה
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, c, set, voice, token, busy, saved]);
 
   return (

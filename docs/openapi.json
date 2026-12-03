@@ -31,7 +31,55 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "items": [
+            {
+             "id": 5,
+             "title": "פעולת נעורים: ממונהג למנהיג",
+             "durationMin": 60,
+             "author": "צוות הדרכה",
+             "instructor": null,
+             "instructorRole": null,
+             "tribe": "שבט מעוז",
+             "battalion": "",
+             "ageGroup": "כיתה י' - מעורב",
+             "groupSize": 20,
+             "leadingValue": "מנהיגות ערכית",
+             "equipment": "כסף מונופול, כרטיסי ערכים, שעון עצר",
+             "safetyNotes": "במכרז: לוודא שאין בידוד חברתי של חניכים שלא רכשו ערך, ולהדגיש שזה משחק.",
+             "conclusionNote": "הסיכום מחבר בין \"מנהיגות ערכית\" לבין מידה ד' (הצופה רע לכל אדם ואח לכל צופה) ..."
+            },
+            {
+             "id": 4,
+             "title": "תחבורה ציבורית בשבת",
+             "durationMin": 30,
+             "author": "ליאור",
+             "instructor": null,
+             "instructorRole": null,
+             "tribe": "שבט מעוז",
+             "battalion": "",
+             "ageGroup": "כיתה ט' - מעורב",
+             "groupSize": 20,
+             "leadingValue": "כבוד הדדי ומציאת מכנה משותף",
+             "equipment": "דפי עמדות, דף סיכום",
+             "safetyNotes": "נושא פוליטי-דתי רגיש: לשמור על שיח מכבד, לא להציג אף עמדה כ'נכונה' ולא להכתיב...",
+             "conclusionNote": "הסיכום מחבר בין \"כבוד הדדי ומציאת מכנה משותף\" לבין מידה ד' (הצופה רע לכל אדם ..."
+            }
+           ],
+           "total": 5,
+           "page": 1,
+           "pageSize": 12
+          }
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
@@ -85,7 +133,32 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "id": 1,
+           "title": "פעולת שיא - קדוש",
+           "durationMin": 50,
+           "author": "צוות הדרכה",
+           "instructor": null,
+           "instructorRole": null,
+           "tribe": "שבט מעוז",
+           "battalion": "",
+           "ageGroup": "כיתה ח' - מעורב",
+           "groupSize": 20,
+           "leadingValue": "קדושה כהתייחדות והקדשה למטרה משותפת",
+           "equipment": "נעליים, כיסוי עיניים, חפץ 'אוצר', קונוסים",
+           "safetyNotes": "תופסת קיצונית: להגדיר גבולות גזרה, לוודא משטח בטוח ולהוריד שעונים וצמידים.",
+           "conclusionNote": "הסיכום מחבר בין \"קדושה כהתייחדות והקדשה למטרה משותפת\" לבין מידה ד' (הצופה רע ..."
+          }
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
@@ -7036,7 +7109,32 @@
       "$ref": "#/components/responses/Bad"
      },
      "401": {
-      "$ref": "#/components/responses/Auth"
+      "description": "סיסמה שגויה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "סיסמה שגויה": {
+          "summary": "סיסמה שגויה",
+          "value": {
+           "error": {
+            "code": "BAD_CREDENTIALS",
+            "message": "פרטי ההתחברות שגויים"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "example": {
+        "username": "admin",
+        "password": "wrong-password"
+       }
+      }
      }
     }
    }
@@ -10238,7 +10336,24 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "ok": true,
+           "time": "2026-01-01T00:00:00.000Z",
+           "boot": "0123456789ab",
+           "build": "abc1234",
+           "maintenance": "",
+           "persist": "off"
+          }
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
@@ -10256,7 +10371,21 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "ok": true,
+           "integrity": "ok",
+           "persist": "off"
+          }
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
@@ -14544,7 +14673,20 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "ready": true,
+           "build": "abc1234"
+          }
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
@@ -15718,13 +15860,38 @@
     ],
     "responses": {
      "200": {
-      "$ref": "#/components/responses/Ok"
+      "description": "תשובה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": []
+         }
+        }
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Bad"
      },
      "401": {
-      "$ref": "#/components/responses/Auth"
+      "description": "בלי התחברות",
+      "content": {
+       "application/json": {
+        "examples": {
+         "בלי התחברות": {
+          "summary": "בלי התחברות",
+          "value": {
+           "error": {
+            "code": "UNAUTHORIZED",
+            "message": "נדרשת התחברות"
+           }
+          }
+         }
+        }
+       }
+      }
      }
     }
    },
@@ -15736,11 +15903,36 @@
      "200": {
       "$ref": "#/components/responses/Ok"
      },
+     "201": {
+      "description": "הצלחה",
+      "content": {
+       "application/json": {
+        "examples": {
+         "דוגמה": {
+          "summary": "דוגמה",
+          "value": {
+           "id": 1
+          }
+         }
+        }
+       }
+      }
+     },
      "400": {
       "$ref": "#/components/responses/Bad"
      },
      "401": {
       "$ref": "#/components/responses/Auth"
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "example": {
+        "name": "צוות כיתה ח",
+        "kind": "grade"
+       }
+      }
      }
     }
    }

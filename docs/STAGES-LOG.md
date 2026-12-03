@@ -2436,3 +2436,7 @@ LCP חציוני: 424ms לפני, 744ms אחרי (מכונה מקומית, מש�
 ## שלב 100: תיעוד, העברה ואריזה
 
 README חדש של עמוד אחד (הקודם הועבר לכאן). מדריכים: [`USER-GUIDE.md`](USER-GUIDE.md) (למדריכים), [`ADMIN-GUIDE.md`](ADMIN-GUIDE.md), [`OPERATIONS.md`](OPERATIONS.md), [`EMERGENCY.md`](EMERGENCY.md) (החלפת מפתחות), [`RELEASE-CHECKLIST.md`](RELEASE-CHECKLIST.md). למפתחים: [`CODE-MAP.md`](CODE-MAP.md), [`adr/`](adr/README.md), [`TECH-DEBT.md`](TECH-DEBT.md), [`ROADMAP-NEXT.md`](ROADMAP-NEXT.md). מסמכים שנוצרים מהקוד ונבדקים בבדיקות: [`ENV.md`](ENV.md) (83 משתנים), [`DATA-MODEL.md`](DATA-MODEL.md), [`PRIVACY-GUIDE.md`](PRIVACY-GUIDE.md), [`STAGES.md`](STAGES.md). סיכום מספרי: [`BEFORE-AFTER.md`](BEFORE-AFTER.md). אריזה: `node tools/release/pack.mjs <תיקייה> [קומיט-בסיס]` (ZIP מלא נקי וZIP שינויים בלבד). בדיקות: `stage100.test.js` (קישורים שלמים, מסמכים מעודכנים).
+
+## שלב 101: תיקונים אחרי בדיקת האתר החי
+
+נמצאו בבדיקה של האתר החי אחרי ההעלאה: `/topics/<לא קיים>` החזיר 200 (עכשיו 404, `backend/src/topics-guard.js`, עם בדיקה שהרשימה זהה ל-THEMES בלקוח); כתובת עם קידוד אחוזים פגום החזירה 500 מ-Next (עכשיו 400 לכל כתובת). נוספו דוגמאות אמיתיות ל-8 נתיבים ב-`docs/openapi.json` (`backend/scripts/capture-openapi-examples.mjs`, ובדיקה שהן לא מתיישנות). 7 אזהרות ה-lint בלקוח נסגרו: שלוש תוקנו בקוד (`WriteRead`, `HostConsole`, `Composer`), ובארבע ההערה שמתעדת השמטה מכוונת של תלות הייתה במקום שלא עבד, והונחה נכון. הוסר `motion-features.ts` שהיה אמור להימחק בשלב 100 (המחיקה לא הוחלה בהעלאה, כי הנתיב ברשימה בלוכסנים).

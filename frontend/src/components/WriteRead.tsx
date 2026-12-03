@@ -52,9 +52,10 @@ export function ReadMeModal({ open, onClose, blocks, activeIdx, onJump }: { open
   }, [supported]);
   useEffect(() => {
     if (!open) stop();
+    const runRef = run; // המונה הוא אובייקט יציב; הניקוי מקדם אותו בכוונה
     return () => {
       if (supported) {
-        run.current++;
+        runRef.current++;
         window.speechSynthesis.cancel();
       }
     };

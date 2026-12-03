@@ -76,6 +76,19 @@ const doc = {
     },
   },
 };
+// דוגמאות אמיתיות (backend/scripts/capture-openapi-examples.mjs) מוצמדות לנתיבים התואמים
+const exFile = path.join(root, "backend/scripts/openapi-examples.json");
+if (fs.existsSync(exFile)) {
+  for (const e of JSON.parse(fs.readFileSync(exFile, "utf8"))) {
+    const [m, p0] = e.key.split(" ");
+    const op = paths[p0.replace(/:([A-Za-z0-9_]+)/g, "{$1}")]?.[m.toLowerCase()];
+    if (!op) continue;
+    const prev = op.responses[e.status] ?? { description: e.label ?? "הצלחה" };
+    const base = prev.$ref ? { description: e.label ?? "תשובה" } : prev;
+    op.responses[e.status] = { ...base, content: { "application/json": { examples: { ...(base.content?.["application/json"]?.examples ?? {}), [e.label ?? "דוגמה"]: { summary: e.label ?? "דוגמה", value: e.response } } } } };
+    if (e.request && !op.requestBody) op.requestBody = { content: { "application/json": { example: e.request } } };
+  }
+}
 const out = path.join(root, "docs/openapi.json");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(doc, null, 1) + "\n");
