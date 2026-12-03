@@ -3392,3 +3392,134 @@ html.saver .lux-hero, html.saver .lux .card, html.saver .lux-home .home-tabs [ro
   .video-tile::after { content: attr(href); flex-basis: 100%; font-size: 8.5pt; word-break: break-all; direction: ltr; text-align: start; }
   .gen-phases { display: none !important; }
 }
+
+/* ───────── 125: שער הבית "מחנה לילה" ───────── */
+.night {
+  --night-ink: #0d0a2a;
+  --night-violet: #3b2a78;
+  --ember: #ff7a1a;
+  --flame: #ffc24d;
+  --chalk: #fff4e2;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 40px);
+  margin: 0 0 24px;
+  padding: clamp(28px, 5vw, 64px);
+  min-height: min(620px, 78vh);
+  border-radius: 32px;
+  color: var(--chalk);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 118%, rgba(255, 122, 26, 0.62), rgba(255, 122, 26, 0) 70%),
+    radial-gradient(ellipse 60% 50% at 85% 0%, rgba(120, 90, 220, 0.45), rgba(120, 90, 220, 0) 70%),
+    linear-gradient(180deg, #0b0826 0%, #171046 58%, #2a1650 100%);
+  box-shadow: 0 30px 80px -30px rgba(20, 8, 60, 0.7);
+}
+/* כוכבי רקע סטטיים */
+.night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 14%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 22% 38%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 41% 9%, #ffe9c4 99%, transparent),
+    radial-gradient(1px 1px at 57% 27%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 73% 12%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 88% 33%, #ffe9c4 99%, transparent),
+    radial-gradient(1px 1px at 14% 62%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 36% 71%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 64% 58%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 93% 66%, #ffe9c4 99%, transparent);
+  opacity: 0.8;
+}
+.night-copy { display: grid; gap: 16px; align-content: center; text-align: start; }
+.night-title {
+  margin: 0;
+  font-family: "Suez One", "Rubik", "Heebo", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(2.3rem, 4.3vw, 3.9rem);
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--chalk);
+  text-wrap: balance;
+}
+.night-lead { margin: 0; max-width: 34em; font-size: clamp(1.02rem, 1.5vw, 1.18rem); line-height: 1.65; color: rgba(255, 244, 226, 0.86); }
+.night-form {
+  display: flex;
+  gap: 8px;
+  padding: 7px;
+  max-width: 640px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 244, 226, 0.3);
+  backdrop-filter: blur(6px);
+}
+.night-form:focus-within { border-color: var(--flame); box-shadow: 0 0 0 3px rgba(255, 194, 77, 0.45); }
+.night-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 20px;
+  height: 52px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 1.1rem;
+}
+.night-form input::placeholder { color: rgba(255, 244, 226, 0.62); }
+.night-form button {
+  flex: none;
+  padding: 0 26px;
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--ember), var(--flame));
+  color: #2a1200;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.night-form button:hover { filter: brightness(1.06); }
+.night-form button:focus-visible, .night-examples button:focus-visible, .night-library:focus-visible { outline: 3px solid var(--flame); outline-offset: 2px; }
+.night-hint { margin: -6px 0 0; min-height: 1.3em; font-size: 0.92rem; color: #ffd9a8; }
+.night-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.night-examples button, .night-library {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 244, 226, 0.3);
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.night-examples button:hover, .night-library:hover { background: rgba(255, 244, 226, 0.12); }
+.night-library { border-style: dashed; }
+.night-map { margin: 0; display: grid; place-items: center; }
+.night-map svg { width: 100%; max-width: 460px; height: auto; overflow: visible; }
+.night-line { fill: none; stroke: rgba(255, 226, 170, 0.75); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: night-draw 2.2s 0.3s ease-out forwards; }
+.night-star { opacity: 0; animation: night-pop 0.6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+.night-halo { fill: rgba(255, 194, 77, 0.26); filter: drop-shadow(0 0 10px rgba(255, 194, 77, 0.55)); }
+.night-core { fill: #fff3c9; }
+.night-star text { fill: var(--chalk); font-size: 15px; font-family: "Heebo", system-ui, sans-serif; font-weight: 700; }
+@keyframes night-draw { to { stroke-dashoffset: 0; } }
+@keyframes night-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 820px) {
+  .night { grid-template-columns: 1fr; min-height: 0; border-radius: 24px; }
+  .night-map svg { max-width: 360px; }
+  .night-form { flex-direction: column; border-radius: 28px; padding: 10px; }
+  .night-form input { height: 50px; }
+  .night-form button { height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-line { animation: none; stroke-dashoffset: 0; }
+  .night-star { animation: none; opacity: 1; }
+}

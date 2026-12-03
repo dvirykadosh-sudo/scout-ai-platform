@@ -11,6 +11,8 @@ import "@fontsource/rubik/hebrew-500.css";
 import "@fontsource/rubik/latin-500.css";
 import "@fontsource/rubik/hebrew-700.css";
 import "@fontsource/rubik/latin-700.css";
+import "@fontsource/suez-one/hebrew-400.css";
+import "@fontsource/suez-one/latin-400.css";
 import "./globals.css";
 import "../styles/tailwind.css";
 import "../styles/tokens.css";

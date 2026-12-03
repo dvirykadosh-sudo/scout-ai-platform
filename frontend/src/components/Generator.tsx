@@ -80,6 +80,15 @@ export function Generator() {
   const kinds = useKinds();
   const kindApplied = useRef(false);
   const [topicBusy, setTopicBusy] = useState(false);
+  // שלב 125: נושא שנכתב בשער הבית מועבר לטופס
+  useEffect(() => {
+    const onTopic = (e: Event) => {
+      const t = String((e as CustomEvent<{ topic?: string }>).detail?.topic ?? "").slice(0, 120);
+      if (t) setForm((f) => ({ ...f, topic: t }));
+    };
+    window.addEventListener("maoz-topic", onTopic);
+    return () => window.removeEventListener("maoz-topic", onTopic);
+  }, []);
   const [draft, setDraft] = useState<Draft | null>(null);
   const draftChecked = useRef(false);
 
