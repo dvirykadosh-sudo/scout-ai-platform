@@ -729,7 +729,9 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     // שלב 112: כש-AI זמין הפעולה נכתבת אליו לפי הנושא; אחרת (או אם הוא לא ענה) נשארת הגרסה המקומית
     let out = null;
     try {
-      const g = await generateActivity({ ...input, kindGuide: emergencyGuide(o.topic) });
+      const noTopic = !o.topic || o.topic === "פעולת חירום";
+      // בלי נושא: לא מעבירים את המילים "פעולת חירום" כנושא, כדי שה-AI לא יכתוב על מצבי חירום אלא יבחר נושא צופי מתאים
+      const g = await generateActivity({ ...input, topic: noTopic ? "נושא לבחירתך" : input.topic, kindGuide: emergencyGuide(o.topic) });
       if (g.source === "ai") out = { ...g, tags, source: "ai" };
     } catch {
       /* חוזרים לגרסה המקומית */
