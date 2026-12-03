@@ -62,3 +62,11 @@ describe("שלב 107: דגם עמוס עובר לדגם הבא", () => {
     assert.equal(r.status()[0].state, "ready");
   });
 });
+
+describe("שלב 109: גוף השגיאה נרשם בצורה בטוחה", () => {
+  it("הודעת 429 של הספק מופיעה בהודעת השגיאה בלי מפתחות", async () => {
+    const fetchImpl = async () => ({ status: 429, ok: false, headers: new Headers(), text: async () => JSON.stringify({ error: { message: "Quota exceeded for AIzaSyABCDEFGHIJKLMNOP limit: 0" } }), json: async () => ({}) });
+    const r = createAiRouter({ keys: { gemini: "k" }, models: { gemini: "m1" }, fetchImpl, retries: 0 });
+    await assert.rejects(() => r.chat({ system: "a", user: "b" }), (e) => /Quota exceeded/.test(e.message) && !/AIzaSy/.test(e.message) && /\[key\]/.test(e.message));
+  });
+});

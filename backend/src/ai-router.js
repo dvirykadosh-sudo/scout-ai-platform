@@ -140,6 +140,22 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
     });
     return { res, read: async () => (await res.json())?.content?.[0]?.text };
   }
+  // שלב 109: קטע קצר מגוף שגיאה של הספק, ליומן בלבד (בלי מפתחות), כדי להבין למה Google דוחה
+  async function errBody(res) {
+    try {
+      const raw = typeof res.text === "function" ? await res.text() : JSON.stringify(await res.json());
+      const msg = (() => {
+        try {
+          return JSON.parse(raw)?.error?.message || raw;
+        } catch {
+          return raw;
+        }
+      })();
+      return ` «${String(msg).replace(/\s+/g, " ").replace(/AIza[\w-]{10,}/g, "[key]").slice(0, 160)}»`;
+    } catch {
+      return "";
+    }
+  }
   const CALL = { gemini: callGemini, groq: callGroq, anthropic: callAnthropic };
   // שלב 107: כש-Gemini מחזיר 404 לכל הדגמים שהוגדרו (דגם שיצא משימוש), שואלים את Google אילו דגמים זמינים למפתח ובוחרים את החדש ביותר מסוג flash
   async function discoverGemini(p) {
@@ -230,7 +246,7 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
           try {
             // שלב 84: ניסיון חוזר אחד לאותו ספק בתקלה זמנית (5xx או רשת), עם המתנה קצרה, לפני מעבר לספק הבא
             const { res, read } = await callWithRetry(id, p, model, opt);
-            trace.push(`${id}/${model}:${res.status}`);
+            trace.push(`${id}/${model}:${res.status}${res.ok ? "" : await errBody(res)}`);
             if (res.status !== 404) all404 = false;
             if (res.status === 404) {
               lastErr = new Error(`${id}/${model} HTTP 404`);
