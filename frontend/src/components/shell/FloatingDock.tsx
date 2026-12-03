@@ -3,10 +3,10 @@
 // דוק צף בתחתית המסך (במרכז): קיצורים מהירים עם קפיצה במעבר עכבר. במובייל כולל כפתור לפתיחת התפריט.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { m } from "framer-motion";
-import { CalendarDays, LayoutDashboard, Library, Menu, Palette, Sparkles } from "lucide-react";
+import { CalendarDays, CircleHelp, LayoutDashboard, Library, Menu, Palette, Sparkles } from "lucide-react";
 import { isActivePath } from "./nav-config";
 import { openAppearance } from "./shell-prefs";
+import { openHelp } from "../s96/Learn96Gate";
 
 const LINKS = [
   { href: "/dashboard", label: "הלוח שלי", icon: LayoutDashboard },
@@ -14,8 +14,7 @@ const LINKS = [
   { href: "/library", label: "מאגר פעולות", icon: Library },
   { href: "/calendar", label: "יומן", icon: CalendarDays },
 ];
-const hover = { y: -8, scale: 1.12 };
-const spring = { type: "spring" as const, stiffness: 320, damping: 18 };
+// שלב 89: הקפיצה במעבר עכבר ב-CSS (s89-pop), בלי framer-motion בטעינה של כל עמוד
 
 export function FloatingDock({ onMenu }: { onMenu: () => void }) {
   const pathname = usePathname() || "/";
@@ -24,24 +23,29 @@ export function FloatingDock({ onMenu }: { onMenu: () => void }) {
       {LINKS.map((l) => {
         const Icon = l.icon;
         return (
-          <m.div key={l.href} whileHover={hover} transition={spring}>
+          <div key={l.href} className="s89-pop">
             <Link href={l.href} prefetch={false} className="sh-dock-btn" data-tip={l.label} aria-label={l.label} aria-current={isActivePath(pathname, l.href) ? "page" : undefined}>
               <Icon size={22} aria-hidden="true" />
             </Link>
-          </m.div>
+          </div>
         );
       })}
       <span className="sh-dock-sep" aria-hidden="true" />
-      <m.div whileHover={hover} transition={spring}>
+      <div className="s89-pop">
         <button type="button" className="sh-dock-btn" data-tip="הגדרות מראה" aria-label="הגדרות מראה" onClick={openAppearance}>
           <Palette size={22} aria-hidden="true" />
         </button>
-      </m.div>
-      <m.div className="sh-dock-menu" whileHover={hover} transition={spring}>
+      </div>
+      <div className="s89-pop">
+        <button type="button" className="sh-dock-btn" data-tip="עזרה בעמוד הזה" aria-label="עזרה בעמוד הזה" onClick={openHelp}>
+          <CircleHelp size={22} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="sh-dock-menu s89-pop">
         <button type="button" className="sh-dock-btn" data-tip="תפריט" aria-label="פתיחת התפריט" onClick={onMenu}>
           <Menu size={22} aria-hidden="true" />
         </button>
-      </m.div>
+      </div>
     </nav>
   );
 }

@@ -2,6 +2,7 @@
 //  /api/qz80/...        המדריך (מחובר): בנק שאלות, ייבוא CSV, תמונות, סטים, משחקים, ליגות, ספריית משחקים ומחולל פעולה.
 //  /api/qz80/play/...   השחקנים בטלפון והמקרן (בלי הרשמה). קוד חדר בן 6 תווים, ואסימון אישי לכל שחקן בכותרת X-Play-Token.
 // הקצב הכללי של האתר (לפי כתובת) לא מתאים לכיתה שלמה שיושבת על אותה כתובת, ולכן נתיבי המשחק מוחרגים ממנו ומוגבלים כאן: לפי חדר ולפי שחקן.
+import { stripImage } from "./p92.js";
 import crypto from "node:crypto";
 import express from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
@@ -224,7 +225,7 @@ export function registerQuiz80Routes(app, { db, limiter, fail, requireUser }) {
 
   // ───────── תמונות ─────────
   app.put("/api/qz80/images", requireUser(), imgLim, express.raw({ type: () => true, limit: `${Math.round(LIMITS.maxPhotoBytes / 1024) + 10}kb` }), h((req, res) => {
-    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const buf = stripImage(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)); // שלב 92: בלי EXIF ומיקום
     const mime = sniffImage(buf);
     if (!mime) throw new QzError(415, "BAD_IMAGE", "הקובץ חייב להיות תמונה מסוג JPG, PNG או WebP");
     if (buf.length > LIMITS.maxPhotoBytes) throw new QzError(413, "TOO_LARGE", `התמונה גדולה מדי (עד ${Math.round(LIMITS.maxPhotoBytes / 1024)}KB אחרי הדחיסה)`);

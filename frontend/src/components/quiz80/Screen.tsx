@@ -192,7 +192,7 @@ export function ScreenView({ view, offset, onExit }: { view: HostView; offset: n
             <h2 className="q80-prompt">{q.prompt}</h2>
             {q.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="q80-img f78-keep" src={q.image} alt="תמונה לשאלה" />
+              <img decoding="async" loading="lazy" className="q80-img f78-keep" src={q.image} alt="תמונה לשאלה" />
             )}
             {q.kind === "number" ? (
               <p className="q80-hint">כותבים מספר בטלפון</p>

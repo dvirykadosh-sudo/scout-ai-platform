@@ -1,7 +1,7 @@
 "use client";
 
 // אבטחת החשבון: מייל וטלפון, אימות דו-שלבי ומכשירים מחוברים.
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage, fmtDate } from "@/lib/api";
 import Link from "next/link";
@@ -112,7 +112,7 @@ function Contact({ sec, reload }: { sec: Sec; reload: () => void }) {
         <Field label="הסיסמה שלכם (לאישור שינוי)" htmlFor="sec-contact-pw">
           <input id="sec-contact-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </Field>
-        <button className="btn btn-primary" disabled={!password}>
+        <button type="submit" className="btn btn-primary" disabled={!password}>
           שמירת פרטים
         </button>
       </form>
@@ -130,7 +130,7 @@ function Contact({ sec, reload }: { sec: Sec; reload: () => void }) {
           <Field label="קוד בן 6 ספרות" htmlFor="sec-code">
             <input id="sec-code" inputMode="numeric" dir="ltr" value={code.value} onChange={(e) => setCode({ ...code, value: e.target.value })} autoComplete="one-time-code" />
           </Field>
-          <button className="btn btn-primary" disabled={code.value.length < 4}>
+          <button type="submit" className="btn btn-primary" disabled={code.value.length < 4}>
             אישור הקוד
           </button>
         </form>
@@ -153,7 +153,7 @@ function TwoFactor({ sec, reload }: { sec: Sec; reload: () => void }) {
     setErr("");
     try {
       const r = await api<{ secret: string; otpauth: string }>("/api/me/2fa/setup", { method: "POST", token, body: {} });
-      setSetup({ secret: r.secret, qr: await QRCode.toDataURL(r.otpauth, { margin: 1, width: 200 }) });
+      setSetup({ secret: r.secret, qr: await qrDataUrl(r.otpauth, { margin: 1, width: 200 }) });
     } catch (x) {
       setErr(errorMessage(x));
     }
@@ -228,11 +228,11 @@ function TwoFactor({ sec, reload }: { sec: Sec; reload: () => void }) {
             <li>הזינו את הקוד בן 6 הספרות שהאפליקציה מציגה.</li>
           </ol>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={setup.qr} alt="קוד QR להגדרת האפליקציה" width={200} height={200} />
+          <img decoding="async" src={setup.qr} alt="קוד QR להגדרת האפליקציה" width={200} height={200} />
           <Field label="קוד מהאפליקציה" htmlFor="sec-2fa-code">
             <input id="sec-2fa-code" inputMode="numeric" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" />
           </Field>
-          <button className="btn btn-primary" disabled={code.trim().length < 6}>
+          <button type="submit" className="btn btn-primary" disabled={code.trim().length < 6}>
             אישור והפעלה
           </button>
         </form>
@@ -255,7 +255,7 @@ function TwoFactor({ sec, reload }: { sec: Sec; reload: () => void }) {
                 <input id="sec-off-code" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" />
               </Field>
               <div className="actions">
-                <button className="btn btn-primary" disabled={!pw || code.trim().length < 4}>
+                <button type="submit" className="btn btn-primary" disabled={!pw || code.trim().length < 4}>
                   כיבוי
                 </button>
                 <button type="button" className="btn" onClick={() => setOff(false)}>
@@ -382,7 +382,7 @@ function EmailTwoFactor({ sec, reload }: { sec: Sec; reload: () => void }) {
           <Field label="קוד מהמייל" htmlFor="sec-2fa-email-code">
             <input id="sec-2fa-email-code" inputMode="numeric" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" />
           </Field>
-          <button className="btn btn-primary" disabled={code.trim().length < 6}>
+          <button type="submit" className="btn btn-primary" disabled={code.trim().length < 6}>
             אישור והפעלה
           </button>
         </form>
@@ -411,7 +411,7 @@ function EmailTwoFactor({ sec, reload }: { sec: Sec; reload: () => void }) {
                 </Field>
               )}
               <div className="actions">
-                <button className="btn btn-primary" disabled={!pw || !offSent || code.trim().length < 4}>
+                <button type="submit" className="btn btn-primary" disabled={!pw || !offSent || code.trim().length < 4}>
                   כיבוי
                 </button>
                 <button

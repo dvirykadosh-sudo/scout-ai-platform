@@ -248,11 +248,12 @@ export function registerWriteRoutes(app, { db, limiter, fail, requireUser }) {
   app.delete("/api/write/docs/:id", requireUser(), (req, res) => {
     const old = mine(idOf(req), req.user.id);
     if (!old) return notFound(res);
-    toTrash(old);
+    const tr = toTrash(old);
     const r = db.prepare("DELETE FROM write_docs WHERE id = ? AND owner_id = ?").run(idOf(req), req.user.id);
     if (!r.changes) return notFound(res);
     audit(db, req.user.username, "write.delete", { id: idOf(req) });
-    res.json({ ok: true });
+    // שלב 87: מספר הפריט בסל המחזור, כדי שהודעת "ביטול" תוכל לשחזר מיד
+    res.json({ ok: true, trashId: Number(tr.lastInsertRowid) });
   });
 
   app.post("/api/write/docs/:id/duplicate", requireUser(), limiter(15 * 60_000, 30), (req, res) => {

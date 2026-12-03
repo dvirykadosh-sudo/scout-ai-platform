@@ -6,6 +6,8 @@ export interface Stage {
 }
 
 export interface Activity {
+  /** שלב 88: ברשימה קלה (fields=summary) אין stages, ויש רק מספר השלבים */
+  stageCount?: number;
   id: number;
   title: string;
   durationMin: number;

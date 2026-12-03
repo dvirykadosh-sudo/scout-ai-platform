@@ -243,7 +243,7 @@ export function ImportStagesModal({ open, onClose, token, currentId, onApply }: 
     >
       {!src ? (
         rows === null ? (
-          <Skeleton lines={3} />
+          <Skeleton lines={3} inline />
         ) : rows.length === 0 ? (
           <p>אין עוד מסמכים להביא מהם.</p>
         ) : (

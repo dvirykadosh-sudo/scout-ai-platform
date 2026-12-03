@@ -1,5 +1,5 @@
 // תכנון תקופתי: בוחר פעולה מהמאגר לכל שבוע לפי ערכים וגיל, ומראה אילו ערכים עדיין לא מכוסים.
-import { rowToActivity } from "./activities.js";
+import { publishedActivities } from "./activities.js";
 
 const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 const matchesValue = (a, v) => {
@@ -9,7 +9,7 @@ const matchesValue = (a, v) => {
 };
 
 export function buildPlan(db, { weeks, ageGroup, values = [], startDate }) {
-  const rows = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+  const rows = publishedActivities(db);
   const stats = db.prepare("SELECT activity_id AS id, AVG(stars) AS avg, COUNT(*) AS c FROM ratings GROUP BY activity_id").all();
   const rate = new Map(stats.map((s) => [s.id, s.avg * Math.min(1, s.c / 3)]));
   const score = (a) => (a.ageGroup === ageGroup ? 100 : 0) + (rate.get(a.id) || 0) * 4 + (a.isSeed ? 1 : 0);

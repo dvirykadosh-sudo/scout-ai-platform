@@ -1,4 +1,6 @@
 // שלב 69: נתיבי סריקת מערך מצולם וחדרי סנכרון צוות למצב שטח.
+import { trackSse } from "./ops93.js";
+import { sse } from "./perf88-core.js";
 import express from "express";
 import { z } from "zod";
 import { AiUnavailable } from "./ai-router.js";
@@ -70,6 +72,11 @@ export function registerV69Routes(app, { db, limiter, fail, requireUser }) {
     const chk = rooms.check(c, cid);
     if (chk === "none") return res.status(404).json(fail("NOT_FOUND", "החדר לא נמצא"));
     if (chk === "full") return res.status(409).json(fail("FULL", "החדר מלא"));
+    // שלב 88: עד 4 חיבורים חיים לכל כתובת, ושחרור כשהחיבור נסגר
+    const release = sse.acquire(`ip:${req.ip}`);
+    if (!release) return res.status(429).json(fail("TOO_MANY_STREAMS", "יותר מדי חיבורים חיים פתוחים מהמכשיר הזה. סגרו לשונית ונסו שוב"));
+    req.on("close", release);
+    trackSse(res); // שלב 93: סגירה חלקה בכיבוי
     res.status(200).set({
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform", // no-transform: שלב 54 דוחס תשובות, ו-SSE חייב לצאת מיד

@@ -1,0 +1,2058 @@
+{
+ "label": "before",
+ "at": "2026-12-03T07:23:35.373Z",
+ "node": "v22.23.5",
+ "startup": {
+  "openDbMs": 1283.7,
+  "growMs": 564
+ },
+ "routes": 245,
+ "total": {
+  "p50": 4.82,
+  "p95": 57.46
+ },
+ "slowest": [
+  {
+   "route": "/api/t82/lead/report",
+   "status": 200,
+   "bytes": 45767,
+   "n": 8,
+   "p50": 3175.23,
+   "p95": 3175.37
+  },
+  {
+   "route": "/api/admin/insights",
+   "status": 200,
+   "bytes": 1566,
+   "n": 12,
+   "p50": 1979.36,
+   "p95": 2132.44
+  },
+  {
+   "route": "/api/admin/report",
+   "status": 200,
+   "bytes": 14970,
+   "n": 8,
+   "p50": 2032.68,
+   "p95": 2032.86
+  },
+  {
+   "route": "/api/quick",
+   "status": 200,
+   "bytes": 1267,
+   "n": 30,
+   "p50": 365.47,
+   "p95": 550.09
+  },
+  {
+   "route": "/api/admin/stats",
+   "status": 200,
+   "bytes": 662,
+   "n": 30,
+   "p50": 227.8,
+   "p95": 460.19
+  },
+  {
+   "route": "/api/coverage",
+   "status": 200,
+   "bytes": 2400,
+   "n": 30,
+   "p50": 191.82,
+   "p95": 371.2
+  },
+  {
+   "route": "/api/holidays/coverage",
+   "status": 200,
+   "bytes": 370,
+   "n": 30,
+   "p50": 330.32,
+   "p95": 350.62
+  },
+  {
+   "route": "/api/lux/wrapped/tribe",
+   "status": 200,
+   "bytes": 756,
+   "n": 30,
+   "p50": 151.43,
+   "p95": 332.74
+  },
+  {
+   "route": "/api/admin/users",
+   "status": 200,
+   "bytes": 9152,
+   "n": 30,
+   "p50": 156.51,
+   "p95": 178.8
+  },
+  {
+   "route": "/api/admin/security/overview",
+   "status": 200,
+   "bytes": 1303,
+   "n": 30,
+   "p50": 112.64,
+   "p95": 149.59
+  }
+ ],
+ "results": [
+  {
+   "route": "/api/access-tags",
+   "status": 200,
+   "bytes": 342,
+   "n": 30,
+   "p50": 6.07,
+   "p95": 12.01
+  },
+  {
+   "route": "/api/activities",
+   "status": 200,
+   "bytes": 33419,
+   "n": 30,
+   "p50": 38.2,
+   "p95": 48.27
+  },
+  {
+   "route": "/api/adapt/conditions",
+   "status": 200,
+   "bytes": 772,
+   "n": 30,
+   "p50": 4.49,
+   "p95": 12.02
+  },
+  {
+   "route": "/api/adapt/conditions-all",
+   "status": 200,
+   "bytes": 1421,
+   "n": 30,
+   "p50": 10.06,
+   "p95": 17.72
+  },
+  {
+   "route": "/api/admin/access",
+   "status": 200,
+   "bytes": 18383,
+   "n": 30,
+   "p50": 14.62,
+   "p95": 81.85
+  },
+  {
+   "route": "/api/admin/audit",
+   "status": 200,
+   "bytes": 10064,
+   "n": 30,
+   "p50": 9.4,
+   "p95": 17.62
+  },
+  {
+   "route": "/api/admin/audit/labels",
+   "status": 200,
+   "bytes": 1873,
+   "n": 30,
+   "p50": 20.74,
+   "p95": 26.96
+  },
+  {
+   "route": "/api/admin/audit/verify",
+   "status": 200,
+   "bytes": 23,
+   "n": 30,
+   "p50": 9.92,
+   "p95": 26.02
+  },
+  {
+   "route": "/api/admin/blocks",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.16,
+   "p95": 7.98
+  },
+  {
+   "route": "/api/admin/c83/queue",
+   "status": 200,
+   "bytes": 103,
+   "n": 30,
+   "p50": 10.92,
+   "p95": 22.93
+  },
+  {
+   "route": "/api/admin/eagle/unanswered",
+   "status": 200,
+   "bytes": 27,
+   "n": 30,
+   "p50": 5.9,
+   "p95": 8
+  },
+  {
+   "route": "/api/admin/feature-feedback",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.23,
+   "p95": 8.05
+  },
+  {
+   "route": "/api/admin/flags",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.31,
+   "p95": 17.56
+  },
+  {
+   "route": "/api/admin/insights",
+   "status": 200,
+   "bytes": 1566,
+   "n": 12,
+   "p50": 1979.36,
+   "p95": 2132.44
+  },
+  {
+   "route": "/api/admin/logs",
+   "status": 200,
+   "bytes": 29980,
+   "n": 30,
+   "p50": 15.04,
+   "p95": 19.92
+  },
+  {
+   "route": "/api/admin/maintenance",
+   "status": 200,
+   "bytes": 14,
+   "n": 30,
+   "p50": 5.18,
+   "p95": 8.28
+  },
+  {
+   "route": "/api/admin/n84/answers",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.28,
+   "p95": 20.55
+  },
+  {
+   "route": "/api/admin/n84/gaps",
+   "status": 200,
+   "bytes": 12,
+   "n": 30,
+   "p50": 4.99,
+   "p95": 7.57
+  },
+  {
+   "route": "/api/admin/n84/overview",
+   "status": 200,
+   "bytes": 614,
+   "n": 30,
+   "p50": 9.29,
+   "p95": 11.49
+  },
+  {
+   "route": "/api/admin/pending",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 9.86,
+   "p95": 10.79
+  },
+  {
+   "route": "/api/admin/pilot",
+   "status": 200,
+   "bytes": 7894,
+   "n": 30,
+   "p50": 30.45,
+   "p95": 35.5
+  },
+  {
+   "route": "/api/admin/report",
+   "status": 200,
+   "bytes": 14970,
+   "n": 8,
+   "p50": 2032.68,
+   "p95": 2032.86
+  },
+  {
+   "route": "/api/admin/roles",
+   "status": 200,
+   "bytes": 751,
+   "n": 30,
+   "p50": 5.64,
+   "p95": 8.24
+  },
+  {
+   "route": "/api/admin/s85/status",
+   "status": 200,
+   "bytes": 122,
+   "n": 30,
+   "p50": 5.6,
+   "p95": 6.5
+  },
+  {
+   "route": "/api/admin/security",
+   "status": 200,
+   "bytes": 269,
+   "n": 30,
+   "p50": 6.68,
+   "p95": 13.73
+  },
+  {
+   "route": "/api/admin/security/errors",
+   "status": 200,
+   "bytes": 23,
+   "n": 30,
+   "p50": 5.73,
+   "p95": 7.13
+  },
+  {
+   "route": "/api/admin/security/expiring",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.46,
+   "p95": 12.95
+  },
+  {
+   "route": "/api/admin/security/flags",
+   "status": 200,
+   "bytes": 12,
+   "n": 30,
+   "p50": 3.93,
+   "p95": 4.12
+  },
+  {
+   "route": "/api/admin/security/hardening",
+   "status": 200,
+   "bytes": 1395,
+   "n": 30,
+   "p50": 10.16,
+   "p95": 14.75
+  },
+  {
+   "route": "/api/admin/security/inactive",
+   "status": 200,
+   "bytes": 23,
+   "n": 30,
+   "p50": 4.71,
+   "p95": 4.89
+  },
+  {
+   "route": "/api/admin/security/invites",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.32,
+   "p95": 4.53
+  },
+  {
+   "route": "/api/admin/security/lockouts",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.56,
+   "p95": 8.75
+  },
+  {
+   "route": "/api/admin/security/nps",
+   "status": 200,
+   "bytes": 111,
+   "n": 30,
+   "p50": 3.95,
+   "p95": 4.87
+  },
+  {
+   "route": "/api/admin/security/overview",
+   "status": 200,
+   "bytes": 1303,
+   "n": 30,
+   "p50": 112.64,
+   "p95": 149.59
+  },
+  {
+   "route": "/api/admin/security/pending",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 6.05,
+   "p95": 7.62
+  },
+  {
+   "route": "/api/admin/security/registration",
+   "status": 200,
+   "bytes": 278,
+   "n": 30,
+   "p50": 6.41,
+   "p95": 26.41
+  },
+  {
+   "route": "/api/admin/security/settings",
+   "status": 200,
+   "bytes": 224,
+   "n": 30,
+   "p50": 3.87,
+   "p95": 6.69
+  },
+  {
+   "route": "/api/admin/security/stamps",
+   "status": 200,
+   "bytes": 9755,
+   "n": 30,
+   "p50": 40.55,
+   "p95": 57.46
+  },
+  {
+   "route": "/api/admin/security/vitals",
+   "status": 200,
+   "bytes": 470,
+   "n": 30,
+   "p50": 5.45,
+   "p95": 23.9
+  },
+  {
+   "route": "/api/admin/sessions",
+   "status": 200,
+   "bytes": 135,
+   "n": 30,
+   "p50": 7.42,
+   "p95": 19.49
+  },
+  {
+   "route": "/api/admin/settings",
+   "status": 200,
+   "bytes": 46,
+   "n": 30,
+   "p50": 4.63,
+   "p95": 13.76
+  },
+  {
+   "route": "/api/admin/stats",
+   "status": 200,
+   "bytes": 662,
+   "n": 30,
+   "p50": 227.8,
+   "p95": 460.19
+  },
+  {
+   "route": "/api/admin/storage",
+   "status": 200,
+   "bytes": 144,
+   "n": 30,
+   "p50": 5.09,
+   "p95": 5.59
+  },
+  {
+   "route": "/api/admin/system",
+   "status": 200,
+   "bytes": 1048,
+   "n": 30,
+   "p50": 6.88,
+   "p95": 13.65
+  },
+  {
+   "route": "/api/admin/system/history",
+   "status": 200,
+   "bytes": 78,
+   "n": 30,
+   "p50": 4.69,
+   "p95": 10.4
+  },
+  {
+   "route": "/api/admin/t82/settings",
+   "status": 200,
+   "bytes": 534,
+   "n": 30,
+   "p50": 4.47,
+   "p95": 4.95
+  },
+  {
+   "route": "/api/admin/users",
+   "status": 200,
+   "bytes": 9152,
+   "n": 30,
+   "p50": 156.51,
+   "p95": 178.8
+  },
+  {
+   "route": "/api/admin/users/review",
+   "status": 200,
+   "bytes": 204,
+   "n": 30,
+   "p50": 4.89,
+   "p95": 17.09
+  },
+  {
+   "route": "/api/admin/visitors",
+   "status": 200,
+   "bytes": 161,
+   "n": 30,
+   "p50": 9.13,
+   "p95": 25.92
+  },
+  {
+   "route": "/api/admin/wa/antiban79",
+   "status": 200,
+   "bytes": 660,
+   "n": 30,
+   "p50": 7.41,
+   "p95": 10.21
+  },
+  {
+   "route": "/api/admin/wa/bridges",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.57,
+   "p95": 6.21
+  },
+  {
+   "route": "/api/admin/wa/contacts",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.68,
+   "p95": 14.61
+  },
+  {
+   "route": "/api/admin/wa/drafts79",
+   "status": 200,
+   "bytes": 63,
+   "n": 30,
+   "p50": 6.45,
+   "p95": 6.77
+  },
+  {
+   "route": "/api/admin/wa/emails79",
+   "status": 200,
+   "bytes": 47,
+   "n": 30,
+   "p50": 5.77,
+   "p95": 15.65
+  },
+  {
+   "route": "/api/admin/wa/groups",
+   "status": 200,
+   "bytes": 19,
+   "n": 30,
+   "p50": 5.38,
+   "p95": 5.58
+  },
+  {
+   "route": "/api/admin/wa/inbox",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.73,
+   "p95": 6.22
+  },
+  {
+   "route": "/api/admin/wa/jobs",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.97,
+   "p95": 12.85
+  },
+  {
+   "route": "/api/admin/wa/library79",
+   "status": 200,
+   "bytes": 23567,
+   "n": 30,
+   "p50": 8.39,
+   "p95": 10.68
+  },
+  {
+   "route": "/api/admin/wa/links79",
+   "status": 200,
+   "bytes": 24,
+   "n": 30,
+   "p50": 4.11,
+   "p95": 11.97
+  },
+  {
+   "route": "/api/admin/wa/log",
+   "status": 200,
+   "bytes": 21,
+   "n": 30,
+   "p50": 4.19,
+   "p95": 4.41
+  },
+  {
+   "route": "/api/admin/wa/newsletter79/candidates",
+   "status": 200,
+   "bytes": 50,
+   "n": 30,
+   "p50": 4.68,
+   "p95": 10.68
+  },
+  {
+   "route": "/api/admin/wa/rsvp",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.42,
+   "p95": 5.06
+  },
+  {
+   "route": "/api/admin/wa/rules",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.14,
+   "p95": 4.56
+  },
+  {
+   "route": "/api/admin/wa/stats",
+   "status": 200,
+   "bytes": 23,
+   "n": 30,
+   "p50": 4.69,
+   "p95": 10.54
+  },
+  {
+   "route": "/api/admin/wa/stats79",
+   "status": 200,
+   "bytes": 140,
+   "n": 30,
+   "p50": 5.19,
+   "p95": 6.12
+  },
+  {
+   "route": "/api/admin/wa/status",
+   "status": 200,
+   "bytes": 746,
+   "n": 30,
+   "p50": 5.13,
+   "p95": 11.51
+  },
+  {
+   "route": "/api/admin/wa/stuck79",
+   "status": 200,
+   "bytes": 117,
+   "n": 30,
+   "p50": 5.44,
+   "p95": 6.17
+  },
+  {
+   "route": "/api/admin/wa/templates",
+   "status": 200,
+   "bytes": 3612,
+   "n": 30,
+   "p50": 6.2,
+   "p95": 13.33
+  },
+  {
+   "route": "/api/admin/wa/tools",
+   "status": 200,
+   "bytes": 5463,
+   "n": 30,
+   "p50": 9.94,
+   "p95": 13.58
+  },
+  {
+   "route": "/api/admin/write-usage",
+   "status": 200,
+   "bytes": 157,
+   "n": 30,
+   "p50": 4.01,
+   "p95": 4.74
+  },
+  {
+   "route": "/api/announcements",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.42,
+   "p95": 8.68
+  },
+  {
+   "route": "/api/assist/board",
+   "status": 200,
+   "bytes": 283,
+   "n": 30,
+   "p50": 5.58,
+   "p95": 7.08
+  },
+  {
+   "route": "/api/assist/drafts",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.68,
+   "p95": 5.15
+  },
+  {
+   "route": "/api/assist/growth",
+   "status": 200,
+   "bytes": 1925,
+   "n": 30,
+   "p50": 13.84,
+   "p95": 14.54
+  },
+  {
+   "route": "/api/assist/reflections",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.65,
+   "p95": 12
+  },
+  {
+   "route": "/api/assist/templates",
+   "status": 200,
+   "bytes": 7001,
+   "n": 30,
+   "p50": 6.24,
+   "p95": 11.86
+  },
+  {
+   "route": "/api/assist/traits",
+   "status": 200,
+   "bytes": 566,
+   "n": 30,
+   "p50": 3.14,
+   "p95": 9.29
+  },
+  {
+   "route": "/api/auth/form-token",
+   "status": 200,
+   "bytes": 163,
+   "n": 30,
+   "p50": 4.37,
+   "p95": 5.03
+  },
+  {
+   "route": "/api/auth/me",
+   "status": 200,
+   "bytes": 246,
+   "n": 30,
+   "p50": 4.07,
+   "p95": 4.25
+  },
+  {
+   "route": "/api/auth/options",
+   "status": 200,
+   "bytes": 85,
+   "n": 30,
+   "p50": 3.79,
+   "p95": 8.99
+  },
+  {
+   "route": "/api/c83/collections",
+   "status": 200,
+   "bytes": 23,
+   "n": 30,
+   "p50": 4.52,
+   "p95": 5.01
+  },
+  {
+   "route": "/api/c83/feed",
+   "status": 200,
+   "bytes": 24,
+   "n": 30,
+   "p50": 4.33,
+   "p95": 4.8
+  },
+  {
+   "route": "/api/c83/me",
+   "status": 200,
+   "bytes": 225,
+   "n": 30,
+   "p50": 10.16,
+   "p95": 15.87
+  },
+  {
+   "route": "/api/c83/my-posts",
+   "status": 200,
+   "bytes": 28,
+   "n": 30,
+   "p50": 13.94,
+   "p95": 18.29
+  },
+  {
+   "route": "/api/c83/my-shares",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.62,
+   "p95": 11.62
+  },
+  {
+   "route": "/api/c83/week",
+   "status": 200,
+   "bytes": 13,
+   "n": 30,
+   "p50": 5.92,
+   "p95": 6.81
+  },
+  {
+   "route": "/api/challenges",
+   "status": 200,
+   "bytes": 5565,
+   "n": 30,
+   "p50": 7.22,
+   "p95": 18.95
+  },
+  {
+   "route": "/api/chat/followups",
+   "status": 200,
+   "bytes": 24,
+   "n": 30,
+   "p50": 7.04,
+   "p95": 9.94
+  },
+  {
+   "route": "/api/chat/group-messages",
+   "status": 200,
+   "bytes": 1332,
+   "n": 30,
+   "p50": 8.6,
+   "p95": 21.25
+  },
+  {
+   "route": "/api/chat/outreach",
+   "status": 200,
+   "bytes": 1186,
+   "n": 30,
+   "p50": 8.24,
+   "p95": 12.2
+  },
+  {
+   "route": "/api/chat/ping",
+   "status": 200,
+   "bytes": 42,
+   "n": 30,
+   "p50": 4.38,
+   "p95": 19.3
+  },
+  {
+   "route": "/api/chat/safety-info",
+   "status": 200,
+   "bytes": 2482,
+   "n": 30,
+   "p50": 6.44,
+   "p95": 49.18
+  },
+  {
+   "route": "/api/chat/saved",
+   "status": 200,
+   "bytes": 22,
+   "n": 30,
+   "p50": 4.51,
+   "p95": 6.13
+  },
+  {
+   "route": "/api/chat/tokens",
+   "status": 200,
+   "bytes": 30,
+   "n": 30,
+   "p50": 4.32,
+   "p95": 59.99
+  },
+  {
+   "route": "/api/compare",
+   "status": 400,
+   "bytes": 105,
+   "n": 30,
+   "p50": 4.04,
+   "p95": 4.66
+  },
+  {
+   "route": "/api/coverage",
+   "status": 200,
+   "bytes": 2400,
+   "n": 30,
+   "p50": 191.82,
+   "p95": 371.2
+  },
+  {
+   "route": "/api/cupboard/budget",
+   "status": 200,
+   "bytes": 173,
+   "n": 30,
+   "p50": 6,
+   "p95": 14.86
+  },
+  {
+   "route": "/api/cupboard/capacity",
+   "status": 200,
+   "bytes": 13,
+   "n": 30,
+   "p50": 4.06,
+   "p95": 7.94
+  },
+  {
+   "route": "/api/cupboard/checklists",
+   "status": 200,
+   "bytes": 17,
+   "n": 30,
+   "p50": 5.04,
+   "p95": 18.96
+  },
+  {
+   "route": "/api/cupboard/field",
+   "status": 200,
+   "bytes": 60,
+   "n": 30,
+   "p50": 4.64,
+   "p95": 10.1
+  },
+  {
+   "route": "/api/cupboard/items",
+   "status": 200,
+   "bytes": 110,
+   "n": 30,
+   "p50": 5.65,
+   "p95": 8.21
+  },
+  {
+   "route": "/api/cupboard/kits",
+   "status": 200,
+   "bytes": 11,
+   "n": 30,
+   "p50": 6.96,
+   "p95": 15.6
+  },
+  {
+   "route": "/api/cupboard/loans",
+   "status": 200,
+   "bytes": 33,
+   "n": 30,
+   "p50": 6.73,
+   "p95": 7.67
+  },
+  {
+   "route": "/api/cupboard/me",
+   "status": 200,
+   "bytes": 962,
+   "n": 30,
+   "p50": 5.76,
+   "p95": 15.08
+  },
+  {
+   "route": "/api/cupboard/packing",
+   "status": 200,
+   "bytes": 76,
+   "n": 30,
+   "p50": 7.49,
+   "p95": 8
+  },
+  {
+   "route": "/api/cupboard/roles",
+   "status": 200,
+   "bytes": 30974,
+   "n": 30,
+   "p50": 8.89,
+   "p95": 14.11
+  },
+  {
+   "route": "/api/cupboard/shopping",
+   "status": 200,
+   "bytes": 303,
+   "n": 30,
+   "p50": 6.24,
+   "p95": 9.12
+  },
+  {
+   "route": "/api/cupboard/substitutes",
+   "status": 400,
+   "bytes": 103,
+   "n": 30,
+   "p50": 4.64,
+   "p95": 5.25
+  },
+  {
+   "route": "/api/cupboard/usage",
+   "status": 200,
+   "bytes": 302,
+   "n": 30,
+   "p50": 5.51,
+   "p95": 5.68
+  },
+  {
+   "route": "/api/feature-requests",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.96,
+   "p95": 11.13
+  },
+  {
+   "route": "/api/featured",
+   "status": 200,
+   "bytes": 12,
+   "n": 30,
+   "p50": 2.96,
+   "p95": 3.09
+  },
+  {
+   "route": "/api/field78/forms",
+   "status": 200,
+   "bytes": 266,
+   "n": 30,
+   "p50": 4.69,
+   "p95": 5.11
+  },
+  {
+   "route": "/api/field78/incident",
+   "status": 200,
+   "bytes": 59,
+   "n": 30,
+   "p50": 3.73,
+   "p95": 10.83
+  },
+  {
+   "route": "/api/field78/locs",
+   "status": 200,
+   "bytes": 47,
+   "n": 30,
+   "p50": 4.64,
+   "p95": 6.47
+  },
+  {
+   "route": "/api/flag-reasons",
+   "status": 200,
+   "bytes": 264,
+   "n": 30,
+   "p50": 2.91,
+   "p95": 11.99
+  },
+  {
+   "route": "/api/flags",
+   "status": 200,
+   "bytes": 12,
+   "n": 30,
+   "p50": 4.63,
+   "p95": 5.06
+  },
+  {
+   "route": "/api/gear",
+   "status": 200,
+   "bytes": 856,
+   "n": 30,
+   "p50": 4.14,
+   "p95": 4.32
+  },
+  {
+   "route": "/api/guides",
+   "status": 200,
+   "bytes": 6953,
+   "n": 30,
+   "p50": 8.69,
+   "p95": 10.7
+  },
+  {
+   "route": "/api/hall",
+   "status": 200,
+   "bytes": 1353,
+   "n": 30,
+   "p50": 44.27,
+   "p95": 46.89
+  },
+  {
+   "route": "/api/health",
+   "status": 200,
+   "bytes": 100,
+   "n": 30,
+   "p50": 1.77,
+   "p95": 1.91
+  },
+  {
+   "route": "/api/health/data",
+   "status": 200,
+   "bytes": 44,
+   "n": 30,
+   "p50": 2.63,
+   "p95": 3
+  },
+  {
+   "route": "/api/holidays/coverage",
+   "status": 200,
+   "bytes": 370,
+   "n": 30,
+   "p50": 330.32,
+   "p95": 350.62
+  },
+  {
+   "route": "/api/icebreakers",
+   "status": 200,
+   "bytes": 677,
+   "n": 30,
+   "p50": 3.11,
+   "p95": 3.5
+  },
+  {
+   "route": "/api/ins81/compare",
+   "status": 200,
+   "bytes": 1444,
+   "n": 30,
+   "p50": 8.91,
+   "p95": 16.29
+  },
+  {
+   "route": "/api/ins81/coverage",
+   "status": 200,
+   "bytes": 523,
+   "n": 30,
+   "p50": 6.12,
+   "p95": 21.24
+  },
+  {
+   "route": "/api/ins81/dashboard",
+   "status": 200,
+   "bytes": 3449,
+   "n": 30,
+   "p50": 6.75,
+   "p95": 14.83
+  },
+  {
+   "route": "/api/ins81/dna",
+   "status": 200,
+   "bytes": 286,
+   "n": 30,
+   "p50": 11.13,
+   "p95": 31.56
+  },
+  {
+   "route": "/api/ins81/goals",
+   "status": 200,
+   "bytes": 235,
+   "n": 30,
+   "p50": 6.36,
+   "p95": 16.75
+  },
+  {
+   "route": "/api/ins81/meta",
+   "status": 200,
+   "bytes": 2041,
+   "n": 30,
+   "p50": 5.56,
+   "p95": 7.03
+  },
+  {
+   "route": "/api/ins81/repeated",
+   "status": 200,
+   "bytes": 194,
+   "n": 30,
+   "p50": 4.27,
+   "p95": 13.19
+  },
+  {
+   "route": "/api/ins81/reports",
+   "status": 200,
+   "bytes": 30,
+   "n": 30,
+   "p50": 3.72,
+   "p95": 4.23
+  },
+  {
+   "route": "/api/ins81/tribe",
+   "status": 200,
+   "bytes": 730,
+   "n": 30,
+   "p50": 4.46,
+   "p95": 16.93
+  },
+  {
+   "route": "/api/ins81/weekly",
+   "status": 200,
+   "bytes": 340,
+   "n": 30,
+   "p50": 4.15,
+   "p95": 4.43
+  },
+  {
+   "route": "/api/ins81/works",
+   "status": 200,
+   "bytes": 382,
+   "n": 30,
+   "p50": 4.1,
+   "p95": 4.47
+  },
+  {
+   "route": "/api/ins81/year",
+   "status": 200,
+   "bytes": 1634,
+   "n": 30,
+   "p50": 13.43,
+   "p95": 17.11
+  },
+  {
+   "route": "/api/kinds",
+   "status": 200,
+   "bytes": 6042,
+   "n": 30,
+   "p50": 7.79,
+   "p95": 17.45
+  },
+  {
+   "route": "/api/logo",
+   "status": 404,
+   "bytes": 58,
+   "n": 30,
+   "p50": 2.6,
+   "p95": 3.52
+  },
+  {
+   "route": "/api/lux/comfort",
+   "status": 200,
+   "bytes": 217,
+   "n": 30,
+   "p50": 3.46,
+   "p95": 3.67
+  },
+  {
+   "route": "/api/lux/dna",
+   "status": 200,
+   "bytes": 273,
+   "n": 30,
+   "p50": 5.45,
+   "p95": 33.27
+  },
+  {
+   "route": "/api/lux/eagle/info",
+   "status": 200,
+   "bytes": 351,
+   "n": 30,
+   "p50": 3.35,
+   "p95": 11.9
+  },
+  {
+   "route": "/api/lux/insights",
+   "status": 200,
+   "bytes": 1266,
+   "n": 30,
+   "p50": 9.48,
+   "p95": 33.45
+  },
+  {
+   "route": "/api/lux/spar/scenarios",
+   "status": 200,
+   "bytes": 1794,
+   "n": 30,
+   "p50": 7.4,
+   "p95": 11.71
+  },
+  {
+   "route": "/api/lux/today",
+   "status": 200,
+   "bytes": 45,
+   "n": 30,
+   "p50": 4.99,
+   "p95": 13.81
+  },
+  {
+   "route": "/api/lux/trail",
+   "status": 200,
+   "bytes": 988,
+   "n": 30,
+   "p50": 12.11,
+   "p95": 24.77
+  },
+  {
+   "route": "/api/lux/weather",
+   "status": 400,
+   "bytes": 84,
+   "n": 30,
+   "p50": 4.61,
+   "p95": 20.69
+  },
+  {
+   "route": "/api/lux/wrapped",
+   "status": 200,
+   "bytes": 1156,
+   "n": 30,
+   "p50": 14.23,
+   "p95": 22.9
+  },
+  {
+   "route": "/api/lux/wrapped/tribe",
+   "status": 200,
+   "bytes": 756,
+   "n": 30,
+   "p50": 151.43,
+   "p95": 332.74
+  },
+  {
+   "route": "/api/me/activities",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.2,
+   "p95": 3.44
+  },
+  {
+   "route": "/api/me/assignments",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.25,
+   "p95": 16.83
+  },
+  {
+   "route": "/api/me/assist-groups",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.22,
+   "p95": 4.31
+  },
+  {
+   "route": "/api/me/blocks",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.09,
+   "p95": 10.12
+  },
+  {
+   "route": "/api/me/cal-links",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.02,
+   "p95": 9.81
+  },
+  {
+   "route": "/api/me/cal-prefs",
+   "status": 200,
+   "bytes": 48,
+   "n": 30,
+   "p50": 3.64,
+   "p95": 4.53
+  },
+  {
+   "route": "/api/me/calendar",
+   "status": 400,
+   "bytes": 94,
+   "n": 30,
+   "p50": 3.32,
+   "p95": 12.22
+  },
+  {
+   "route": "/api/me/calendar/year",
+   "status": 400,
+   "bytes": 66,
+   "n": 30,
+   "p50": 4.46,
+   "p95": 4.93
+  },
+  {
+   "route": "/api/me/collections",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.55,
+   "p95": 4.86
+  },
+  {
+   "route": "/api/me/coverage",
+   "status": 200,
+   "bytes": 603,
+   "n": 30,
+   "p50": 40.67,
+   "p95": 42.76
+  },
+  {
+   "route": "/api/me/day-notes",
+   "status": 400,
+   "bytes": 94,
+   "n": 30,
+   "p50": 4.6,
+   "p95": 7.81
+  },
+  {
+   "route": "/api/me/diversity",
+   "status": 200,
+   "bytes": 737,
+   "n": 30,
+   "p50": 5.34,
+   "p95": 5.77
+  },
+  {
+   "route": "/api/me/forgotten",
+   "status": 200,
+   "bytes": 22,
+   "n": 30,
+   "p50": 5.04,
+   "p95": 5.27
+  },
+  {
+   "route": "/api/me/gaps",
+   "status": 200,
+   "bytes": 642,
+   "n": 30,
+   "p50": 11.58,
+   "p95": 19.05
+  },
+  {
+   "route": "/api/me/learned",
+   "status": 200,
+   "bytes": 34,
+   "n": 30,
+   "p50": 4.3,
+   "p95": 4.51
+  },
+  {
+   "route": "/api/me/login-history",
+   "status": 200,
+   "bytes": 1836,
+   "n": 30,
+   "p50": 5.51,
+   "p95": 14.19
+  },
+  {
+   "route": "/api/me/notifications",
+   "status": 200,
+   "bytes": 327,
+   "n": 30,
+   "p50": 3.21,
+   "p95": 3.54
+  },
+  {
+   "route": "/api/me/parent-drafts",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.36,
+   "p95": 9.33
+  },
+  {
+   "route": "/api/me/pilot",
+   "status": 200,
+   "bytes": 641,
+   "n": 30,
+   "p50": 5.58,
+   "p95": 5.95
+  },
+  {
+   "route": "/api/me/prices",
+   "status": 200,
+   "bytes": 499,
+   "n": 30,
+   "p50": 4.18,
+   "p95": 4.72
+  },
+  {
+   "route": "/api/me/reminders",
+   "status": 200,
+   "bytes": 33,
+   "n": 30,
+   "p50": 11.43,
+   "p95": 35.72
+  },
+  {
+   "route": "/api/me/reservations",
+   "status": 400,
+   "bytes": 101,
+   "n": 30,
+   "p50": 4.44,
+   "p95": 4.83
+  },
+  {
+   "route": "/api/me/runs",
+   "status": 200,
+   "bytes": 3149,
+   "n": 30,
+   "p50": 6.31,
+   "p95": 6.68
+  },
+  {
+   "route": "/api/me/saved-searches",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.91,
+   "p95": 12.42
+  },
+  {
+   "route": "/api/me/schedule",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 5.49,
+   "p95": 5.88
+  },
+  {
+   "route": "/api/me/security",
+   "status": 200,
+   "bytes": 340,
+   "n": 30,
+   "p50": 4.95,
+   "p95": 5.48
+  },
+  {
+   "route": "/api/me/security-score",
+   "status": 200,
+   "bytes": 1010,
+   "n": 30,
+   "p50": 5.4,
+   "p95": 5.61
+  },
+  {
+   "route": "/api/me/series",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.75,
+   "p95": 5
+  },
+  {
+   "route": "/api/me/sessions",
+   "status": 200,
+   "bytes": 226,
+   "n": 30,
+   "p50": 5.39,
+   "p95": 14.42
+  },
+  {
+   "route": "/api/me/shared",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 11.53,
+   "p95": 12.7
+  },
+  {
+   "route": "/api/me/style",
+   "status": 200,
+   "bytes": 14,
+   "n": 30,
+   "p50": 3.74,
+   "p95": 4.1
+  },
+  {
+   "route": "/api/me/survey",
+   "status": 200,
+   "bytes": 4,
+   "n": 30,
+   "p50": 4.71,
+   "p95": 14.17
+  },
+  {
+   "route": "/api/me/tagged",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.82,
+   "p95": 5.06
+  },
+  {
+   "route": "/api/me/tags",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.2,
+   "p95": 16.3
+  },
+  {
+   "route": "/api/me/worked",
+   "status": 200,
+   "bytes": 1193,
+   "n": 30,
+   "p50": 7.45,
+   "p95": 8.04
+  },
+  {
+   "route": "/api/meta",
+   "status": 200,
+   "bytes": 1551,
+   "n": 30,
+   "p50": 5.64,
+   "p95": 13.36
+  },
+  {
+   "route": "/api/methods",
+   "status": 200,
+   "bytes": 3359,
+   "n": 30,
+   "p50": 5.23,
+   "p95": 7.75
+  },
+  {
+   "route": "/api/newbie/guide",
+   "status": 200,
+   "bytes": 2888,
+   "n": 30,
+   "p50": 5.26,
+   "p95": 13.4
+  },
+  {
+   "route": "/api/nps/due",
+   "status": 200,
+   "bytes": 13,
+   "n": 30,
+   "p50": 4.22,
+   "p95": 4.52
+  },
+  {
+   "route": "/api/peak-ideas",
+   "status": 200,
+   "bytes": 4776,
+   "n": 30,
+   "p50": 4.07,
+   "p95": 12.09
+  },
+  {
+   "route": "/api/privacy-info",
+   "status": 200,
+   "bytes": 90,
+   "n": 30,
+   "p50": 2.89,
+   "p95": 3.16
+  },
+  {
+   "route": "/api/quick",
+   "status": 200,
+   "bytes": 1267,
+   "n": 30,
+   "p50": 365.47,
+   "p95": 550.09
+  },
+  {
+   "route": "/api/qz80/catalog",
+   "status": 200,
+   "bytes": 11606,
+   "n": 30,
+   "p50": 6.23,
+   "p95": 6.52
+  },
+  {
+   "route": "/api/qz80/games",
+   "status": 200,
+   "bytes": 24,
+   "n": 30,
+   "p50": 3.87,
+   "p95": 5.02
+  },
+  {
+   "route": "/api/qz80/leagues",
+   "status": 200,
+   "bytes": 14,
+   "n": 30,
+   "p50": 3.4,
+   "p95": 8.83
+  },
+  {
+   "route": "/api/qz80/meta",
+   "status": 200,
+   "bytes": 938,
+   "n": 30,
+   "p50": 3.81,
+   "p95": 4.42
+  },
+  {
+   "route": "/api/qz80/questions",
+   "status": 200,
+   "bytes": 38,
+   "n": 30,
+   "p50": 3.79,
+   "p95": 3.97
+  },
+  {
+   "route": "/api/qz80/sets",
+   "status": 200,
+   "bytes": 11,
+   "n": 30,
+   "p50": 3.31,
+   "p95": 10.44
+  },
+  {
+   "route": "/api/requests",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.09,
+   "p95": 3.2
+  },
+  {
+   "route": "/api/s85/push/key",
+   "status": 200,
+   "bytes": 118,
+   "n": 30,
+   "p50": 3.68,
+   "p95": 9.88
+  },
+  {
+   "route": "/api/s85/push/me",
+   "status": 200,
+   "bytes": 43,
+   "n": 30,
+   "p50": 3.65,
+   "p95": 7.66
+  },
+  {
+   "route": "/api/search/smart",
+   "status": 400,
+   "bytes": 83,
+   "n": 30,
+   "p50": 3.01,
+   "p95": 4.71
+  },
+  {
+   "route": "/api/search/suggest",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 2.67,
+   "p95": 7.57
+  },
+  {
+   "route": "/api/status",
+   "status": 200,
+   "bytes": 212,
+   "n": 30,
+   "p50": 3.12,
+   "p95": 3.31
+  },
+  {
+   "route": "/api/stories",
+   "status": 200,
+   "bytes": 8244,
+   "n": 30,
+   "p50": 9.14,
+   "p95": 21.48
+  },
+  {
+   "route": "/api/story/dict",
+   "status": 200,
+   "bytes": 21,
+   "n": 30,
+   "p50": 3.12,
+   "p95": 3.65
+  },
+  {
+   "route": "/api/story/memories",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.35,
+   "p95": 3.52
+  },
+  {
+   "route": "/api/story/moments",
+   "status": 200,
+   "bytes": 802,
+   "n": 30,
+   "p50": 3.36,
+   "p95": 4.75
+  },
+  {
+   "route": "/api/story/stories",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.61,
+   "p95": 4.27
+  },
+  {
+   "route": "/api/story/suggest",
+   "status": 404,
+   "bytes": 71,
+   "n": 30,
+   "p50": 3.45,
+   "p95": 10.73
+  },
+  {
+   "route": "/api/suggest/week",
+   "status": 200,
+   "bytes": 426,
+   "n": 30,
+   "p50": 9.73,
+   "p95": 12.85
+  },
+  {
+   "route": "/api/t82/announcements",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.26,
+   "p95": 4.77
+  },
+  {
+   "route": "/api/t82/lead/activities",
+   "status": 200,
+   "bytes": 87,
+   "n": 30,
+   "p50": 11.47,
+   "p95": 12.34
+  },
+  {
+   "route": "/api/t82/lead/report",
+   "status": 200,
+   "bytes": 45767,
+   "n": 8,
+   "p50": 3175.23,
+   "p95": 3175.37
+  },
+  {
+   "route": "/api/t82/lead/requests",
+   "status": 200,
+   "bytes": 29,
+   "n": 30,
+   "p50": 3.95,
+   "p95": 4.91
+  },
+  {
+   "route": "/api/t82/maintenance-notice",
+   "status": 200,
+   "bytes": 16,
+   "n": 30,
+   "p50": 3.41,
+   "p95": 3.51
+  },
+  {
+   "route": "/api/t82/me",
+   "status": 200,
+   "bytes": 1517,
+   "n": 30,
+   "p50": 6.44,
+   "p95": 11.7
+  },
+  {
+   "route": "/api/t82/permissions",
+   "status": 200,
+   "bytes": 2218,
+   "n": 30,
+   "p50": 4.55,
+   "p95": 4.85
+  },
+  {
+   "route": "/api/t82/tribe",
+   "status": 200,
+   "bytes": 102,
+   "n": 30,
+   "p50": 3.43,
+   "p95": 8.49
+  },
+  {
+   "route": "/api/topics/random",
+   "status": 200,
+   "bytes": 68,
+   "n": 30,
+   "p50": 8.68,
+   "p95": 9.32
+  },
+  {
+   "route": "/api/topics/suggest",
+   "status": 200,
+   "bytes": 666,
+   "n": 30,
+   "p50": 3.21,
+   "p95": 6.31
+  },
+  {
+   "route": "/api/values",
+   "status": 200,
+   "bytes": 3616,
+   "n": 30,
+   "p50": 3.74,
+   "p95": 8.76
+  },
+  {
+   "route": "/api/wa/bridge/next",
+   "status": 401,
+   "bytes": 95,
+   "n": 30,
+   "p50": 3.41,
+   "p95": 3.56
+  },
+  {
+   "route": "/api/warmups",
+   "status": 200,
+   "bytes": 1015,
+   "n": 30,
+   "p50": 2.79,
+   "p95": 8.45
+  },
+  {
+   "route": "/api/write/attendance/stats",
+   "status": 200,
+   "bytes": 26,
+   "n": 30,
+   "p50": 2.97,
+   "p95": 3.59
+  },
+  {
+   "route": "/api/write/cheers",
+   "status": 200,
+   "bytes": 3737,
+   "n": 30,
+   "p50": 4.22,
+   "p95": 17.75
+  },
+  {
+   "route": "/api/write/docs",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 4.09,
+   "p95": 4.52
+  },
+  {
+   "route": "/api/write/editing",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.52,
+   "p95": 3.87
+  },
+  {
+   "route": "/api/write/emergency",
+   "status": 200,
+   "bytes": 145,
+   "n": 30,
+   "p50": 3.06,
+   "p95": 8.14
+  },
+  {
+   "route": "/api/write/holidays",
+   "status": 200,
+   "bytes": 616,
+   "n": 30,
+   "p50": 2.91,
+   "p95": 3.23
+  },
+  {
+   "route": "/api/write/lab/my-style",
+   "status": 200,
+   "bytes": 57,
+   "n": 30,
+   "p50": 3.06,
+   "p95": 7.36
+  },
+  {
+   "route": "/api/write/lab/profiles",
+   "status": 200,
+   "bytes": 15,
+   "n": 30,
+   "p50": 4.07,
+   "p95": 11.82
+  },
+  {
+   "route": "/api/write/method-catalog",
+   "status": 200,
+   "bytes": 1490,
+   "n": 30,
+   "p50": 5.56,
+   "p95": 16.84
+  },
+  {
+   "route": "/api/write/methods/search",
+   "status": 400,
+   "bytes": 65,
+   "n": 30,
+   "p50": 3.38,
+   "p95": 9.67
+  },
+  {
+   "route": "/api/write/prefs",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 2.9,
+   "p95": 3.56
+  },
+  {
+   "route": "/api/write/question-bank",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.11,
+   "p95": 9.11
+  },
+  {
+   "route": "/api/write/questions",
+   "status": 200,
+   "bytes": 196,
+   "n": 30,
+   "p50": 3.98,
+   "p95": 4.33
+  },
+  {
+   "route": "/api/write/role-sets",
+   "status": 200,
+   "bytes": 541,
+   "n": 30,
+   "p50": 2.96,
+   "p95": 3.22
+  },
+  {
+   "route": "/api/write/search",
+   "status": 400,
+   "bytes": 93,
+   "n": 30,
+   "p50": 3.75,
+   "p95": 4.1
+  },
+  {
+   "route": "/api/write/snippets",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 2.95,
+   "p95": 3.13
+  },
+  {
+   "route": "/api/write/stats",
+   "status": 200,
+   "bytes": 639,
+   "n": 30,
+   "p50": 3.23,
+   "p95": 8.69
+  },
+  {
+   "route": "/api/write/templates",
+   "status": 200,
+   "bytes": 1226,
+   "n": 30,
+   "p50": 4.11,
+   "p95": 4.28
+  },
+  {
+   "route": "/api/write/templates/mine",
+   "status": 200,
+   "bytes": 27,
+   "n": 30,
+   "p50": 3.92,
+   "p95": 11.4
+  },
+  {
+   "route": "/api/write/trash",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.21,
+   "p95": 3.36
+  },
+  {
+   "route": "/api/write/tribe-methods",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.04,
+   "p95": 3.15
+  },
+  {
+   "route": "/api/write/tribe-templates",
+   "status": 200,
+   "bytes": 2,
+   "n": 30,
+   "p50": 3.09,
+   "p95": 9.39
+  },
+  {
+   "route": "/api/write/upcoming",
+   "status": 200,
+   "bytes": 66,
+   "n": 30,
+   "p50": 3.19,
+   "p95": 3.56
+  },
+  {
+   "route": "/api/year-mix",
+   "status": 200,
+   "bytes": 512,
+   "n": 30,
+   "p50": 8.29,
+   "p95": 10.43
+  }
+ ]
+}

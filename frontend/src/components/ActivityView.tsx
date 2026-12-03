@@ -1,4 +1,4 @@
-import { FlipStages } from "./Depth3D";
+import { FlipStages } from "./Depth3DPage";
 import { AgeBadge, ageLevel } from "./Polish";
 import { KIND_LABELS } from "@/lib/kind-labels";
 import { StatPill } from "./v21/StatPill";

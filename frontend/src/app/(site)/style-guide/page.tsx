@@ -1,5 +1,6 @@
 import { PageTitle } from "@/components/ui";
 import { EmptyArt, KindIcon, AgeBadge } from "@/components/Polish";
+import { LiveGuide } from "@/components/s87/LiveGuide";
 
 export const metadata = { title: "מדריך סגנון", description: "מדריך סגנון לכתיבת פעולות: טון, פנייה, אורך ודוגמאות, כדי שהפעולות ישמעו כמו מדריך אמיתי." };
 
@@ -42,6 +43,7 @@ export default function Page() {
         <p>{KINDS.map((k) => <span key={k} className="chip chip-accent sg-gap"><KindIcon kind={k} /> {k}</span>)}</p>
         <ul className="chips"><AgeBadge grade="כיתה ד'" /><AgeBadge grade="כיתה ז'" /><AgeBadge grade="כיתה י'" /></ul>
       </section>
+      <LiveGuide />
       <section className="card empty" aria-labelledby="sg-empty">
         <h2 id="sg-empty" className="section-title">מצב ריק</h2>
         <EmptyArt />
@@ -50,7 +52,9 @@ export default function Page() {
       <section className="card" aria-labelledby="sg-rules">
         <h2 id="sg-rules" className="section-title">כללים</h2>
         <ul>
-          <li>רדיוסים: 8, 14 ו-20 פיקסלים. צללים: שלוש רמות.</li>
+          <li>רדיוסים: 8, 14 ו-20 פיקסלים. צללים: שלוש רמות. רווחים: 4, 8, 12, 16, 24, 32. כולם ב-system87.css.</li>
+          <li>מחיקה: בלי "בטוח?". הפריט נעלם, ובהודעה יש "ביטול". חלון אישור רק לפעולה שאי אפשר להחזיר.</li>
+          <li>טעינה: Skeleton. ריק: Empty עם פעולה. שגיאה: ErrorBox עם "לנסות שוב".</li>
           <li>כל תנועה מוגדרת בתוך prefers-reduced-motion: no-preference.</li>
           <li>כל חלון נפתח עם כותרת, וכפתור סגירה נגיש.</li>
           <li>כל שדה עם תווית גלויה. אין placeholder במקום תווית.</li>

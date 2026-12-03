@@ -1,7 +1,7 @@
 // עיצוב מסמכי Word בסגנון הצופים: גל בראש העמוד, לוגו במרכז, סימן מים גדול, פסים צבעוניים לכותרות וגל תחתון.
 // אפשרויות: theme (classic/purple/blue), eco (בלי גלים וסימן מים, לחיסכון בדיו).
 import fs from "node:fs";
-import {
+import { HeadingLevel,
   AlignmentType, Footer, Header, HorizontalPositionAlign, HorizontalPositionRelativeFrom, ImageRun, PageNumber, Paragraph, ShadingType, TextRun,
   VerticalPositionAlign, VerticalPositionRelativeFrom, BorderStyle,
 } from "docx";
@@ -106,13 +106,14 @@ export function designFooter(tribe = "שבט מעוז", o = {}) {
 }
 
 /** פס צבעוני ברוחב מלא עם טקסט לבן. במצב חסכוני: קו תחתון בלבד. */
-export const bar = (text, { size: sz = 26, before = 240, o = {}, color } = {}) => {
+export const bar = (text, { size: sz = 26, before = 240, o = {}, color, level = 2 } = {}) => {
   const fill = color || THEMES[themeOf(o)].bar;
   if (o.eco)
     return new Paragraph({
       bidirectional: true,
       alignment: AlignmentType.START,
       keepNext: true,
+      heading: level === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
       spacing: { before, after: 100 },
       border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: fill, space: 2 } },
       children: [new TextRun({ text, rightToLeft: true, font: FONT, bold: true, size: sz, color: fill })],
@@ -121,6 +122,8 @@ export const bar = (text, { size: sz = 26, before = 240, o = {}, color } = {}) =
     bidirectional: true,
     alignment: AlignmentType.START,
     keepNext: true,
+    // שלב 86: כותרת אמיתית (רמה 2), כדי שקורא מסך וחלונית הניווט של Word יכירו את מבנה המסמך
+    heading: level === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
     spacing: { before, after: 100 },
     shading: { type: ShadingType.CLEAR, fill, color: "auto" },
     indent: { left: 60, right: 60 },

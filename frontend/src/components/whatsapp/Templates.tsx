@@ -6,6 +6,7 @@ import { Eye, Save, Trash2 } from "lucide-react";
 import { waApi, type WaTemplate } from "@/lib/wa-api";
 import { Alert, Field, useAct, useLoad } from "./wa-ui";
 import { VariableChips, insertAtCaret } from "./Composer";
+import { useUndo } from "../s87/useUndo";
 
 export function Templates({ token }: { token: string }) {
   const api = waApi(token);
@@ -32,12 +33,17 @@ export function Templates({ token }: { token: string }) {
       void data.reload();
     }
   };
-  const remove = async (t: WaTemplate) => {
-    if (!window.confirm(`למחוק את התבנית "${t.name}"?`)) return;
-    if (await act(() => api.deleteTemplate(t.id), "נמחקה.")) {
-      if (editId === t.id) load(null);
-      void data.reload();
-    }
+  // שלב 87: מחיקה עם "ביטול" במקום "בטוח?"
+  const undo = useUndo();
+  const [gone, setGone] = useState<number[]>([]);
+  const remove = (t: WaTemplate) => {
+    if (editId === t.id) load(null);
+    undo({
+      message: `התבנית "${t.name}" נמחקה`,
+      hide: () => setGone((g) => [...g, t.id]),
+      restore: () => setGone((g) => g.filter((x) => x !== t.id)),
+      commit: () => api.deleteTemplate(t.id).then(() => data.reload()),
+    });
   };
   const doPreview = async () => {
     const r = await act(() => api.preview(body));
@@ -68,7 +74,7 @@ export function Templates({ token }: { token: string }) {
       <h3>התבניות שלכם ({data.data?.templates.length ?? 0})</h3>
       {(data.data?.templates ?? []).length === 0 && <p className="wa-muted">אין עדיין תבניות.</p>}
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-        {(data.data?.templates ?? []).map((t) => (
+        {(data.data?.templates ?? []).filter((t) => !gone.includes(t.id)).map((t) => (
           <li key={t.id} className="wa-job">
             <strong>{t.name}</strong> <span className="wa-tag">{t.category}</span>
             <p style={{ whiteSpace: "pre-wrap" }}>{t.body.length > 160 ? `${t.body.slice(0, 160)}…` : t.body}</p>

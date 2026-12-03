@@ -7,6 +7,7 @@ import { DAY_NAMES_LONG, PLAN_STATUS, dayLabel, israelToday, scoutYearEnd, type 
 import { useAuth, useToast } from "../Providers";
 import { Field, Modal } from "../ui";
 import { Confirm, type ConfirmState } from "./Confirm";
+import { Skeleton } from "@/components/ui";
 
 interface PreviewResult {
   preview?: boolean;
@@ -460,7 +461,7 @@ function CoveragePanel({ refreshKey }: { refreshKey: number }) {
           {err}
         </p>
       )}
-      {!data && !err && <p role="status">טוען...</p>}
+      {!data && !err && <Skeleton lines={3} inline />}
       {data && !edit && (
         <>
           <p className="hint">נותרו {data.weeksLeft} שבועות עד {dayLabel(data.end)}. נספרות פעולות שתועדו כהופעלו ופעולות מהמאגר ששובצו ביומן.</p>

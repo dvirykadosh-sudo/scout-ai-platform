@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Download, Plus, Trash2, Users } from "lucide-react";
 import { AUDIENCE_LABEL, waApi, type Audience, type ContactInput, type WaContact, type WaGroup } from "@/lib/wa-api";
 import { Alert, Check, Field, useAct, useLoad } from "./wa-ui";
+import { useUndo } from "../s87/useUndo";
 
 const EMPTY: ContactInput = { kind: "person", name: "", phone: "", waId: "", battalion: "", role: "", audience: "guides", botAllowed: false };
 
@@ -35,10 +36,16 @@ export function Contacts({ token }: { token: string }) {
   const patch = async (c: WaContact, p: Partial<ContactInput>) => {
     if (await act(() => api.updateContact(c.id, p))) void list.reload();
   };
-  const remove = async (c: WaContact) => {
-    if (!window.confirm(`למחוק את "${c.name}"? הודעות שממתינות לו בתור יבוטלו.`)) return;
-    if (await act(() => api.deleteContact(c.id), "נמחק.")) void list.reload();
-  };
+  // שלב 87: מחיקה עם "ביטול" במקום "בטוח?". ההודעות בתור מבוטלות רק כשהמחיקה נשלחת
+  const undo = useUndo();
+  const [gone, setGone] = useState<number[]>([]);
+  const remove = (c: WaContact) =>
+    undo({
+      message: `"${c.name}" נמחק. הודעות שממתינות לו בתור יבוטלו`,
+      hide: () => setGone((g) => [...g, c.id]),
+      restore: () => setGone((g) => g.filter((x) => x !== c.id)),
+      commit: () => api.deleteContact(c.id).then(() => list.reload()),
+    });
   const loadGroups = async () => {
     const r = await act(() => api.groups());
     if (r) {
@@ -146,7 +153,7 @@ export function Contacts({ token }: { token: string }) {
               <tr><th scope="col">שם</th><th scope="col">קהל</th><th scope="col">גדוד</th><th scope="col">הפסקת הודעות</th><th scope="col">בוט</th><th scope="col">מחיקה</th></tr>
             </thead>
             <tbody>
-              {rows.map((c) => (
+              {rows.filter((c) => !gone.includes(c.id)).map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}{c.kind === "group" ? " (קבוצה)" : ""}{c.role ? <small className="wa-muted" style={{ display: "block" }}>{c.role}</small> : null}</td>
                   <td>

@@ -2,14 +2,18 @@
 
 // שלב 78: הצהרות הורים לפעילות שטח. המדריך יוצר טופס, שולח להורים קישור (או QR), ורואה מי מילא.
 // בטופס רק שם חניך, שם הורה, טלפון ושם מי שאוסף. אין שדה רפואי, בכוונה. כל טופס נמחק אוטומטית כמה ימים אחרי הפעילות, לפי מה שהמדריך קבע.
+import { NO_NAMES_KEY, readFlag } from "@/lib/p92";
 import { useCallback, useEffect, useState } from "react";
-import QRCode from "qrcode";
-import { api, errorMessage, fieldErrorLines } from "@/lib/api";
+import { qrDataUrl } from "@/lib/qr";
+import { API_URL, api, errorMessage, fieldErrorLines } from "@/lib/api";
 import { declDeleteOn, israelDate } from "@/lib/field78";
 import { useAuth, useToast } from "../Providers";
 import { Field, Skeleton } from "../ui";
 import { Confirm, type ConfirmState } from "../cal76/Confirm";
 import { usePrint } from "./store";
+
+/** מצב "בלי שמות" (שלב 92): ראשי תיבות בתצוגה ובהדפסה */
+const nm = (v: string) => (readFlag(NO_NAMES_KEY) ? v.split(/\s+/).filter(Boolean).map((w) => w[0] + "'").join(" ") : v);
 
 interface FormRow {
   id: number;
@@ -50,7 +54,7 @@ function QR({ url }: { url: string }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     let alive = true;
-    QRCode.toDataURL(url, { margin: 1, width: 220, errorCorrectionLevel: "M" })
+    qrDataUrl(url, { margin: 1, width: 220, errorCorrectionLevel: "M" })
       .then((s) => alive && setSrc(s))
       .catch(() => alive && setSrc(""));
     return () => {
@@ -58,7 +62,7 @@ function QR({ url }: { url: string }) {
     };
   }, [url]);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className="f78-keep f78-qr" src={src} width={220} height={220} alt="קוד QR לטופס ההצהרה" /> : null;
+  return src ? <img decoding="async" className="f78-keep f78-qr" src={src} width={220} height={220} alt="קוד QR לטופס ההצהרה" /> : null;
 }
 
 function FormView({ id, origin, onChanged, onGone }: { id: number; origin: string; onChanged: () => void; onGone: () => void }) {
@@ -68,6 +72,22 @@ function FormView({ id, origin, onChanged, onGone }: { id: number; origin: strin
   const [err, setErr] = useState("");
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [printing, print] = usePrint();
+  const vcf = async () => {
+    if (!d) return;
+    try {
+      const r = await fetch(`${API_URL}/api/x90/f78/forms/${d.id}/contacts.vcf`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) throw new Error("ההורדה נכשלה");
+      const u = URL.createObjectURL(await r.blob());
+      const link = document.createElement("a");
+      link.href = u;
+      link.download = `אנשי-קשר-${d.id}.vcf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(u), 30_000);
+      toast("הקובץ ירד. כדאי למחוק את אנשי הקשר מהטלפון אחרי הטיול.", { kind: "info" });
+    } catch (e) {
+      toast(errorMessage(e), { kind: "error" });
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -87,7 +107,7 @@ function FormView({ id, origin, onChanged, onGone }: { id: number; origin: strin
         {err}
       </p>
     );
-  if (!d) return <Skeleton lines={3} />;
+  if (!d) return <Skeleton lines={3} inline />;
 
   const url = `${origin}/declaration/${d.token}`;
   const copy = async () => {
@@ -183,8 +203,8 @@ function FormView({ id, origin, onChanged, onGone }: { id: number; origin: strin
             <tbody>
               {d.list.map((a) => (
                 <tr key={a.id}>
-                  <td>{a.childName}</td>
-                  <td>{a.parentName}</td>
+                  <td>{nm(a.childName)}</td>
+                  <td>{nm(a.parentName)}</td>
                   <td dir="ltr">
                     <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`}>{a.phone}</a>
                   </td>
@@ -203,6 +223,10 @@ function FormView({ id, origin, onChanged, onGone }: { id: number; origin: strin
       <div className="actions">
         <button type="button" className="btn btn-primary field-btn" disabled={d.list.length === 0} onClick={print}>
           הדפסת הרשימה
+        </button>
+        {/* שלב 90: אנשי הקשר לחירום כ-vCard, לשמירה בטלפון בזמן הטיול בלבד */}
+        <button type="button" className="btn field-btn" disabled={d.list.length === 0} onClick={() => void vcf()}>
+          אנשי קשר לטלפון (vCard)
         </button>
         <button type="button" className="btn btn-danger field-btn" onClick={delForm}>
           מחיקת הטופס עכשיו
@@ -228,8 +252,8 @@ function FormView({ id, origin, onChanged, onGone }: { id: number; origin: strin
             <tbody>
               {d.list.map((a) => (
                 <tr key={a.id}>
-                  <td>{a.childName}</td>
-                  <td>{a.parentName}</td>
+                  <td>{nm(a.childName)}</td>
+                  <td>{nm(a.parentName)}</td>
                   <td dir="ltr">{a.phone}</td>
                   <td>{a.pickupName}</td>
                 </tr>

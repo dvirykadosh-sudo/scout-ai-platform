@@ -6,8 +6,11 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, ApiError, api, errorMessage } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
+import { announce } from "@/lib/a86";
+import { telemetryAllowed } from "@/lib/p92";
 
 export function reportClientError(message: string, stack?: string) {
+  if (!telemetryAllowed()) return; // שלב 92: המשתמש כיבה טלמטריה
   try {
     void fetch(`${API_URL}/api/client-error`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: String(message).slice(0, 500), stack: stack?.slice(0, 2500), page: window.location.pathname }), keepalive: true }).catch(() => {});
   } catch { /* ignore */ }
@@ -30,6 +33,7 @@ export function SiteMonitor() {
   const pathname = usePathname();
   const [warn, setWarn] = useState(false);
   const [left, setLeft] = useState(0);
+  const [dismissed, setDismissed] = useState<number | null>(null);
   const chan = useRef<BroadcastChannel | null>(null);
   const remote = useRef(false);
   const lastUser = useRef<number | null>(null);
@@ -74,7 +78,7 @@ export function SiteMonitor() {
     const flush = () => {
       if (sent) return;
       const metrics = Object.entries(m).map(([metric, value]) => ({ metric, value: Math.round(value * 1000) / 1000, page: firstPage.current }));
-      if (!metrics.length) return;
+      if (!metrics.length || !telemetryAllowed()) return;
       sent = true;
       void fetch(`${API_URL}/api/vitals`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metrics }), keepalive: true }).catch(() => {});
     };
@@ -129,17 +133,28 @@ export function SiteMonitor() {
       if (!exp) return;
       const ms = exp - Date.now();
       setLeft(Math.max(0, Math.round(ms / 60000)));
-      setWarn(ms > 0 && ms <= 10 * 60_000);
+      setWarn(ms > 0 && ms <= 10 * 60_000 && dismissed !== exp);
     };
     tick();
     const id = window.setInterval(tick, 20_000);
     return () => window.clearInterval(id);
-  }, [token]);
+  }, [token, dismissed]);
+  // שלב 86 (WCAG 2.2.1): כשהאזהרה מופיעה היא מוכרזת והמיקוד עובר לכפתור ההארכה
+  const extendBtn = useRef<HTMLButtonElement>(null);
+  const wasWarn = useRef(false);
+  useEffect(() => {
+    if (warn && !wasWarn.current) {
+      announce("ההתחברות תפוג בעוד כמה דקות. אפשר להאריך אותה.", true);
+      extendBtn.current?.focus();
+    }
+    wasWarn.current = warn;
+  }, [warn]);
   const extend = useCallback(async () => {
     try {
       const r = await api<{ token: string }>("/api/auth/extend", { method: "POST", token, body: {} });
       if (user) setSession(r.token, user);
       setWarn(false);
+      announce("ההתחברות הוארכה.");
       toast("נשארתם מחוברים.", { kind: "success" });
     } catch (e) { toast(errorMessage(e), { kind: "error" }); }
   }, [token, user, setSession, toast]);
@@ -161,7 +176,8 @@ export function SiteMonitor() {
       <p id="sw-t"><strong>ההתחברות עומדת לפוג</strong></p>
       <p id="sw-d">נשארו {left <= 1 ? "פחות מדקה" : `כ-${left} דקות`}. אפשר להישאר מחוברים בלי לאבד עבודה.</p>
       <div className="actions">
-        <button type="button" className="btn btn-primary" onClick={() => void extend()}>הישארו מחוברים</button>
+        <button ref={extendBtn} type="button" className="btn btn-primary" onClick={() => void extend()}>הישארו מחוברים</button>
+        <button type="button" className="btn ghost" onClick={() => { setDismissed(tokenExp(token)); setWarn(false); }}>לא עכשיו</button>
         <button type="button" className="btn" onClick={() => clear()}>התנתקות</button>
       </div>
     </div>

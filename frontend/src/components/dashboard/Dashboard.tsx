@@ -11,6 +11,7 @@ import { inMonth, nextDays, nextOwn, percent, toEvents, weekCounts } from "./das
 import { DOW_LONG, MONTHS, daysBetween, fmtShort, monthKey, weekdayOf } from "./dates";
 import { useDashboardData } from "./useDashboardData";
 import { StatPill, deltaPill } from "../v21/StatPill";
+import { Skeleton } from "@/components/ui";
 
 const QUICK = [
   { href: "/", label: "פעולה חכמה חדשה", icon: Sparkles },
@@ -37,7 +38,7 @@ export function Dashboard() {
   const { token, user, ready } = useAuth();
   const { data, loading, error, reload } = useDashboardData(token);
 
-  if (!ready) return <p role="status">טוען…</p>;
+  if (!ready) return <Skeleton lines={3} inline />;
   if (!user) return <Guest />;
   if (!data) {
     return (

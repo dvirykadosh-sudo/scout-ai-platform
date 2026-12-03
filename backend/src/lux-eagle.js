@@ -6,7 +6,7 @@ import { METHODS } from "./shared/constants.js";
 import { CHALLENGES, VALUES } from "./content.js";
 import { KINDS, KIND_IDS } from "./kinds.js";
 import { expandToken, norm, skeleton, smartSearch, stems } from "./smart-search.js";
-import { rowToActivity } from "./activities.js";
+import { publishedActivities } from "./activities.js";
 import { collectEvents } from "./lux-insights.js";
 import { writeHelp } from "./lux-eagle-write.js";
 import { routerFromConfig } from "./ai-router.js";
@@ -189,7 +189,7 @@ const cardOf = (a) => ({ title: clip(a.title, 80), meta: [a.ageGroup, a.duration
 export function findActivities(db, q, limit = 3, { valueLabel } = {}) {
   const words = tokensOf(q, CUES);
   if (!words.length) return [];
-  const acts = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+  const acts = publishedActivities(db);
   let found = smartSearch(acts, words.join(" "), 12).results;
   const byId = new Map(acts.map((a) => [a.id, a]));
   // בהגדרת ערך מציגים רק פעולות שהערך המוביל שלהן הוא הערך עצמו, ולא כל פעולה שהמילה מופיעה בה

@@ -86,7 +86,7 @@ export function PosterPanel({ a }: { a: Activity }) {
     <section className="card glass lux-poster no-print" aria-labelledby="poster-h">
       <div className="lux-poster-prev">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={svgDataUri(svg)} alt={`כרזה אוטומטית לפעולה ${a.title}`} />
+        <img decoding="async" loading="lazy" src={svgDataUri(svg)} alt={`כרזה אוטומטית לפעולה ${a.title}`} />
       </div>
       <div className="lux-poster-side">
         <h2 id="poster-h" className="section-title">

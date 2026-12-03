@@ -196,7 +196,7 @@ export function HolidayCoverage() {
         {err}
       </p>
     );
-  if (!d) return <Skeleton lines={3} />;
+  if (!d) return <Skeleton lines={3} inline />;
   if (!d.events.length) return null;
   return (
     <section className="card glass" aria-labelledby="hol-h">

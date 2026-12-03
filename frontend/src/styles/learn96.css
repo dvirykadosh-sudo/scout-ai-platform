@@ -1,0 +1,15 @@
+/* שלב 96: עזרה בהקשר, סיור ומדריך מונפש. התנועה כבויה במי שביקש פחות תנועה. */
+.help96-steps { list-style: decimal; padding-inline-start: 1.4em; display: grid; gap: 6px; }
+.help96-fb { margin-block-start: 12px; border-block-start: 1px solid var(--line, rgba(128,128,128,0.3)); padding-block-start: 10px; }
+.help96-fb textarea { width: 100%; margin-block: 6px; }
+.ag96 { display: grid; gap: 10px; }
+.ag96-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag96-step { flex: 1 1 110px; min-width: 0; padding: 10px; border-radius: 12px; border: 1px solid var(--line, rgba(128,128,128,0.35)); background: color-mix(in srgb, currentColor 6%, transparent); text-align: center; }
+.ag96-step b { display: block; font-size: 1.4em; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]):not([data-motion="calm"]) .ag96-step { animation: ag96-glow 7.5s infinite; animation-delay: calc(var(--i) * 1.5s); }
+}
+@keyframes ag96-glow {
+  0%, 18%, 100% { transform: none; box-shadow: none; }
+  6%, 14% { transform: translateY(-3px); box-shadow: 0 8px 20px -10px var(--pal-a, #f59e0b); }
+}

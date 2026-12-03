@@ -134,7 +134,7 @@ export function AdminLogo() {
       </h2>
       {version ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="logo-preview" src={`${API_URL}/api/logo?v=${version}`} alt="הלוגו הנוכחי של השבט" />
+        <img decoding="async" loading="lazy" className="logo-preview" src={`${API_URL}/api/logo?v=${version}`} alt="הלוגו הנוכחי של השבט" />
       ) : (
         <p>עוד לא הועלה לוגו, ולכן מוצג סמל ברירת מחדל.</p>
       )}

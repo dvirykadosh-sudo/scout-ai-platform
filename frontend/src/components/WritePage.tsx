@@ -100,16 +100,35 @@ export function WriteList() {
     }
   };
   const del = async (r: Row) => {
-    if (!window.confirm(`למחוק את "${r.title}"? אי אפשר לשחזר.`)) return;
+    // שלב 87: בלי "בטוח?". המסמך עובר לסל המחזור מיד, וההודעה מציעה "ביטול" שמחזיר אותו
     try {
-      await api(`/api/write/docs/${r.id}`, { method: "DELETE", token });
-      toast("המסמך הועבר לסל המחזור", { kind: "success" });
+      const out = await api<{ trashId?: number }>(`/api/write/docs/${r.id}`, { method: "DELETE", token });
       setTrashKey((k) => k + 1);
       load();
+      toast(`"${r.title || "המסמך"}" הועבר לסל המחזור`, {
+        kind: "success",
+        ...(out.trashId
+          ? {
+              action: {
+                label: "ביטול",
+                onClick: () => {
+                  api(`/api/write/trash/${out.trashId}/restore`, { method: "POST", token, body: {} })
+                    .then(() => {
+                      toast("המסמך חזר", { kind: "success" });
+                      setTrashKey((k) => k + 1);
+                      load();
+                    })
+                    .catch((e) => toast(errorMessage(e), { kind: "error" }));
+                },
+              },
+            }
+          : {}),
+      });
     } catch (e) {
       toast(errorMessage(e), { kind: "error" });
     }
   };
+
 
   const allTags = [...new Set((docs ?? []).flatMap((r) => r.tags ?? []))].sort();
   const templatesMine = (docs ?? []).filter((r) => r.template && !r.archived);
@@ -180,7 +199,7 @@ export function WriteList() {
           המסמכים שלי
         </h2>
         {docs === null ? (
-          <Skeleton lines={3} />
+          <Skeleton lines={3} inline />
         ) : docs.length === 0 ? (
           <p>עוד אין מסמכים. בחרו תבנית למעלה והתחילו.</p>
         ) : (

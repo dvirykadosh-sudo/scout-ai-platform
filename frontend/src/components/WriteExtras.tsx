@@ -21,7 +21,7 @@ export function LogoSplash({ show, onSkip }: { show: boolean; onSkip: () => void
     <div className="write-splash" role="dialog" aria-modal="true" aria-label="פותחים מסמך חדש">
       {logo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="write-splash-logo" src={logo} alt="" />
+        <img decoding="async" className="write-splash-logo" src={logo} alt="" />
       )}
       <p className="write-splash-text" role="status">
         פותחים מסמך חדש…
@@ -239,7 +239,7 @@ export const PrintSheet = memo(function PrintSheet({ snap, preview = false }: { 
     <div className={`write-print${preview ? " is-preview" : ""}`} aria-hidden={preview ? undefined : true}>
       {logo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="write-print-logo" src={logo} alt="" />
+        <img decoding="async" className="write-print-logo" src={logo} alt="" />
       )}
       <h1>{snap.title || "פעולה ללא שם"}</h1>
       <p>

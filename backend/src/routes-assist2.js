@@ -1,7 +1,7 @@
 // עוזר הכתיבה, פריטים 61–70: נקודות קצה.
 import crypto from "node:crypto";
 import { z } from "zod";
-import { getActivity, rowToActivity } from "./activities.js";
+import { getActivity, publishedActivities } from "./activities.js";
 import { analyze } from "./assist.js";
 import { TEMPLATES, buildScript, gearFromDraft, inspireFrom, parseReflection, swapOptions } from "./assist2.js";
 import { TRAITS, TRAIT_IDS } from "./assist-balance.js";
@@ -54,7 +54,7 @@ const commentRow = (c) => ({ id: c.id, authorName: c.author_name, quote: c.quote
 
 export function registerAssist2Routes(app, { db, limiter, fail, requireUser, optionalAuth }) {
   const notFound = (res, what = "לא נמצא") => res.status(404).json(fail("NOT_FOUND", what));
-  const published = () => db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+  const published = () => publishedActivities(db);
 
   // 61. החלפת שיטה
   app.post("/api/assist/swap", limiter(60_000, 40), (req, res) => {

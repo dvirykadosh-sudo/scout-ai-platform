@@ -1,7 +1,9 @@
 "use client";
 
+import { plainHe, toastMs } from "@/lib/a86";
+import { autoIsLight } from "@/lib/s87";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { API_URL, storageGet, storageSet } from "@/lib/api";
+import { API_URL, csrfToken, storageGet, storageSet } from "@/lib/api";
 
 /* ───────────── accessibility settings ───────────── */
 interface A11yCtx {
@@ -53,6 +55,8 @@ export const useAuth = () => {
 export interface ToastOptions {
   kind?: "info" | "success" | "error";
   action?: { label: string; onClick: () => void };
+  /** שלב 87: משך קבוע (למשל חלון "ביטול" שתואם לזמן שבו הפעולה עדיין הפיכה) */
+  ms?: number;
 }
 interface ToastItem extends ToastOptions {
   id: number;
@@ -119,11 +123,20 @@ export function Providers({ children }: { children: ReactNode }) {
   // theme: "auto" follows the device, and reacts when the device changes
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const apply = () => document.documentElement.classList.toggle("light", theme === "light" || (theme === "auto" && mq.matches));
+    // שלב 87: באוטומטי אפשר גם "לפי שעה" (נבדק שוב כל כמה דקות ובחזרה ללשונית)
+    const apply = () => document.documentElement.classList.toggle("light", theme === "light" || (theme === "auto" && autoIsLight()));
     apply();
     if (theme !== "auto") return;
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    window.addEventListener("scout:theme-hours", apply);
+    document.addEventListener("visibilitychange", apply);
+    const t = window.setInterval(apply, 5 * 60_000);
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("scout:theme-hours", apply);
+      document.removeEventListener("visibilitychange", apply);
+      window.clearInterval(t);
+    };
   }, [theme]);
   const cycleTheme = useCallback(() => {
     setTheme((t) => {
@@ -144,12 +157,36 @@ export function Providers({ children }: { children: ReactNode }) {
       /* ignore */
     }
   }, []);
+  // שלב 91: במצב עוגייה, גם קריאות fetch ישירות (הורדות, העלאות) שולחות X-CSRF-Token לבקשות כתיבה לאותו אתר
+  useEffect(() => {
+    const orig = window.fetch;
+    const patched: typeof fetch = (input, init) => {
+      const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const same = url.startsWith("/") || url.startsWith(window.location.origin) || (API_URL && url.startsWith(API_URL));
+      const csrf = csrfToken();
+      if (same && csrf && method !== "GET" && method !== "HEAD") {
+        const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        if (!h.has("X-CSRF-Token")) h.set("X-CSRF-Token", csrf);
+        return orig(input, { ...init, headers: h });
+      }
+      return orig(input, init);
+    };
+    window.fetch = patched;
+    return () => {
+      window.fetch = orig;
+    };
+  }, []);
   const clear = useCallback(() => {
     // מבטלים את החיבור גם בשרת, כדי שהאסימון לא יישאר בתוקף
     try {
       const raw = window.sessionStorage.getItem(SESSION_KEY) ?? window.localStorage.getItem(SESSION_KEY);
       const t = raw ? (JSON.parse(raw) as { token?: string }).token : null;
-      if (t) void fetch(`${API_URL}/api/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${t}` } }).catch(() => {});
+      // שלב 91: במצב עוגייה גם האסימון וגם ה-CSRF נשלחים, ואחר כך העוגיות נמחקות
+      const csrf = csrfToken();
+      if (t) void fetch(`${API_URL}/api/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${t}`, ...(csrf ? { "X-CSRF-Token": csrf } : {}) } })
+        .catch(() => {})
+        .finally(() => csrf && void fetch(`${API_URL}/api/auth/logout-cookies`, { method: "POST", headers: { "X-CSRF-Token": csrf } }).catch(() => {}));
     } catch {
       /* ignore */
     }
@@ -172,8 +209,11 @@ export function Providers({ children }: { children: ReactNode }) {
   const toast = useCallback<ToastFn>((message, options = {}) => {
     const id = nextId.current++;
     // אותה הודעה לא מוצגת פעמיים במקביל (למשל כמה רכיבים שמגלים יחד שההתחברות פגה)
-    setToasts((t) => (t.some((x) => x.message === message) ? t : [...t, { id, message, ...options }]));
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), options.action ? 10000 : 6000);
+    // שלב 86: עברית פשוטה (אם נבחרה), ומשך לפי אורך ההודעה (או עד שסוגרים). ההודעה עצמה היא status/alert, ולכן מוכרזת
+    const text = plainHe(message);
+    setToasts((t) => (t.some((x) => x.message === text) ? t : [...t, { id, message: text, ...options }]));
+    const ms = options.ms ?? toastMs(text, !!options.action);
+    if (ms !== null) window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms);
   }, []);
   const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
 

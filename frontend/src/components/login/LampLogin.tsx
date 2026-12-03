@@ -9,6 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LoginForm, RegisterForm, useSignupInfo } from "../AuthForms";
 import { useAuth } from "../Providers";
 import { PullString } from "./PullString";
+import { Skeleton } from "@/components/ui";
 
 const SPRING = { type: "spring" as const, stiffness: 200, damping: 20 };
 const DIM = "brightness(0.22) saturate(0.5) drop-shadow(0 0 0 rgba(255,190,90,0))";
@@ -105,7 +106,7 @@ export function LampLogin({ embedded = false }: { embedded?: boolean }) {
                     onDone={embedded ? undefined : done}
                   />
                 ) : signup === null ? (
-                  <p role="status">טוען…</p>
+                  <Skeleton lines={3} inline />
                 ) : (
                   <RegisterForm needsCode={false} />
                 )}

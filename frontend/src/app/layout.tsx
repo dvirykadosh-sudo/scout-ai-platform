@@ -43,8 +43,13 @@ import "../styles/maoz82.css";
 import "../styles/maoz83.css";
 import "../styles/maoz84.css";
 import "../styles/maoz85.css";
+import "../styles/maoz86.css";
+import "../styles/system87.css";
+import "../styles/perf89.css";
+import "../styles/learn96.css";
 import { Providers } from "@/components/Providers";
 import { EagleIntroGate } from "@/components/lux/EagleIntroGate";
+import { A11yHelpers } from "@/components/a86/A11yHelpers";
 import { PwaSupport } from "@/components/PwaSupport";
 import { Shortcuts } from "@/components/Shortcuts";
 import { INDEXING, siteUrl } from "@/lib/seo";
@@ -73,7 +78,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0B0D12", viewportFit: "cover" };
 
 // Applies saved accessibility settings before first paint, so there is no flash.
-const initScript = `try{var d=document.documentElement;if(localStorage.getItem('scout.hc')==='1'||(localStorage.getItem('scout.hc')===null&&window.matchMedia('(prefers-contrast: more)').matches))d.classList.add('hc');if(localStorage.getItem('scout.comfy')==='1')d.classList.add('comfy');var sv=localStorage.getItem('scout.saver');if(sv==='1'||(sv===null&&navigator.connection&&navigator.connection.saveData))d.classList.add('saver');if(localStorage.getItem('scout.large')==='1')d.classList.add('large');var lt=localStorage.getItem('scout.lite');var nv=navigator;if(lt==='1'||(lt===null&&((nv.deviceMemory&&nv.deviceMemory<=2)||(nv.hardwareConcurrency&&nv.hardwareConcurrency<=2&&nv.deviceMemory&&nv.deviceMemory<=4)||(nv.connection&&/(^|-)2g$/.test(nv.connection.effectiveType||'')))))d.classList.add('lite');if(localStorage.getItem('scout.compact')==='1')d.classList.add('compact');d.dataset.panel=localStorage.getItem('scout.panel')==='light'?'light':'dark';var h=new Date().getHours();d.dataset.tod=h<5||h>=21?'night':h<11?'morning':h<17?'day':'evening';var pl=localStorage.getItem('scout.palette');if(pl==='blue'||pl==='green'||pl==='fire'||pl==='tribe'){d.dataset.palette=pl;if(pl==='tribe'){var tp=JSON.parse(localStorage.getItem('scout.tribe.pal')||'null');if(tp&&tp.a){var m={'--pal-a':'a','--pal-b':'b','--pal-ink':'ink','--pal-glow':'glow','--pal-wa':'wa','--pal-wb':'wb','--pal-wc':'wc'};for(var k in m)d.style.setProperty(k,tp[m[k]])}}}var cf=JSON.parse(localStorage.getItem('scout.comfort')||'null');if(cf){if(cf.fs==='115'||cf.fs==='130'||cf.fs==='150')d.dataset.fs=cf.fs;if(cf.motion==='calm'||cf.motion==='off')d.dataset.motion=cf.motion;if(cf.cvd)d.dataset.cvd='1'}var t=localStorage.getItem('scout.theme');if(t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches))d.classList.add('light')}catch(e){}`;
+const initScript = `try{var d=document.documentElement;if(localStorage.getItem('scout.hc')==='1'||(localStorage.getItem('scout.hc')===null&&window.matchMedia('(prefers-contrast: more)').matches))d.classList.add('hc');if(localStorage.getItem('scout.comfy')==='1')d.classList.add('comfy');var sv=localStorage.getItem('scout.saver');if(sv==='1'||(sv===null&&navigator.connection&&navigator.connection.saveData))d.classList.add('saver');if(localStorage.getItem('scout.large')==='1')d.classList.add('large');var lt=localStorage.getItem('scout.lite');var nv=navigator;if(lt==='1'||(lt===null&&((nv.deviceMemory&&nv.deviceMemory<=2)||(nv.hardwareConcurrency&&nv.hardwareConcurrency<=2&&nv.deviceMemory&&nv.deviceMemory<=4)||(nv.connection&&/(^|-)2g$/.test(nv.connection.effectiveType||'')))))d.classList.add('lite');if(localStorage.getItem('scout.compact')==='1')d.classList.add('compact');d.dataset.panel=localStorage.getItem('scout.panel')==='light'?'light':'dark';var h=new Date().getHours();d.dataset.tod=h<5||h>=21?'night':h<11?'morning':h<17?'day':'evening';var pl=localStorage.getItem('scout.palette');if(pl==='blue'||pl==='green'||pl==='fire'||pl==='tribe'){d.dataset.palette=pl;if(pl==='tribe'){var tp=JSON.parse(localStorage.getItem('scout.tribe.pal')||'null');if(tp&&tp.a){var m={'--pal-a':'a','--pal-b':'b','--pal-ink':'ink','--pal-glow':'glow','--pal-wa':'wa','--pal-wb':'wb','--pal-wc':'wc'};for(var k in m)d.style.setProperty(k,tp[m[k]])}}}var cf=JSON.parse(localStorage.getItem('scout.comfort')||'null');if(cf){if(/^(115|130|150|175|200)$/.test(cf.fs))d.dataset.fs=cf.fs;if(cf.motion==='calm'||cf.motion==='off')d.dataset.motion=cf.motion;if(cf.cvd)d.dataset.cvd='1';if(cf.dyslexia)d.dataset.dys='1';if(cf.plain)d.dataset.plain='1';if(cf.toastHold)d.dataset.toasthold='1'}if(!(cf&&cf.motion)&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)d.dataset.motion='calm';var t=localStorage.getItem('scout.theme');var hh=new Date().getHours();if(t==='light'||(t!=='dark'&&(localStorage.getItem('scout.theme.hours')==='1'?(hh>=7&&hh<19):window.matchMedia('(prefers-color-scheme: light)').matches)))d.classList.add('light')}catch(e){}`;
 
 const SITE_LD = () => {
   const base = siteUrl();
@@ -93,6 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           <PwaSupport />
+          <A11yHelpers />
           <EagleIntroGate />
           <Shortcuts />
           {children}

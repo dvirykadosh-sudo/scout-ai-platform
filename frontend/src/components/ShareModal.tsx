@@ -1,9 +1,10 @@
 "use client";
 
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "./Providers";
 import { Modal } from "./ui";
+import { ExportMore } from "./x90/ExportMore";
 
 export function ShareModal({ open, onClose, activityId, title, path, heading = "שיתוף הפעולה", intro = "הקישור פותח את הפעולה לקריאה בלבד, בלי התחברות." }: { open: boolean; onClose: () => void; activityId: number; title: string; path?: string; heading?: string; intro?: string }) {
   const toast = useToast();
@@ -17,7 +18,7 @@ export function ShareModal({ open, onClose, activityId, title, path, heading = "
     const u = `${window.location.origin}${path ?? `/library/${activityId}`}`;
     setUrl(u);
     setCanShare(typeof navigator.share === "function");
-    QRCode.toDataURL(u, { width: 260, margin: 2, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
+    qrDataUrl(u, { width: 260, margin: 2, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(""));
   }, [open, activityId, path]);
@@ -69,9 +70,11 @@ export function ShareModal({ open, onClose, activityId, title, path, heading = "
       {qr && (
         <div className="qr-box">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} width={260} height={260} alt={`קוד QR לקישור של "${title}"`} />
+          <img decoding="async" src={qr} width={260} height={260} alt={`קוד QR לקישור של "${title}"`} />
         </div>
       )}
+      {/* שלב 90: עוד דרכים לשתף ולייצא (רק לשיתוף פעולה, לא לטופסי משוב) */}
+      {!path && <ExportMore activityId={activityId} />}
       {isLocal && (
         <div className="error-box" role="note">
           <p>

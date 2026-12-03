@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
 import { Field } from "./ui";
+import { Skeleton } from "@/components/ui";
 
 type Tab = "errors" | "vitals" | "flags" | "drill" | "nps" | "stamps";
 const TABS: [Tab, string][] = [["errors", "שגיאות"], ["vitals", "ביצועים"], ["flags", "דגלי תכונות"], ["drill", "בדיקת גיבוי"], ["nps", "שביעות רצון"], ["stamps", "חותמות איכות"]];
@@ -26,7 +27,7 @@ function Errors() {
   const [g, setG] = useState<ErrGroup[] | null>(null);
   const load = useCallback(() => { void call<{ groups: ErrGroup[] }>("/api/admin/security/errors").then((r) => r && setG(r.groups)); }, [call]);
   useEffect(load, [load]);
-  if (!g) return <p role="status">טוען…</p>;
+  if (!g) return <Skeleton lines={3} inline />;
   return (
     <>
       <p>שגיאות שקרו בדפדפן של משתמשים בשבועיים האחרונים, מקובצות לפי סוג. הכתובות והמיילים מוסרים מהטקסט.</p>
@@ -46,7 +47,7 @@ function Vitals() {
   const { call } = useApi();
   const [d, setD] = useState<{ metrics: Vital[]; slowPages: { page: string; samples: number; avg: number }[] } | null>(null);
   useEffect(() => { void call<typeof d>("/api/admin/security/vitals").then(setD); }, [call]);
-  if (!d) return <p role="status">טוען…</p>;
+  if (!d) return <Skeleton lines={3} inline />;
   const unit = (m: string) => (m === "CLS" ? "" : " מילישניות");
   return (
     <>
@@ -111,7 +112,7 @@ function NpsTab() {
   const { call } = useApi();
   const [d, setD] = useState<Nps | null>(null);
   useEffect(() => { void call<Nps>("/api/admin/security/nps").then(setD); }, [call]);
-  if (!d) return <p role="status">טוען…</p>;
+  if (!d) return <Skeleton lines={3} inline />;
   if (!d.responses) return <p>עוד אין תשובות. מדריכים שנרשמו לפני יומיים ויותר יקבלו שאלה אחת בשבועיים.</p>;
   return (
     <>

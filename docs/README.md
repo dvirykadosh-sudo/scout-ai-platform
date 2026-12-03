@@ -4,7 +4,7 @@
 
 | רוצים | קובץ |
 |---|---|
-| להבין מה האתר עושה ואיך מתקינים | [`README.md`](../README.md) (כולל יומן השלבים) |
+| להבין מה האתר עושה ואיך מתקינים | [`README.md`](../README.md); יומן השלבים: [`STAGES.md`](STAGES.md) |
 | לפרוס ל-Render, בחינם או בתשלום | [`DEPLOY.md`](../DEPLOY.md), [`deploy/FREE.md`](../deploy/FREE.md) |
 | דומיין משלכם | [`deploy/DOMAIN.md`](../deploy/DOMAIN.md) |
 | שרת וירטואלי (VPS) | [`deploy/VPS.md`](../deploy/VPS.md) |
@@ -31,3 +31,7 @@ npm test                 # בדיקות השרת (node:test)
 npm run typecheck        # TypeScript באתר
 npm run lint:setup && npm run lint   # ESLint לשרת
 ```
+
+## מסמכים של שלב 100
+
+[`USER-GUIDE.md`](USER-GUIDE.md) · [`ADMIN-GUIDE.md`](ADMIN-GUIDE.md) · [`OPERATIONS.md`](OPERATIONS.md) · [`EMERGENCY.md`](EMERGENCY.md) · [`RELEASE-CHECKLIST.md`](RELEASE-CHECKLIST.md) · [`ENV.md`](ENV.md) · [`DATA-MODEL.md`](DATA-MODEL.md) · [`CODE-MAP.md`](CODE-MAP.md) · [`adr/`](adr/) · [`TECH-DEBT.md`](TECH-DEBT.md) · [`ROADMAP-NEXT.md`](ROADMAP-NEXT.md) · [`BEFORE-AFTER.md`](BEFORE-AFTER.md) · [`PRIVACY-GUIDE.md`](PRIVACY-GUIDE.md) · [`STAGES.md`](STAGES.md)

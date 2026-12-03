@@ -7,6 +7,7 @@ import { clashText } from "@/lib/organizer";
 import { useAuth, useToast } from "../Providers";
 import { Field, Modal } from "../ui";
 import { GuidesPanel } from "./GuidesPanel";
+import { AddToCalendar } from "../x90/AddToCalendar";
 import { useCalendar } from "./useCal";
 
 interface Props {
@@ -136,6 +137,7 @@ export function DayModal({ date, onClose, onChanged, onAdd, onEdit, onSwap }: Pr
                     <button type="button" className="btn btn-small" aria-expanded={guidesFor === e.id} onClick={() => setGuidesFor(guidesFor === e.id ? null : e.id)}>
                       מדריכים<span className="sr-only"> ל{e.title}</span>
                     </button>
+                    {typeof e.id === "number" && <AddToCalendar scheduleId={e.id} title={e.title} />}
                   </span>
                   {guidesFor === e.id && <GuidesPanel ev={e} onChanged={done} />}
                 </li>

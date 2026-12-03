@@ -39,7 +39,12 @@ export function useTabIndicator(active: string): {
     ro?.observe(el);
     window.addEventListener("resize", measure);
     document.fonts?.ready.then(measure).catch(() => {});
+    // שלב 95: מדידה חוזרת אחרי שהפריסה התייצבה (בלי תנועה אין מעבר שמסתיר מדידה מוקדמת)
+    const r1 = requestAnimationFrame(() => requestAnimationFrame(measure));
+    const t1 = window.setTimeout(measure, 600);
     return () => {
+      cancelAnimationFrame(r1);
+      window.clearTimeout(t1);
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };

@@ -56,7 +56,7 @@ export function SearchAllModal({ open, onClose, token }: { open: boolean; onClos
         <Field label="מה לחפש" htmlFor="sa-q">
           <input id="sa-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
         </Field>
-        <button className="btn btn-primary" disabled={q.trim().length < 2}>
+        <button type="submit" className="btn btn-primary" disabled={q.trim().length < 2}>
           חיפוש
         </button>
       </form>

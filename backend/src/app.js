@@ -1,4 +1,13 @@
 import crypto from "node:crypto";
+import { registerTeam97Routes } from "./routes-team97.js";
+import { registerLearn96Routes } from "./routes-learn96.js";
+import { buildId, jsonLogMiddleware } from "./ops93.js";
+import { registerOps93Routes } from "./routes-ops93.js";
+import { p92Middleware, registerP92Routes } from "./routes-p92.js";
+import { stripImage } from "./p92.js";
+import { registerSec91Routes, sec91Middleware } from "./routes-sec91.js";
+import { perfMiddleware, registerP88Routes } from "./routes-p88.js";
+import { registerX90Routes } from "./routes-x90.js";
 import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +20,7 @@ import { ZodError } from "zod";
 import { aiConfigured } from "./ai-router.js";
 import { apportion, buildExternalPrompt, normalizeDraft, parseExternal } from "./ai.js";
 import { analyzeSample, extractText } from "./style.js";
-import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotOf, updateActivity } from "./activities.js";
+import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotOf, updateActivity, publishedActivities } from "./activities.js";
 import { buildPlan } from "./plan.js";
 import { newActivityStatus, registerExtraRoutes } from "./routes-extra.js";
 import { generateKinded } from "./kinds.js";
@@ -75,6 +84,7 @@ import { BACKUP_NAME, backupDirFor, createBackup, listBackups } from "./backup.j
 import { styleSchema } from "./style.js";
 import { config } from "./config.js";
 import { audit, nowIso } from "./db.js";
+import { dataVersion, memo } from "./perf88-core.js";
 import { notifyAdmins } from "./notify.js";
 import { buildBookletDocx, buildDocx, exportOpts } from "./docx.js";
 import { setWatermarkSource } from "./watermark.js";
@@ -158,15 +168,27 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     res.json = (body) => (res.statusCode >= 500 && body?.error && typeof body.error === "object" && !body.error.requestId ? json({ ...body, error: { ...body.error, requestId: rid } }) : json(body));
     next();
   });
+  app.use(perfMiddleware(app)); // שלב 88: מדידה חיה לכל נתיב
   app.use("/api", compression({ threshold: 1024 }));
-  // שלב 58: תשובות אישיות לא נשמרות במטמון (דפדפן, שרת ביניים). תוכן ציבורי בלי התחברות נשאר כמו שהיה.
+  // שלב 58: תשובות אישיות לא נשמרות במטמון (דפדפן, שרת ביניים).
+  // שלב 88: תשובות ציבוריות ב-GET נבדקות מחדש בכל פעם (no-cache), ואז ETag חוסך את הגוף כשלא השתנה (304)
   app.use("/api", (req, res, next) => {
-    if (req.headers.authorization || req.headers["x-maoz-ext"] || /^\/api\/(me|admin|auth|chat|wa)(\/|$)/.test(req.path)) res.setHeader("Cache-Control", "private, no-store");
+    if (req.headers.authorization || req.headers["x-maoz-ext"] || /^\/api\/(me|admin|auth|chat|wa)(\/|$)/.test(req.originalUrl.replace(/\?.*/, ""))) res.setHeader("Cache-Control", "private, no-store");
+    else if (req.method === "GET") {
+      // ברירת מחדל בלבד: נתיב שקבע מטמון משלו (למשל max-age=60 לאורחים) נשאר כמו שהוא
+      const send = res.send.bind(res);
+      res.send = (body) => {
+        if (!res.getHeader("Cache-Control")) res.setHeader("Cache-Control", "no-cache");
+        return send(body);
+      };
+    }
     next();
   });
   app.use((req, res, next) => (req.path.startsWith("/api") ? apiHelmet(req, res, next) : pageHelmet(req, res, next)));
   // CORS: only the configured site origin (same-origin calls need no CORS at all); no wildcard, no credentials
-  app.use(cors({ origin: config.webOrigin || false, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"], maxAge: 600 }));
+  // שלב 91: CORS לרשימת מקורות מפורשת (WEB_ORIGIN, ואפשר כמה מופרדים בפסיק ב-CORS_ORIGINS). בלי כוכבית ובלי credentials
+  const corsList = [config.webOrigin, ...String(process.env.CORS_ORIGINS || "").split(",")].map((x) => x.trim()).filter((x) => /^https?:\/\/[^/\s]+$/.test(x));
+  app.use(cors({ origin: (o, cb) => cb(null, !!o && corsList.includes(o) ? o : false), methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-CSRF-Token"], maxAge: 600 }));
   // שלב 58: גוף של עד 3MB נקרא רק אם נשלחה כותרת התחברות (האימות המלא נעשה בנתיב עצמו)
   app.use("/api/chat", (req, res, next) => {
     const h = req.headers.authorization || req.headers["x-maoz-ext"];
@@ -174,7 +196,10 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     return res.status(401).json(fail("UNAUTHORIZED", "נדרשת התחברות"));
   });
   app.use("/api/chat", express.json({ limit: "3mb" }));
+  // שלב 88: גבולות גוף בקשה לפי נתיב. כניסה, ניטור ו-Push קטנים מאוד; השאר עד 200KB
+  for (const p of ["/api/auth", "/api/client-error", "/api/vitals", "/api/s85/push"]) app.use(p, express.json({ limit: "16kb" }));
   app.use(express.json({ limit: "200kb" }));
+  app.use(sec91Middleware({ db, fail })); // שלב 91: עוגייה + CSRF (מאחורי COOKIE_AUTH)
   app.use(maintenanceGuard(db));
   app.use(pageCountMiddleware(db));
   // האימות מול מסד הנתונים (חיבורים מבוטלים, תפקידים) קורא את המסד דרך הבקשה
@@ -183,6 +208,9 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     // שלב 82: הקשר הבקשה (למכסות לפי תפקיד בנתב ה-AI ובשמירת פעולה)
     reqContext.run({ req }, next);
   });
+  // חייב לבוא אחרי req.db: קריאת האסימון נשמרת בבקשה, ובלי המסד היא לא בודקת חיבורים מבוטלים
+  app.use(p92Middleware({ db, optionalAuth })); // שלב 92: מצב פרטיות מוגבר
+  app.use(jsonLogMiddleware()); // שלב 93: לוג JSON (LOG_JSON=1)
   // שלב 85: שינוי מתור הלא מקוון (עם Idempotency-Key) מבוצע פעם אחת, גם אם נשלח שוב
   app.use(idempotencyMiddleware({ db, fail, optionalAuth }));
 
@@ -324,7 +352,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   // ── public: meta ──
   // שלב 63: מזהה הפעלה אטום (בלי שעת העלייה של השרת). הלקוח משווה בו כדי לזהות שהאתר התעדכן.
   const BOOT_ID = crypto.randomBytes(6).toString("hex");
-  app.get("/api/health", (req, res) => res.json({ ok: true, time: nowIso(), boot: BOOT_ID, maintenance: maintenanceMessage(db), persist: persistState.configured ? (persistState.blocked ? "blocked" : persistHealthy() ? "ok" : "stuck") : "off" }));
+  app.get("/api/health", (req, res) => res.json({ ok: true, time: nowIso(), boot: BOOT_ID, build: buildId(), maintenance: maintenanceMessage(db), persist: persistState.configured ? (persistState.blocked ? "blocked" : persistHealthy() ? "ok" : "stuck") : "off" }));
   // שלב 64: תוכן שמשתנה רק בעדכון גרסה או בהגדרת אדמין: אפשר לשמור דקה בדפדפן (בקשה של מחובר נשארת no-store)
   const shortCache = (req, res, next) => {
     if (!res.getHeader("Cache-Control")) res.set("Cache-Control", "public, max-age=60");
@@ -340,7 +368,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     res.set({ "Content-Type": logo.type, "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" }).send(logo.buf);
   });
   app.post("/api/admin/logo", requireAdmin(), express.raw({ type: () => true, limit: "700kb" }), (req, res) => {
-    const next = makeLogo(Buffer.isBuffer(req.body) ? req.body : null);
+    const next = makeLogo(Buffer.isBuffer(req.body) ? stripImage(req.body) : null); // שלב 92: בלי EXIF ומיקום
     if (!next) return res.status(415).json(fail("BAD_IMAGE", "הקובץ חייב להיות תמונה מסוג PNG, JPG או WebP, עד 700KB"));
     logo = next;
     if (logoFile) fs.writeFileSync(logoFile, next.buf);
@@ -379,7 +407,13 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   // ── activities: public read ──
   app.get("/api/activities", (req, res) => {
     const f = listQuerySchema.parse(req.query);
-    res.json(searchActivities(db, f));
+    // שלב 99: חיפוש הוא הנתיב הכבד ביותר (LIKE על כמה עמודות). התשובה נשמרת עד 30 שניות ומתבטלת מיד בכל שינוי בפעולות, בדירוגים או בהרצות
+    const SEARCH_TABLES = ["activities", "ratings", "runs"];
+    // בלי גרסאות טבלה (גרסת Node בלי db.function) אין ביטול מדויק, ולכן לא שומרים במטמון
+    const out = dataVersion(db, SEARCH_TABLES) === null ? searchActivities(db, f) : { ...memo(db, `search:${JSON.stringify(f)}`, { tables: SEARCH_TABLES, ttlMs: 30_000 }, () => searchActivities(db, f)) };
+    // שלב 88: fields=summary לרשימות קטנות (בית, יומן, חיפוש בחלון): בלי טקסט השלבים, ההערות והציוד. בערך פי 5 פחות נתונים
+    if (f.fields === "summary") out.items = out.items.map(({ stages, conclusionNote, safetyNotes, equipment, ...a }) => ({ ...a, stageCount: Array.isArray(stages) ? stages.length : 0 }));
+    res.json(out);
   });
 
   app.get("/api/activities/:id", (req, res) => {
@@ -395,13 +429,16 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     if (!a) return res.status(404).json(fail("NOT_FOUND", "הפעולה לא נמצאה"));
     const opts = exportOpts(req.query);
     const ck = `${a.id}|${a.updatedAt}|${a.verified?.at ?? ""}|${logo?.v ?? ""}|${JSON.stringify(opts)}`;
-    let buf = docxCache.get(ck);
-    if (!buf || Date.now() - buf.at > 10 * 60_000) {
-      buf = { data: await buildDocx(a, opts), at: Date.now() };
-      docxCache.set(ck, buf);
-      while (docxCache.size > 30) docxCache.delete(docxCache.keys().next().value);
+    // שלב 99: שומרים את ההבטחה (single-flight): בקשות זהות במקביל מחכות לאותה בנייה במקום לבנות כל אחת בנפרד ולמלא את התור
+    let ent = docxCache.get(ck);
+    if (!ent || Date.now() - ent.at > 10 * 60_000) {
+      const p = buildDocx(a, opts);
+      ent = { data: p, at: Date.now() };
+      docxCache.set(ck, ent);
+      p.catch(() => docxCache.get(ck) === ent && docxCache.delete(ck));
+      while (docxCache.size > 100) docxCache.delete(docxCache.keys().next().value);
     }
-    buf = buf.data;
+    const buf = await ent.data;
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     res.setHeader("Content-Disposition", `attachment; filename="activity-${a.id}.docx"; filename*=UTF-8''${encodeURIComponent(a.title)}.docx`);
     res.send(buf);
@@ -807,6 +844,13 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   }
   const purgeTimer = setInterval(() => { try { purgeOld(db); } catch { /* ignore */ } }, 6 * 3600_000);
   purgeTimer.unref();
+  registerP88Routes(app, { db, requireAdmin, timers: process.env.NODE_ENV !== "test" }); // שלב 88
+  registerX90Routes(app, { db, limiter, fail, requireUser, requireAdmin, optionalAuth }); // שלב 90
+  registerSec91Routes(app, { db, limiter, fail, requireUser, requireAdmin, mailer }); // שלב 91
+  registerP92Routes(app, { db, limiter, fail, requireUser, requireAdmin, optionalAuth }); // שלב 92
+  registerOps93Routes(app, { db, dbFile, requireAdmin, limiter, mailer, timers: process.env.NODE_ENV !== "test" }); // שלב 93
+  registerLearn96Routes(app, { db, limiter, fail, requireUser, requireAdmin }); // שלב 96
+  registerTeam97Routes(app, { db, limiter, fail, requireUser }); // שלב 97
 
   // ── admin dashboard data ──
   app.get("/api/admin/sessions", requireAdmin(), (req, res) => {
@@ -823,7 +867,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   });
 
   app.get("/api/admin/stats", requireAdmin(), (req, res) => {
-    const all = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+    const all = publishedActivities(db);
     const count = (arr) => arr.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {});
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     res.json({
@@ -858,6 +902,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
 
   app.use((err, req, res, next) => {
     if (err?.code === "QUOTA") return res.status(429).json(fail("QUOTA", err.message));
+    if (err?.code === "BUSY") return res.status(503).set("Retry-After", "5").json(fail("BUSY", "השרת עסוק ביצירת קבצים. נסו שוב בעוד כמה שניות"));
     if (err instanceof ZodError) {
       const fields = {};
       for (const i of err.issues) (fields[i.path.join(".") || "_"] ||= []).push(i.message);
@@ -865,6 +910,8 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     }
     if (err?.type === "entity.parse.failed") return res.status(400).json(fail("BAD_JSON", "גוף הבקשה אינו JSON תקין"));
     if (err?.type === "entity.too.large") return res.status(413).json(fail("TOO_LARGE", "הבקשה גדולה מדי"));
+    // שלב 98 (ממצא 98-3): קידוד אחוזים פגום בכתובת (למשל %E0%A4%A) הוא שגיאת לקוח, לא תקלת שרת
+    if (err instanceof URIError) return res.status(400).json(fail("BAD_REQUEST", "הכתובת אינה תקינה"));
     console.error(err);
     recordServerError({ db, mailer, config }, "http500", err, { path: req.path.replace(/\/\d+/g, "/:id").slice(0, 80), method: req.method, requestId: res.getHeader("X-Request-Id") || undefined });
     res.status(500).json(fail("SERVER_ERROR", "אירעה שגיאה בשרת"));

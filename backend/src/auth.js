@@ -36,8 +36,9 @@ export function verifyJwt(token, opts = { algorithms: ["HS256"] }) {
   }
 }
 
-export function signToken(user, sid) {
-  const expiresIn = user.role === "ADMIN" ? `${config.tokenHours}h` : `${config.instructorTokenDays}d`;
+export function signToken(user, sid, ttl) {
+  // שלב 91: ttl מפורש (למשל "15m") לאסימון הגישה הקצר במצב עוגייה
+  const expiresIn = ttl || (user.role === "ADMIN" ? `${config.tokenHours}h` : `${config.instructorTokenDays}d`);
   return jwt.sign({ sub: user.id, username: user.username, role: user.role, mustChangePw: !!user.must_change_pw, ...(sid ? { sid } : {}) }, config.jwtSecret, { expiresIn });
 }
 
@@ -142,6 +143,9 @@ export function requireAdmin(opts = {}) {
       if (!staffMayDo(req.user.staff, req.method, req.originalUrl.split("?")[0])) {
         return res.status(403).json({ error: { code: "FORBIDDEN_ROLE", message: "התפקיד שלכם לא כולל הרשאה לפעולה הזו" } });
       }
+      // שלב 91: חובת 2FA לאדמינים ואישור מחדש לפעולות רגישות (כשההגדרות פעילות)
+      const g = req.app?.locals?.adminGuard91?.(req, res);
+      if (g) return res.status(g.status).json({ error: { code: g.code, message: g.message } });
       next();
     });
 }

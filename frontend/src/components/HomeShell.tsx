@@ -11,6 +11,7 @@ import { HomeHow } from "./lux/HomeHow";
 import { TodayCard } from "./lux/TodayCard";
 import { Skeleton } from "./ui";
 import { SpatialCommand } from "./v21/SpatialCommand";
+import { NowStrip } from "./s87/NowStrip";
 
 // שלב 66 (ממצא 89): מה שאינו חלק מהמסך הראשון נטען אחרי שהדף עלה, כדי שהטופס יופיע מהר ויהיה אינטראקטיבי קודם.
 // רובם מופיעים ממילא רק אחרי שליפת נתונים או בלשונית אחרת. כפתור הסיור והבאנרים יופיעו רגע אחרי שהדף נטען.
@@ -36,6 +37,7 @@ export function HomeShell() {
       <HomeWelcome />
       <LastDocHero />
       <TodayCard />
+      <NowStrip />
       <SpatialCommand onCreate={goCreate} />
       <HomeMenu onCreate={goCreate} />
       <div className="home-tour">
@@ -49,7 +51,7 @@ export function HomeShell() {
         setActive={setTab}
         create={
           <>
-            <Suspense fallback={<Skeleton lines={3} />}>
+            <Suspense fallback={<Skeleton lines={3} inline />}>
               <QuickStart />
             </Suspense>
             <Suspense fallback={<Skeleton lines={5} />}>

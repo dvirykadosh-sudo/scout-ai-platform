@@ -8,6 +8,7 @@ import { useToast } from "./Providers";
 import { Modal } from "./ui";
 import { KIND_LABEL, type Block, type Snap } from "./WriteParts";
 import { useTabIndicator } from "./v21/useTabIndicator";
+import { Skeleton } from "@/components/ui";
 
 export type InsertMode = "append" | "cursor" | "replace-sentence" | "replace-all";
 export interface InsertFn {
@@ -436,7 +437,7 @@ export function PrefsModal({ open, onClose, token, cat }: { open: boolean; onClo
     <Modal open={open} onClose={onClose} title="המתודות שלי" wide footer={<button type="button" className="btn" onClick={onClose}>סגירה</button>}>
       <p className="hint">סמנו מתודות שאתם אוהבים או רוצים להימנע מהן. הצעות עתידיות יקחו את זה בחשבון: מועדפות יקבלו עדיפות, ולא-רצויות יורדו למטה.</p>
       {!cat ? (
-        <p>טוען...</p>
+        <Skeleton lines={3} inline />
       ) : (
         cat.categories.map((c) => (
           <fieldset key={c.id} className="write-pref-group">

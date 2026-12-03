@@ -143,7 +143,7 @@ function Feed() {
         ))}
       </fieldset>
       <section aria-live="polite" aria-busy={!data}>
-        {!data ? <Skeleton lines={3} /> : <PostList items={data.items} empty={data.empty} />}
+        {!data ? <Skeleton lines={3} inline /> : <PostList items={data.items} empty={data.empty} />}
       </section>
       {sub === "following" && data?.comments && data.comments.length > 0 && (
         <section className="card" aria-labelledby="c83-cm-h">
@@ -245,7 +245,7 @@ function Mine({ me, reload }: { me: CommunityMe; reload: () => void }) {
         <h2 id="c83-mine-h">הפעולות שלי</h2>
         {me.requireApproval && <p className="i81-note">כרגע כל שיתוף לקהילה עובר אישור של מנהל.</p>}
         {!posts ? (
-          <Skeleton lines={3} />
+          <Skeleton lines={3} inline />
         ) : posts.activities.length === 0 ? (
           <p className="c83-empty">אין לכם עדיין פעולות במאגר.</p>
         ) : (
@@ -352,7 +352,7 @@ function Collections() {
     api<typeof list>("/api/c83/collections", { token }).then(setList).catch(() => undefined);
   }, [token]);
   useEffect(load, [load]);
-  if (!list) return <Skeleton lines={3} />;
+  if (!list) return <Skeleton lines={3} inline />;
   return (
     <div className="c83-stack">
       <section className="card" aria-labelledby="c83-cmine-h">

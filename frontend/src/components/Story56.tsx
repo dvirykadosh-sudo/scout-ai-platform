@@ -391,7 +391,7 @@ function MemoriesTab({ token, values, onUse }: { token: string; values: ValueRow
             </select>
           </Field>
         </div>
-        {!list ? <Skeleton lines={3} /> : list.length === 0 ? <p className="hint">הספרייה ריקה. שמרו רגע שזכרתם, והוא יחכה לכם כשתכתבו את הפעולה הבאה.</p> : (
+        {!list ? <Skeleton lines={3} inline /> : list.length === 0 ? <p className="hint">הספרייה ריקה. שמרו רגע שזכרתם, והוא יחכה לכם כשתכתבו את הפעולה הבאה.</p> : (
           <ul className="st-cards">
             {list.map((m) => (
               <li key={m.id} className="card">
@@ -419,7 +419,7 @@ function StoriesTab({ token, onOpen, currentId }: { token: string; onOpen: (d: D
   useEffect(reload, [reload]);
   const open = async (id: number) => { try { onOpen(fromFull(await api<StoryFull>(`/api/story/stories/${id}`, { token }))); } catch (e) { toast(errorMessage(e), { kind: "error" }); } };
   const del = async (s: StoryRow) => { try { await api(`/api/story/stories/${s.id}`, { method: "DELETE", token }); toast("הסיפור נמחק."); reload(); } catch (e) { toast(errorMessage(e), { kind: "error" }); } };
-  if (!list) return <Skeleton lines={3} />;
+  if (!list) return <Skeleton lines={3} inline />;
   if (!list.length) return <p className="hint">עדיין לא שמרתם סיפורים. בנו סיפור בלשונית הראשונה ושמרו אותו בסרגל השמירה שלמטה.</p>;
   return (
     <ul className="st-cards">
@@ -467,7 +467,7 @@ export function MyStoryModal({ open, onClose, activity, onChanged }: { open: boo
       <button type="button" className="btn btn-primary" disabled={busy || !sid} onClick={go}>{busy ? "מוסיף..." : "הוספה לפעולה"}</button>
       <button type="button" className="btn" onClick={onClose}>ביטול</button>
     </>}>
-      {!data ? <Skeleton lines={3} /> : data.stories.length === 0 ? (
+      {!data ? <Skeleton lines={3} inline /> : data.stories.length === 0 ? (
         <div>
           <p>{data.total ? "יש לכם סיפורים, אבל אף אחד מהם עדיין לא אושר. אפשר להוסיף לפעולה רק סיפור שאישרתם אחרי קריאה בקול." : "עוד לא כתבתם סיפור אישי."}</p>
           <p><Link className="btn btn-primary" href={`/story?value=${encodeURIComponent(activity.leadingValue)}`}>לסטודיו הסיפור האישי</Link></p>

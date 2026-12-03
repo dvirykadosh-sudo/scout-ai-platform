@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { API_URL, api, errorMessage, fmtDate } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
+import { Skeleton } from "@/components/ui";
 
 type Sys = {
   clientIp?: { seen: string; forwardedFor: string; trustProxy: number | string | boolean; headerOverride: string; cfConnectingIp: string; trueClientIp: string };
@@ -152,19 +152,19 @@ export function AdminSystem() {
         </details>
       )}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button className="btn btn-primary" onClick={download} disabled={busy}>
+        <button type="button" className="btn btn-primary" onClick={download} disabled={busy}>
           {busy ? "מכין גיבוי…" : "⬇ הורדת גיבוי עכשיו"}
         </button>
         {s?.persist.configured && (
-          <button className="btn" onClick={saveNow}>
+          <button type="button" className="btn" onClick={saveNow}>
             שמור ב-GitHub עכשיו
           </button>
         )}
-        <button className="btn" onClick={mailTest}>
+        <button type="button" className="btn" onClick={mailTest}>
           ✉ שלח מייל בדיקה
         </button>
         {s?.persist.configured && (
-          <button className="btn" onClick={verifyNow}>
+          <button type="button" className="btn" onClick={verifyNow}>
             בדוק שאפשר לשחזר מהגיבוי
           </button>
         )}
@@ -209,7 +209,7 @@ export function AdminEagleGaps() {
         {!logging && " הרישום כבוי כרגע (EAGLE_LOG_UNANSWERED=0)."}
       </p>
       {rows === null ? (
-        <p className="hint">טוען…</p>
+        <Skeleton lines={3} inline />
       ) : rows.length === 0 ? (
         <p className="hint">אין שאלות שלא נענו.</p>
       ) : (
@@ -237,76 +237,7 @@ export function AdminEagleGaps() {
 }
 
 // באנר: האתר עודכן (השרת עלה מחדש עם גרסה חדשה) / אין חיבור לאינטרנט
-export function StatusBanners() {
-  const [offline, setOffline] = useState(false);
-  const [updated, setUpdated] = useState(false);
-  const [maint, setMaint] = useState("");
-  const first = useRef<string | null>(null);
-  useEffect(() => {
-    const on = () => setOffline(false);
-    const off = () => setOffline(true);
-    setOffline(!navigator.onLine);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-  useEffect(() => {
-    let stop = false;
-    const poll = async () => {
-      try {
-        const h = await api<{ boot?: string; startedAt?: string; maintenance?: string }>("/api/health");
-        const bootId = h.boot ?? h.startedAt;
-        if (stop || !bootId) return;
-        setMaint(h.maintenance ?? "");
-        if (first.current === null) first.current = bootId;
-        else if (first.current !== bootId) setUpdated(true);
-      } catch {
-        /* ignore */
-      }
-    };
-    void poll();
-    const id = window.setInterval(poll, 2 * 60 * 1000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, []);
-  // שלב 82: הודעה מוקדמת על תחזוקה מתוזמנת (עד 72 שעות לפני)
-  const [notice, setNotice] = useState<{ state: string; startsAt?: string; endsAt?: string; message?: string } | null>(null);
-  useEffect(() => {
-    let stop = false;
-    const load = () =>
-      api<{ state: string; startsAt?: string; endsAt?: string; message?: string }>("/api/t82/maintenance-notice")
-        .then((n) => !stop && setNotice(n))
-        .catch(() => {});
-    void load();
-    const id = window.setInterval(load, 10 * 60 * 1000);
-    return () => {
-      stop = true;
-      window.clearInterval(id);
-    };
-  }, []);
-  const when = (s?: string) => (s ? new Date(s).toLocaleString("he-IL", { weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" }) : "");
-  if (!offline && !updated && !maint && notice?.state === "before")
-    return (
-      <div className="status-banner" role="status">
-        תחזוקה מתוזמנת: {when(notice.startsAt)} עד {when(notice.endsAt)}. בזמן הזה אפשר לקרוא, אבל לא לשמור.{notice.message ? ` ${notice.message}` : ""}
-      </div>
-    );
-  if (!offline && !updated && !maint) return null;
-  return (
-    <div className="status-banner" role="status">
-      {maint ? `האתר בתחזוקה: ${maint}. אפשר לקרוא, אבל לא לשמור שינויים.` : offline ? "אין חיבור לאינטרנט. מה שכבר נטען עדיין זמין, אבל שמירה וחיפוש יחכו לחיבור." : (
-        <>
-          האתר עודכן או הופעל מחדש. <button className="btn btn-sm" onClick={() => location.reload()}>רענון</button>
-        </>
-      )}
-    </div>
-  );
-}
+export { StatusBanners } from "./p89/StatusBanners"; // שלב 89: בקובץ נפרד, כדי שכל עמוד לא יטען את כל כלי האדמין
 
 export function InstallGuide() {
   return (
@@ -333,111 +264,9 @@ export function InstallGuide() {
 }
 
 /** 239: תצוגה קומפקטית, שומרת מקום על המסך. */
-export function CompactToggle() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem("scout.compact") === "1";
-      setOn(v);
-      document.documentElement.classList.toggle("compact", v);
-    } catch {
-      /* ignore */
-    }
-    const sync = () => setOn(document.documentElement.classList.contains("compact")); // שינוי מחלון "הגדרות מראה"
-    window.addEventListener("scout:appearance", sync);
-    return () => window.removeEventListener("scout:appearance", sync);
-  }, []);
-  return (
-    <button
-      type="button"
-      className="a11y-btn"
-      aria-pressed={on}
-      onClick={() => {
-        const v = !on;
-        setOn(v);
-        document.documentElement.classList.toggle("compact", v);
-        try {
-          localStorage.setItem("scout.compact", v ? "1" : "0");
-        } catch {
-          /* ignore */
-        }
-      }}
-    >
-      תצוגה קומפקטית
-    </button>
-  );
-}
+export { CompactToggle } from "./p89/Small";
 
-/** 231: חיפוש מהיר בכל האתר עם Ctrl+K (או Cmd+K). */
-const PAGES: [string, string][] = [
-  ["דף הבית", "/"], ["כתיבת פעולה משלי", "/write"], ["מאגר הפעולות", "/library"], ["עוזר הכתיבה", "/assistant"], ["פעולת חירום", "/quick"],
-  ["תכנון תקופתי", "/plan"], ["ספריית המתודות", "/methods"], ["כלים ורעיונות", "/tools"], ["סיפורים", "/stories"], ["משחקי היכרות", "/icebreakers"],
-  ["אתגרים", "/challenges"], ["חידונים ומשחק חי", "/quiz"], ["משחקים לפעולה", "/games"], ["מה יש בארון", "/cupboard"], ["יומן ותזכורות", "/calendar"], ["לוח צוות", "/team"], ["מה חדש", "/whats-new"],
-  ["התקנה בטלפון", "/install"], ["עזרה", "/help"], ["החשבון שלי", "/account"], ["נגישות", "/accessibility"], ["לוח ניהול", "/admin"],
-];
-export function CommandPalette() {
-  const { token } = useAuth();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [docs, setDocs] = useState<{ id: number; title: string }[]>([]);
-  const [sel, setSel] = useState(0);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((o) => !o);
-      } else if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    setQ("");
-    setSel(0);
-    if (token) api<{ id: number; title: string }[]>("/api/write/docs", { token }).then((d) => setDocs(Array.isArray(d) ? d : [])).catch(() => {});
-  }, [open, token]);
-  const items = useMemo(() => {
-    const n = q.trim();
-    const all = [...PAGES.map(([t, h]) => ({ t, h, kind: "עמוד" })), ...docs.map((d) => ({ t: d.title || "מסמך ללא שם", h: `/write/${d.id}`, kind: "מסמך שלי" }))];
-    return (n ? all.filter((i) => i.t.includes(n)) : all.slice(0, 12)).slice(0, 12);
-  }, [q, docs]);
-  if (!open) return null;
-  const go = (h: string) => {
-    setOpen(false);
-    router.push(h);
-  };
-  return (
-    <div className="cmdk-back" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-      <div className="cmdk card" role="dialog" aria-modal="true" aria-label="חיפוש מהיר">
-        <input
-          autoFocus
-          type="search"
-          aria-label="חיפוש עמוד או מסמך"
-          placeholder="לאן עוברים? (Esc לסגירה)"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setSel(0); }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, items.length - 1)); }
-            else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
-            else if (e.key === "Enter" && items[sel]) go(items[sel].h);
-          }}
-        />
-        <ul className="plain-list" aria-label="תוצאות">
-          {items.map((i, n) => (
-            <li key={i.h} className={n === sel ? "is-sel" : ""}>
-              <button type="button" className="btn btn-small" onClick={() => go(i.h)}>
-                {i.t} <small>({i.kind})</small>
-              </button>
-            </li>
-          ))}
-          {!items.length && <li>לא נמצא</li>}
-        </ul>
-      </div>
-    </div>
-  );
-}
+export { CommandPalette } from "./p89/CommandPalette"; // שלב 89: נטען רק כשצריך
 
 /** 241–243, 246: תפעול לאדמין. */
 export function AdminOps() {

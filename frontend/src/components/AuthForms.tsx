@@ -265,7 +265,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
         </>
       )}
 
-      <button className="btn btn-primary" disabled={busy}>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? "רגע..." : mode === "password" ? "כניסה" : mode === "twofa" ? "אימות" : mode === "magic" ? "שליחת קישור" : forgotSent ? "החלפת סיסמה" : "שליחת קוד"}
       </button>
       <div className="actions">
@@ -430,7 +430,7 @@ export function RegisterForm({ needsCode = false, inviteCode = "" }: { needsCode
           </p>
         )}
       </div>
-      <button className="btn btn-primary" disabled={busy}>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? "נרשם..." : "הרשמה"}
       </button>
     </form>
@@ -484,7 +484,7 @@ export function ChangePassword({ onDone }: { onDone?: () => void }) {
       <Field label="סיסמה חדשה, פעם נוספת" htmlFor="pw-again">
         <input id="pw-again" type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" />
       </Field>
-      <button className="btn btn-primary" disabled={busy}>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? "שומר..." : "החלפת סיסמה"}
       </button>
     </form>

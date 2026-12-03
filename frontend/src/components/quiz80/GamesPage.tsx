@@ -334,7 +334,7 @@ function Library({ cat }: { cat: Catalog | null }) {
         </p>
       )}
       {!list ? (
-        <Skeleton lines={3} />
+        <Skeleton lines={3} inline />
       ) : (
         <>
           <p className="q80-note" role="status">
@@ -387,7 +387,13 @@ export function GamesPage() {
       .catch((e) => setErr(errorMessage(e)));
   }, [token]);
 
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready)
+    return (
+      <>
+        <h1>משחקים לפעולה</h1>
+        <Skeleton lines={3} inline />
+      </>
+    );
   return (
     <>
       <div className="q80-nosheet">

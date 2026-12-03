@@ -7,6 +7,7 @@ import type { Activity, Stage } from "@/lib/types";
 import type { MethodInfo } from "@/lib/constants";
 import { Modal } from "./ui";
 import type { Block } from "./WriteParts";
+import { Skeleton } from "@/components/ui";
 
 const calm = () => typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("hc");
 
@@ -135,7 +136,7 @@ export function FlipBookModal({ open, onClose, title, picks }: { open: boolean; 
           {items.map((it, i) => (
             <article key={it.id} className={`book-page${page > i + 1 ? " turned" : ""}`} aria-hidden={page !== i + 1} style={{ zIndex: total - i - 1 }}>
               <h3>{it.title}</h3>
-              {it.a ? (<><p className="hint">{it.a.durationMin} דקות · {it.a.ageGroup} · ערך: {it.a.leadingValue}</p><ol>{it.a.stages.map((s) => (<li key={s.name}><strong>{s.name}</strong> ({s.minutes} דק׳)</li>))}</ol></>) : <p>טוען…</p>}
+              {it.a ? (<><p className="hint">{it.a.durationMin} דקות · {it.a.ageGroup} · ערך: {it.a.leadingValue}</p><ol>{it.a.stages.map((s) => (<li key={s.name}><strong>{s.name}</strong> ({s.minutes} דק׳)</li>))}</ol></>) : <Skeleton lines={3} inline />}
             </article>
           ))}
         </div>

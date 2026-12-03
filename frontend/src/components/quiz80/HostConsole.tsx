@@ -228,7 +228,7 @@ export function HostConsole() {
     return () => window.removeEventListener("keydown", onKey);
   }, [primary, busy, act, v?.counts.players]);
 
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
   if (!token)
     return (
       <p className="card">

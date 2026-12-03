@@ -1,11 +1,13 @@
 "use client";
 
+import { AnimatedGuide } from "./s96/AnimatedGuide";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errorMessage, storageGet, storageSet } from "@/lib/api";
 import { useNewbieMode } from "./NewbieTips";
 import { useQuickMake } from "./QuickMake";
 import { AgeField } from "./QuickMake";
+import { Skeleton } from "./ui";
 
 interface Guide {
   journey: { id: string; title: string; text: string; href: string; cta: string }[];
@@ -41,6 +43,7 @@ export function NewbieGuide() {
 
   return (
     <>
+      <AnimatedGuide />
       <section className="card glass" aria-labelledby="nb-mode">
         <h2 id="nb-mode" className="section-title">
           מצב מדריך חדש
@@ -58,6 +61,8 @@ export function NewbieGuide() {
         </p>
       )}
 
+      {/* שלב 89: מקום שמור בזמן הטעינה, כדי שהכרטיסים שמתחת לא יקפצו כשהמסלול מגיע */}
+      {!g && !error && <div className="nb-reserve"><Skeleton lines={10} /></div>}
       {g && (
         <section aria-labelledby="nb-journey">
           <h2 id="nb-journey" className="section-title">

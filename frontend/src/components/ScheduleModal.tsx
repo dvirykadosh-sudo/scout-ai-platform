@@ -146,7 +146,7 @@ export function ScheduleModal({ open, onClose, activity, item, date, onSaved, on
     }
     let live = true;
     const t = window.setTimeout(() => {
-      api<ListResponse>(`/api/activities?q=${encodeURIComponent(title.trim())}&pageSize=5`)
+      api<ListResponse>(`/api/activities?q=${encodeURIComponent(title.trim())}&pageSize=5&fields=summary`)
         .then((r) => live && setFound(r.items.map((x) => ({ id: x.id, title: x.title }))))
         .catch(() => {});
     }, 250);

@@ -1,12 +1,13 @@
 "use client";
 
 // רעיונות 188–200: תחנות, תוכנית גיבוי, ציון מוכנות, מתודות השבט, מדדי אדמין, השרת מתעורר, סיור מודרך ומשוב.
-import { Gauge } from "./Depth3D";
+import { Gauge } from "./Depth3DPage";
 import { useCallback, useEffect, useState } from "react";
-import { API_URL, api, errorMessage, fmtDate, storageGet, storageSet } from "@/lib/api";
+import { api, errorMessage, fmtDate, storageSet } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
 import { Field, Modal } from "./ui";
 import type { Snap } from "./WriteParts";
+import { useUndo } from "./s87/useUndo";
 
 const close = (onClose: () => void) => (
   <button type="button" className="btn" onClick={onClose}>
@@ -215,6 +216,9 @@ export function AdminWriteMetrics() {
   const [u, setU] = useState<Record<string, unknown> | null>(null);
   const [fb, setFb] = useState<{ feature: string; vote: number; comment: string; createdAt: string }[]>([]);
   const [ms, setMs] = useState<TM[]>([]);
+  // שלב 87: מחיקה עם "ביטול"
+  const undo = useUndo();
+  const [goneM, setGoneM] = useState<number[]>([]);
   const [f, setF] = useState({ name: "", category: "game", line: "", steps: "" });
   const load = useCallback(() => {
     api<Record<string, unknown>>("/api/admin/write-usage", { token }).then(setU).catch(() => {});
@@ -280,7 +284,7 @@ export function AdminWriteMetrics() {
       )}
       <h3 className="subtitle">מתודות השבט</h3>
       <ul className="plain-list">
-        {ms.map((m) => (
+        {ms.filter((m) => !goneM.includes(m.id)).map((m) => (
           <li key={m.id}>
             <span>
               <strong>{m.name}</strong> · {m.line}
@@ -288,11 +292,14 @@ export function AdminWriteMetrics() {
             <button
               type="button"
               className="btn btn-small"
-              onClick={async () => {
-                if (!window.confirm(`למחוק את "${m.name}"?`)) return;
-                await api(`/api/admin/write-methods/${m.id}`, { method: "DELETE", token }).catch(() => {});
-                load();
-              }}
+              onClick={() =>
+                undo({
+                  message: `המתודה "${m.name}" נמחקה`,
+                  hide: () => setGoneM((g) => [...g, m.id]),
+                  restore: () => setGoneM((g) => g.filter((x) => x !== m.id)),
+                  commit: () => api(`/api/admin/write-methods/${m.id}`, { method: "DELETE", token }).then(() => load()),
+                })
+              }
             >
               מחיקה<span className="sr-only">: {m.name}</span>
             </button>
@@ -324,39 +331,12 @@ export function AdminWriteMetrics() {
   );
 }
 
-/** 197: כשהשרת החינמי ישן, מציגים הסבר ידידותי במקום מסך תקוע. */
-export function ServerWake() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    let done = false;
-    const timer = window.setTimeout(() => !done && setSlow(true), 2500);
-    fetch(`${API_URL}/api/health`)
-      .catch(() => {})
-      .finally(() => {
-        done = true;
-        window.clearTimeout(timer);
-        setSlow(false);
-      });
-    return () => {
-      done = true;
-      window.clearTimeout(timer);
-    };
-  }, []);
-  if (!slow) return null;
-  return (
-    <div className="wake-banner" role="status" aria-live="polite">
-      השרת מתעורר אחרי זמן ללא שימוש. זה לוקח עד דקה, ואין צורך לרענן. הכל יופיע מיד כשהוא מוכן.
-    </div>
-  );
-}
+export { ServerWake } from "./p89/ServerWake"; // שלב 89: בקובץ נפרד
 
+import { LATEST_VERSION } from "./p89/Small";
+export { LATEST_VERSION };
+export { NewBadge } from "./p89/Small";
 const SEEN = "scout.whatsnew.seen";
-export const LATEST_VERSION = 59;
-export function NewBadge() {
-  const [show, setShow] = useState(false);
-  useEffect(() => setShow(Number(storageGet(SEEN) ?? 0) < LATEST_VERSION), []);
-  return show ? <span className="new-badge"> חדש</span> : null;
-}
 
 /** 199: משוב קצר על תכונה. */
 export function FeatureFeedback({ feature, label }: { feature: string; label: string }) {
@@ -448,6 +428,18 @@ export function TourButton({ kind }: { kind: "home" | "write" }) {
 }
 
 export const WHATS_NEW: { v: number; title: string; items: { id: string; text: string }[] }[] = [
+  {
+    v: 96,
+    title: "שלבים 86 עד 96: אבטחה, פרטיות, תפעול ועזרה",
+    items: [
+      { id: "help96", text: "כפתור ? בתחתית המסך: הסבר קצר על העמוד שבו אתם נמצאים, עם הקראה ושאלה 'האם זה עזר?'" },
+      { id: "tour96", text: "סיור של דקה לחשבון חדש. אפשר להפעיל אותו שוב מעמוד העזרה" },
+      { id: "topics95", text: "פעולות לפי נושא: גשם, בלי ציוד, קצרות, אנרגטיות וכל כיתה" },
+      { id: "privacy92", text: "מפת נתונים, 'הפרטיות שלי' והסכמות הורים לצילום, מצב פרטיות מוגבר ומחיקת חשבון עם 30 יום לחרטה" },
+      { id: "sec91", text: "אפשרות להתחבר בעוגייה מאובטחת, אישור מחדש בסיסמה לפעולות רגישות וחובת אימות דו-שלבי לאדמינים (באישור האדמין)" },
+      { id: "qr95", text: "קוד QR להדפסה לשבט בכתובת /qr" },
+    ],
+  },
   {
     v: 59,
     title: "שלב 59: עיצוב אחיד בכל האתר",

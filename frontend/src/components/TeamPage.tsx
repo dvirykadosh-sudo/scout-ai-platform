@@ -6,6 +6,8 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
 import { IsraelMap3D } from "./Depth3D2";
 import { Field } from "./ui";
+import { Skeleton } from "@/components/ui";
+import { Empty } from "./s87/States";
 
 interface Ev {
   id: number;
@@ -89,7 +91,7 @@ export function TeamPage() {
       </form>
       <section aria-labelledby="tm-list" style={{ marginTop: 16 }}>
         <h2 id="tm-list">הפעולות הקרובות של הצוות</h2>
-        {events === null ? <p>טוען…</p> : events.length === 0 ? <p>אין עדיין פעולות בלוח.</p> : (
+        {events === null ? <Skeleton lines={3} inline /> : events.length === 0 ? <Empty icon="📅" title="אין עדיין פעולות בלוח" action={{ label: "להוסיף פעולה ראשונה", onClick: () => document.getElementById("tm-title")?.focus() }}>פעולה שתוסיפו כאן תופיע לכל הצוות, עם תאריך ומסמך מצורף.</Empty> : (
           <ul className="plain-list">
             {events.map((e) => (
               <li key={e.id}>

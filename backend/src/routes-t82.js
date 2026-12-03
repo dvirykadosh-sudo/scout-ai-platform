@@ -199,7 +199,12 @@ export function registerT82Routes(app, { db, limiter, fail, requireUser, require
     const a = `${from}T00:00:00`;
     const b = `${to}T23:59:59.999Z`;
     const users = db.prepare("SELECT id, username, COALESCE(display_name, username) AS name, tribe_role, lead_grades_json, last_login_at, disabled, suspended_until FROM users WHERE role = 'INSTRUCTOR' ORDER BY name LIMIT 500").all();
-    const cnt = (sql, ...args) => db.prepare(sql).get(...args).c;
+    // שלב 88: ארבע שאילתות מקובצות במקום ארבע שאילתות לכל מדריך (N+1): מ-1,200 שאילתות ל-5
+    const byKey = (sql, ...args) => new Map(db.prepare(sql).all(...args).map((r) => [r.k, r.c]));
+    const logins = byKey("SELECT actor AS k, COUNT(*) AS c FROM audit_log WHERE action = 'login.success' AND at >= ? AND at <= ? GROUP BY actor", a, b);
+    const acts = byKey("SELECT owner_id AS k, COUNT(*) AS c FROM activities WHERE owner_id IS NOT NULL AND created_at >= ? AND created_at <= ? GROUP BY owner_id", a, b);
+    const docs = byKey("SELECT owner_id AS k, COUNT(*) AS c FROM write_docs WHERE created_at >= ? AND created_at <= ? GROUP BY owner_id", a, b);
+    const sched = byKey("SELECT user_id AS k, COUNT(*) AS c FROM schedule WHERE date >= ? AND date <= ? GROUP BY user_id", from, to);
     const rows = users.map((u) => ({
       id: u.id,
       name: u.name,
@@ -207,10 +212,10 @@ export function registerT82Routes(app, { db, limiter, fail, requireUser, require
       grades: parseGrades(u.lead_grades_json),
       lastLoginAt: u.last_login_at,
       status: C.isSuspended(u) ? "suspended" : u.disabled ? "disabled" : "active",
-      logins: cnt("SELECT COUNT(*) AS c FROM audit_log WHERE actor = ? AND action = 'login.success' AND at >= ? AND at <= ?", u.username, a, b),
-      activities: cnt("SELECT COUNT(*) AS c FROM activities WHERE owner_id = ? AND created_at >= ? AND created_at <= ?", u.id, a, b),
-      docs: cnt("SELECT COUNT(*) AS c FROM write_docs WHERE owner_id = ? AND created_at >= ? AND created_at <= ?", u.id, a, b),
-      scheduled: cnt("SELECT COUNT(*) AS c FROM schedule WHERE user_id = ? AND date >= ? AND date <= ?", u.id, from, to),
+      logins: logins.get(u.username) ?? 0,
+      activities: acts.get(u.id) ?? 0,
+      docs: docs.get(u.id) ?? 0,
+      scheduled: sched.get(u.id) ?? 0,
     }));
     res.json({ from, to, rows, totals: { guides: rows.length, active: rows.filter((r) => r.logins > 0 || r.activities > 0 || r.docs > 0).length } });
   });

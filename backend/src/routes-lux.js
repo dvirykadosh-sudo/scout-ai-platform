@@ -1,4 +1,5 @@
 // שלב 61: נתיבים לעיצוב החדש. היום (הפעולה הבאה) ומזג אוויר למקום המפגש.
+import { memo } from "./perf88-core.js";
 import { z } from "zod";
 import { TEMPLATES, metaDefaults } from "./routes-write.js";
 import { apportion } from "./ai.js";
@@ -162,7 +163,10 @@ export function registerLuxRoutes(app, { db, limiter, fail, requireUser, optiona
   });
   /** סיכום השבט: מונים בלבד, בלי שמות. מוסתר כשיש פחות משלושה מדריכים פעילים. */
   app.get("/api/lux/wrapped/tribe", requireUser(), lim, (req, res) => {
-    res.json(buildTribeWrapped(db, yearOf(req.query.year), todayStr()));
+    // שלב 88: סיכום השבט נבנה מכל ההפעלות של כל המדריכים. נשמר במטמון עד שהנתונים משתנים (או 10 דקות)
+    const year = yearOf(req.query.year);
+    const today = todayStr();
+    res.json(memo(db, `wrapped-tribe:${year}:${today}`, { tables: ["runs", "schedule", "write_docs", "activities", "users"], ttlMs: 10 * 60_000 }, () => buildTribeWrapped(db, year, today)));
   });
 
   // ── נוכחות בטיוטה משותפת (רעיון 18) ──
@@ -206,7 +210,7 @@ export function registerLuxRoutes(app, { db, limiter, fail, requireUser, optiona
   // ── אשף נוחות (רעיון 20): העדפות נגישות שנשמרות בחשבון ועוברות בין מכשירים ──
   const comfortSchema = z
     .object({
-      fs: z.enum(["100", "115", "130", "150"]).default("100"),
+      fs: z.enum(["100", "115", "130", "150", "175", "200"]).default("100"),
       motion: z.enum(["full", "calm", "off"]).default("full"),
       contrast: z.boolean().default(false),
       cvd: z.boolean().default(false),
@@ -215,6 +219,10 @@ export function registerLuxRoutes(app, { db, limiter, fail, requireUser, optiona
       sound: z.boolean().default(false),
       haptics: z.boolean().default(true),
       mascot: z.boolean().default(true),
+      // שלב 86
+      dyslexia: z.boolean().default(false),
+      plain: z.boolean().default(false),
+      toastHold: z.boolean().default(false),
     })
     .strict();
   app.get("/api/lux/comfort", requireUser(), lim, (req, res) => {

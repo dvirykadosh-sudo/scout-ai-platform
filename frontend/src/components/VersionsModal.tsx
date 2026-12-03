@@ -7,6 +7,7 @@ import type { ActivitySnapshot, VersionItem } from "@/lib/types";
 import { useToast } from "./Providers";
 import { VersionLineDiff } from "./Lab74";
 import { Modal } from "./ui";
+import { Skeleton } from "@/components/ui";
 
 export function VersionsModal({ open, activityId, token, onClose, onRestored, onAuthError }: { open: boolean; activityId: number; token: string | null; onClose: () => void; onRestored: () => void; onAuthError: (e: unknown) => boolean }) {
   const toast = useToast();
@@ -46,7 +47,7 @@ export function VersionsModal({ open, activityId, token, onClose, onRestored, on
           {error}
         </p>
       )}
-      {!data && !error && <p>טוען...</p>}
+      {!data && !error && <Skeleton lines={3} inline />}
       {data && data.items.length === 0 && <p>עדיין לא נערכה הפעולה. כל עריכה תישמר כאן, ואפשר יהיה לחזור אליה.</p>}
       {data && data.items.length > 0 && (
         <>

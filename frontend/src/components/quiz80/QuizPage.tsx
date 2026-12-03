@@ -53,7 +53,7 @@ export function QuizPage() {
     }
   };
 
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
   // חידון בלי אינטרנט עובד גם בלי התחברות, על שאלות ששמורות במכשיר
   const needsLogin = !token && tab !== "offline";
 

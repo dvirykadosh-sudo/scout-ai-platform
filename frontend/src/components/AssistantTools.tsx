@@ -12,6 +12,7 @@ import { BoardAddTool, BookletTool, GrowthTool, HistoryTool, InclusionTool, Pare
 import { Field, Modal } from "./ui";
 import { PresenceBar } from "./lux/PresenceBar";
 import { usePresence } from "@/lib/lux/presence";
+import { useUndo } from "./s87/useUndo";
 
 export type { Profile, ToolId, ToolRequest, ToolsProps };
 
@@ -953,15 +954,16 @@ function GroupTool({ profile, setProfile, onClose }: ToolsProps) {
       setError(errorMessage(e));
     }
   };
-  const removeGroup = async (id: number) => {
-    if (!window.confirm("למחוק את הקבוצה?")) return;
-    try {
-      await api(`/api/me/assist-groups/${id}`, { method: "DELETE", token });
-      await load();
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
+  // שלב 87: מחיקה עם "ביטול" במקום "בטוח?"
+  const undo = useUndo();
+  const [gone, setGone] = useState<number[]>([]);
+  const removeGroup = (id: number) =>
+    undo({
+      message: "הקבוצה נמחקה",
+      hide: () => setGone((g) => [...g, id]),
+      restore: () => setGone((g) => g.filter((x) => x !== id)),
+      commit: () => api(`/api/me/assist-groups/${id}`, { method: "DELETE", token }).then(() => load()),
+    });
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
 
   return (
@@ -996,7 +998,7 @@ function GroupTool({ profile, setProfile, onClose }: ToolsProps) {
         <>
           <h3>הקבוצות שלי</h3>
           <ul className="plain-list">
-            {groups.map((g) => (
+            {groups.filter((g) => !gone.includes(g.id)).map((g) => (
               <li key={g.id}>
                 <span>
                   <strong>{g.name}</strong>

@@ -3,7 +3,7 @@
 import { GroupDnaCard } from "./v21/GroupDnaCard";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { flushSync } from "react-dom";
 import { api, errorMessage, storageGet, storageSet } from "@/lib/api";
 import { AGE_GROUPS } from "@/lib/constants";
@@ -341,7 +341,7 @@ export function AssistantPage() {
     }
     let qr = "";
     try {
-      qr = await QRCode.toDataURL(`${window.location.origin}${path}`, { margin: 1, width: 220 });
+      qr = await qrDataUrl(`${window.location.origin}${path}`, { margin: 1, width: 220 });
     } catch {
       /* בלי QR */
     }
@@ -803,7 +803,7 @@ export function AssistantPage() {
 
       {/* מה שמודפס ל-PDF: הלוגו הקבוע מגיע מהכותרת הגלובלית */}
       <article className="assist-print assist-doc-print print-only" aria-hidden="true">
-        <h1>{a?.title || "פעולה"}</h1>
+        <h2 className="assist-h">{a?.title || "פעולה"}</h2>
         {a?.totalMinutes ? <p>משך: {a.totalMinutes} דקות</p> : null}
         {a && a.methods.length > 0 && <p>שיטות: {a.methods.map((m) => m.name).join(", ")}</p>}
         {a?.stages.map((s) =>
@@ -835,7 +835,7 @@ export function AssistantPage() {
         <article className="assist-designed print-only" aria-hidden="true">
           <section className="assist-cover">
             <p className="assist-cover-tribe">שבט מעוז · ראשון לציון</p>
-            <h1>{a.title || "פעולה"}</h1>
+            <h2 className="assist-h">{a.title || "פעולה"}</h2>
             <p>
               {ageGroup ? `${ageGroup} · ` : ""}
               {a.totalMinutes ? `${a.totalMinutes} דקות · ` : ""}
@@ -843,7 +843,7 @@ export function AssistantPage() {
             </p>
             {designed.qr && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={designed.qr} alt="" width={160} height={160} />
+              <img decoding="async" src={designed.qr} alt="" width={160} height={160} />
             )}
             <p className="assist-cover-note">סרקו לפתיחת הפעולה באתר</p>
           </section>

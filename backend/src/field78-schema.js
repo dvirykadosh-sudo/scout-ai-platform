@@ -47,6 +47,8 @@ CREATE INDEX IF NOT EXISTS idx_f78_locs_exp ON f78_locs(expires_at);
 /** טבלאות שלא יוצאות מהשרת בשום גיבוי או צילום (GitHub, קובץ גיבוי, גיבוי מוצפן במייל). */
 // שלב 80: גם כינויי השחקנים, תשובותיהם ודירוגי הכיף של חידונים חיים (qz_*), שהם נתוני ילדים. סכומי הקבוצות לליגה (qz_results) לא כוללים שחקנים ונשארים.
 export const F78_SENSITIVE_TABLES = ["f78_answers", "f78_forms", "f78_locs", "qz_fun", "qz_answers", "qz_players"];
+/** שלב 92: עוד טבלאות עם מידע על ילדים שלא יוצאות בגיבוי ל-GitHub */
+export const P92_SENSITIVE_TABLES = ["p92_photo_consents"];
 
 /**
  * מוחק את הטבלאות הרגישות מקובץ צילום (VACUUM INTO) שכבר נוצר, ואז מכווץ אותו כדי שהמידע לא יישאר בעמודים פנויים.
@@ -55,7 +57,7 @@ export const F78_SENSITIVE_TABLES = ["f78_answers", "f78_forms", "f78_locs", "qz
 export function scrubSensitive(file) {
   const d = new DatabaseSync(file);
   try {
-    for (const t of F78_SENSITIVE_TABLES) {
+    for (const t of [...F78_SENSITIVE_TABLES, ...P92_SENSITIVE_TABLES]) {
       try {
         d.exec(`DELETE FROM ${t}`);
       } catch {

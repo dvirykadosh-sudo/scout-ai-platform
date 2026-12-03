@@ -1,0 +1,3 @@
+#!/bin/sh
+# שלב 91: לא מאפשרים קומיט עם מפתח שנשכח בקוד. הפעלה: git config core.hooksPath tools/secret-scan/hooks
+node tools/secret-scan/scan.mjs || { echo "הקומיט נעצר: נמצא סוד אפשרי בקוד (ראו למעלה)."; exit 1; }

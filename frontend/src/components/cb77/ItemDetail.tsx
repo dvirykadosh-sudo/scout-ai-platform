@@ -1,7 +1,7 @@
 "use client";
 
 // שלב 77: כרטיס פריט. כמויות, התאמה, מצב (פגום, תוקן, אבד), השאלה והחזרה, קוד QR והיסטוריה מלאה.
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { CONDITION_LABEL, STOCK_LABEL, eventText, expiryText, fmtMoney, itemUrl, type CbEvent, type CbItem } from "@/lib/cb77";
@@ -95,7 +95,7 @@ export function ItemDetail({ id, onClose, cb, onEdit }: { id: number | null; onC
 
   useEffect(() => {
     if (id === null) return;
-    QRCode.toDataURL(itemUrl(window.location.origin, id), { width: 180, margin: 1, errorCorrectionLevel: "M" })
+    qrDataUrl(itemUrl(window.location.origin, id), { width: 180, margin: 1, errorCorrectionLevel: "M" })
       .then(setQr)
       .catch(() => setQr(""));
   }, [id]);
@@ -186,7 +186,7 @@ export function ItemDetail({ id, onClose, cb, onEdit }: { id: number | null; onC
             {qr && (
               <figure className="cb77-qr">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qr} alt={`קוד QR של ${it.name}`} width={96} height={96} />
+                <img decoding="async" src={qr} alt={`קוד QR של ${it.name}`} width={96} height={96} />
                 <figcaption className="hint">להדפסה: הטאב "תוויות"</figcaption>
               </figure>
             )}

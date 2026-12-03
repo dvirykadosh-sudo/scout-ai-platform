@@ -5,6 +5,7 @@ import { EmptyArt, KindIcon } from "./Polish";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, downloadBooklet, errorMessage, storageGet, storageSet } from "@/lib/api";
+import { BG_THRESHOLD, readyJobs, startBookletJob, waitAndDownload } from "@/lib/x90";
 import { AGE_GROUPS, METHODS } from "@/lib/constants";
 import { KIND_LABELS } from "@/lib/kind-labels";
 import { useFavorites } from "@/lib/favorites";
@@ -278,7 +279,13 @@ export function Library() {
   const makeBooklet = async () => {
     setBookBusy(true);
     try {
-      await downloadBooklet(picked.map((x) => x.id), bookTitle.trim() || "חוברת פעולות");
+      const name = bookTitle.trim() || "חוברת פעולות";
+      if (token && picked.length > BG_THRESHOLD) {
+        // שלב 90: חוברת גדולה נבנית ברקע. אפשר להמשיך לעבוד, ותגיע גם הודעה כשהיא מוכנה
+        const id = await startBookletJob(picked.map((x) => x.id), name, token);
+        toast(`מפיקים חוברת של ${picked.length} פעולות ברקע. ההורדה תתחיל כשהיא מוכנה.`, { kind: "info" });
+        await waitAndDownload(id, token, name);
+      } else await downloadBooklet(picked.map((x) => x.id), name);
       toast("החוברת ירדה", { kind: "success" });
     } catch (e) {
       toast(errorMessage(e), { kind: "error" });
@@ -289,6 +296,15 @@ export function Library() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("focus") === "1") document.getElementById("f-q")?.focus();
   }, []);
+  // שלב 90: חוברת שהופקה ברקע ומחכה להורדה
+  useEffect(() => {
+    if (!token) return;
+    readyJobs(token)
+      .then((list) => {
+        for (const j of list.slice(0, 2)) toast(`החוברת "${j.title}" (${j.count} פעולות) מוכנה`, { kind: "success", action: { label: "הורדה", onClick: () => void waitAndDownload(j.id, token, j.title).catch((e) => toast(errorMessage(e), { kind: "error" })) } });
+      })
+      .catch(() => {});
+  }, [token, toast]);
 
   return (
     <>

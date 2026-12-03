@@ -244,7 +244,7 @@ function QuestionModal({ initial, initialImage, editId, topics, onClose, onSaved
           </div>
           {(preview || d.imageUrl) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="q80-thumb" src={preview || d.imageUrl} alt="תצוגה מקדימה של תמונת השאלה" />
+            <img decoding="async" loading="lazy" className="q80-thumb" src={preview || d.imageUrl} alt="תצוגה מקדימה של תמונת השאלה" />
           )}
           <p className="hint" role="status">
             {imgNote || "התמונה מכווצת אוטומטית (עד 150KB). אפשר גם להדביק קישור https למטה."}
@@ -565,7 +565,7 @@ export function Bank({ onChanged, selected, setSelected }: { onChanged: () => vo
                 </div>
                 {imgSrc(x) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="q80-thumb q80-thumb-small" src={imgSrc(x)} alt="" loading="lazy" />
+                  <img decoding="async" className="q80-thumb q80-thumb-small" src={imgSrc(x)} alt="" loading="lazy" />
                 )}
                 <div className="q80-row no-print">
                   <button type="button" className="btn btn-small" onClick={() => setEdit({ draft: draftFromQuestion(x), id: x.id, image: x.imageId ? imgSrc(x) : "" })}>

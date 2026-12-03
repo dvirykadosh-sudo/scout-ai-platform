@@ -1,7 +1,7 @@
 // הצעות מתודה בעורך הכתיבה (רעיונות 113–126). הכול מבוסס כללים, בלי מודל שפה.
 // המסמך נשלח מהדפדפן כפי שהוא עכשיו, כך שההצעות מתייחסות גם למה שעוד לא נשמר.
 import { z } from "zod";
-import { rowToActivity } from "./activities.js";
+import { publishedActivities } from "./activities.js";
 import { GEAR_GROUPS } from "./gear.js";
 import { KINDS, metaDefaults } from "./routes-write.js";
 import { CATEGORIES, METHOD_CATEGORY_LABEL, PLAYBOOK_METHODS, bridgeBetween, expandMethod, gapsOf, searchMethods, shortVersion, suggestFor, swapForBlock } from "./write-suggest.js";
@@ -85,7 +85,7 @@ export function registerWriteSuggestRoutes(app, { db, limiter, fail, requireUser
   app.get("/api/write/methods/search", requireUser(), lim, (req, res) => {
     const q = z.string().trim().min(1).max(60).safeParse(req.query.q);
     if (!q.success) return res.status(400).json(fail("BAD_QUERY", "כתבו מה לחפש"));
-    const activities = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+    const activities = publishedActivities(db);
     const docs = db.prepare("SELECT id, title, blocks_json FROM write_docs WHERE owner_id = ?").all(req.user.id).map((d) => ({ id: d.id, title: d.title, blocks: JSON.parse(d.blocks_json) }));
     res.json(searchMethods(q.data, { activities, docs }));
   });

@@ -353,7 +353,7 @@ describe("אשף נוחות: העדפות בחשבון", () => {
     assert.equal(put.status, 200);
     const get = await j("/api/lux/comfort", { headers: auth(t) });
     assert.equal(get.body.saved, true);
-    assert.deepEqual(get.body.prefs, body);
+    assert.deepEqual(get.body.prefs, { ...body, dyslexia: false, plain: false, toastHold: false }); // שלב 86: שדות חדשים עם ברירת מחדל
     await j("/api/lux/comfort", { method: "DELETE", headers: auth(t) });
     assert.equal((await j("/api/lux/comfort", { headers: auth(t) })).body.saved, false);
   });

@@ -1,5 +1,6 @@
 // שלב 77 (חלק א): ארון ציוד. פריטים עם כמויות, התאמות ומצב, השאלות והחזרות (אטומיות), תמונות, קיבולת לשיבוץ,
 // תפקידים, וייבוא/ייצוא CSV. הקשר ללוגיקה הטהורה: cb77-core.js. שאילתות משותפות: cb77-db.js.
+import { stripImage } from "./p92.js";
 import express from "express";
 import { z } from "zod";
 import { audit, nowIso } from "./db.js";
@@ -249,7 +250,7 @@ export function registerCupboardRoutes(app, { db, limiter, fail, requireUser }) 
     const role = roleOf(db, req.user);
     const id = pid(req);
     needItem(db, req.user, id, role, "edit");
-    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const buf = stripImage(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)); // שלב 92: בלי EXIF ומיקום
     const mime = sniffImage(buf);
     if (!mime) throw new CbError(415, "BAD_IMAGE", "הקובץ חייב להיות תמונה מסוג JPG, PNG או WebP");
     if (buf.length > MAX_PHOTO_BYTES) throw new CbError(413, "TOO_LARGE", `התמונה גדולה מדי (עד ${Math.round(MAX_PHOTO_BYTES / 1024)}KB אחרי הדחיסה)`);

@@ -52,7 +52,7 @@ export function SecurityPlus() {
       </details>
       <details>
         <summary>אירועי אבטחה בחשבון</summary>
-        {!events ? <p>טוען…</p> : events.length === 0 ? <p>אין אירועים להצגה.</p> : (<ul className="plain-list">{events.map((e, i) => (<li key={i}><span>{fmt(e.at)} · {e.label}</span></li>))}</ul>)}
+        {!events ? <Skeleton lines={3} inline /> : events.length === 0 ? <p>אין אירועים להצגה.</p> : (<ul className="plain-list">{events.map((e, i) => (<li key={i}><span>{fmt(e.at)} · {e.label}</span></li>))}</ul>)}
       </details>
       <div className="danger-zone">
         <button type="button" className="btn" aria-expanded={delOpen} onClick={() => setDelOpen(!delOpen)}>מחיקת החשבון שלי</button>
@@ -76,7 +76,7 @@ export function SecurityPlus() {
 export function JoinPage({ code }: { code: string }) {
   const [state, setState] = useState<{ valid: boolean; label?: string } | null>(null);
   useEffect(() => { api<{ valid: boolean; label?: string }>(`/api/auth/invite/${encodeURIComponent(code)}`).then(setState).catch(() => setState({ valid: false })); }, [code]);
-  if (!state) return <Skeleton lines={3} />;
+  if (!state) return <Skeleton lines={3} inline />;
   if (!state.valid)
     return (
       <section className="card glass narrow" role="alert">

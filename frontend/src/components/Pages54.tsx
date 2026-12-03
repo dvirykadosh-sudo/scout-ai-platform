@@ -111,7 +111,7 @@ function ShareTargetInner() {
       router.push(`/write/${d.id}`);
     } catch (e) { toast(errorMessage(e), { kind: "error" }); setBusy(false); }
   };
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
   return (
     <section className="card glass" aria-labelledby="sh-h">
       <h2 id="sh-h" className="h3">קיבלנו טקסט ששיתפתם</h2>
@@ -144,7 +144,7 @@ function ShareTargetInner() {
 }
 export function ShareTargetPage() {
   return (
-    <Suspense fallback={<Skeleton lines={3} />}>
+    <Suspense fallback={<Skeleton lines={3} inline />}>
       <ShareTargetInner />
     </Suspense>
   );

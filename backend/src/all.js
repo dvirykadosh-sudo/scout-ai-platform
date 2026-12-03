@@ -1,5 +1,6 @@
 // שירות יחיד לפריסה: ה-API והאתר (Next.js) באותו פורט ובאותה כתובת.
 // הרצה: node backend/src/all.js  (אחרי: node run.mjs build-prod)
+import { cspNonce } from "./csp91.js";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,12 +21,19 @@ const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const require = createRequire(path.join(frontendDir, "package.json"));
 const next = require("next");
 
+// שלב 88: מדידת זמן הפעלה לפי שלבים (מוצג בלוג אחד ובלוח הביצועים של האדמין)
+const T0 = performance.now();
+const phases = {};
+const mark = (k) => (phases[k] = Math.round(performance.now() - T0));
 assertProductionSafe();
 if (applyPendingRestore(config.dbPath)) console.log("בוצע שחזור מקובץ שהועלה. הקודם נשמר כ-before-restore.");
 await restoreIfMissing(config.dbPath);
+mark("restore");
 const db = openDb();
+mark("openDb");
 seedIfEmpty(db);
 ensureAdmin(db);
+mark("seed");
 timingDummyRounds(); // מחשבים מראש את ההשוואה לחשבון לא קיים, כדי שהכניסה הראשונה אחרי עלייה לא תהיה איטית יותר
 const mailer = createMailer(db, config.smtp);
 mailer.start();
@@ -38,6 +46,12 @@ let closing = false;
 const shutdown = async (code = 0) => {
   if (closing) return;
   closing = true;
+  app.locals.closing = true; // שלב 93: /api/ready מחזיר 503 ושרת חדש מקבל את התנועה
+  try {
+    app.locals.closeStreams?.("restart"); // שלב 93: חיבורי SSE נסגרים בנימוס, והדפדפן מתחבר מחדש
+  } catch {
+    /* ignore */
+  }
   const hard = setTimeout(() => process.exit(code), 12_000);
   hard.unref?.();
   try {
@@ -60,6 +74,7 @@ installProcessGuards({ db, mailer, config }, { shutdown });
 
 const web = next({ dev: false, dir: frontendDir });
 await web.prepare();
+mark("next");
 const handle = web.getRequestHandler();
 
 const app = createApp({ db, mailer, serveStatic: false, dbFile: config.dbPath });
@@ -70,8 +85,12 @@ const LIB = /^\/library\/([^/?#]+)(?:\/(?:cards|brief))?\/?(?:[?#].*)?$/;
 app.use((req, res) => {
   const m = LIB.exec(req.url);
   if (m && m[1] !== "import" && !(/^\d{1,9}$/.test(m[1]) && getActivity(db, Number(m[1])))) res.statusCode = 404;
+  cspNonce(req, res); // שלב 91: CSP עם nonce (רק כש-CSP_NONCE=1)
   return handle(req, res);
 });
 httpServer = app.listen(config.port, "0.0.0.0", () => {
-  console.log(`האתר פועל על פורט ${config.port}`);
+  mark("listen");
+  app.locals.startupMs = phases.listen;
+  app.locals.startupPhases = phases;
+  console.log(`האתר פועל על פורט ${config.port} (עלה ב-${phases.listen}ms: מסד ${phases.openDb - phases.restore}, זרע ${phases.seed - phases.openDb}, Next ${phases.next - phases.seed})`);
 });

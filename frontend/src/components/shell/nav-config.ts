@@ -30,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/insights", label: "תובנות ומגמות", icon: Activity, group: "תכנון" },
   { href: "/chat", label: "עוזר שיחות", icon: MessagesSquare, group: "תכנון" },
   { href: "/team", label: "צוות השבט", icon: Users, group: "תכנון" },
+  { href: "/teams", label: "צוותי עבודה", icon: Users, group: "תכנון" },
   { href: "/whatsapp", label: "מרכז וואטסאפ", icon: MessageCircle, group: "ניהול", adminOnly: true, badge: "whatsapp" },
   { href: "/tribe", label: "ניהול שבט והרשאות", icon: Users, group: "ניהול" },
   { href: "/admin", label: "לוח בקרה לאדמין", icon: ShieldCheck, group: "ניהול", adminOnly: true },

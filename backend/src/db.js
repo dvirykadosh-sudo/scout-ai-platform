@@ -1,3 +1,4 @@
+import { setupPerf } from "./perf88-core.js";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
@@ -660,6 +661,7 @@ export function openDb(file = config.dbPath) {
   migrate(db);
   // שלב 64: גרסת הסכמה (PRAGMA user_version). כשמוסיפים מיגרציה חדשה מעלים את המספר, וכך אפשר לראות באדמין באיזו גרסה המסד.
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  setupPerf(db); // שלב 88: PRAGMAs, אינדקסים, גרסאות טבלה ומטמון הצהרות
   return db;
 }
 

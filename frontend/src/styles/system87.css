@@ -1,0 +1,125 @@
+/* שלב 87: מערכת עיצוב אחת. סקאלות של רווחים, רדיוסים, צללים, טקסט ותנועה במקום אחד,
+   ורכיבי המצב האחידים (טעינה, ריק, שגיאה, טיפ, "עכשיו"), חלונות ופלטת הפקודות.
+   הצבעים עצמם נשארים בטוקנים הקיימים (--text, --panel, --pal-*), כדי לא לשבור את ארבעת מצבי התצוגה. */
+:root {
+  --s87-space-1: 4px;
+  --s87-space-2: 8px;
+  --s87-space-3: 12px;
+  --s87-space-4: 16px;
+  --s87-space-5: 24px;
+  --s87-space-6: 32px;
+  --s87-radius-sm: 8px;
+  --s87-radius-md: 14px;
+  --s87-radius-lg: 20px;
+  --s87-shadow-1: var(--sh-1, 0 1px 3px rgba(0, 0, 0, 0.25));
+  --s87-shadow-2: var(--sh-2, 0 6px 20px rgba(0, 0, 0, 0.3));
+  --s87-text-sm: 0.875rem;
+  --s87-text-base: 1rem;
+  --s87-text-lg: 1.2rem;
+  --s87-text-xl: 1.5rem;
+  --s87-text-2xl: 2rem;
+  --s87-dur-fast: 120ms;
+  --s87-dur-base: 220ms;
+  --s87-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --s87-measure: 70ch;
+}
+
+/* טיפוגרפיה: גיבוי מערכת לגופן (אם Heebo לא נטען), ושורות קריאה לא ארוכות מדי בטקסט רציף */
+body { font-family: "Heebo", "Assistant", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+.page-title .lead, .s87-prose p, .s87-empty-text { max-inline-size: var(--s87-measure); }
+
+/* טעינה בתוך כרטיס קיים */
+.skeleton.s87-skel:not(.card) { display: grid; gap: var(--s87-space-2); padding: var(--s87-space-2) 0; }
+
+/* מצב ריק */
+.s87-empty { display: grid; justify-items: center; gap: var(--s87-space-2); text-align: center; padding: var(--s87-space-5) var(--s87-space-4); border: 1px dashed var(--line); border-radius: var(--s87-radius-md); }
+.s87-empty-icon { font-size: 2rem; line-height: 1; }
+.s87-empty-title { font-weight: 700; font-size: var(--s87-text-lg); margin: 0; }
+.s87-empty-text { color: var(--muted); margin: 0; }
+
+/* שגיאה ידידותית */
+.s87-error { display: grid; gap: var(--s87-space-2); padding: var(--s87-space-4); border-radius: var(--s87-radius-md); border: 1px solid color-mix(in srgb, var(--danger, #f43f5e) 55%, transparent); background: color-mix(in srgb, var(--danger, #f43f5e) 9%, transparent); text-align: start; }
+.s87-error p { margin: 0; }
+.s87-error-title { font-weight: 700; }
+.s87-error-details pre { white-space: pre-wrap; word-break: break-word; font-size: var(--s87-text-sm); margin: var(--s87-space-2) 0 0; }
+
+/* טיפ בהקשר */
+.s87-tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s87-space-2) var(--s87-space-3); margin-block: var(--s87-space-5) var(--s87-space-2); padding: var(--s87-space-3) var(--s87-space-4); border-radius: var(--s87-radius-md); border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.s87-tip p { margin: 0; flex: 1 1 16rem; min-inline-size: 0; }
+
+/* "מה עושים עכשיו" בעמוד הבית */
+.s87-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s87-space-3); margin-block: var(--s87-space-3); padding: var(--s87-space-4); border-radius: var(--s87-radius-lg); border: 1px solid var(--line); background: var(--panel); }
+.s87-now h2 { margin: 0 0 var(--s87-space-1); font-size: var(--s87-text-lg); }
+.s87-now p { margin: 0; }
+.s87-now > div { flex: 1 1 14rem; min-inline-size: 0; }
+
+/* פלטת הפקודות: dialog אמיתי */
+dialog.cmdk { inline-size: min(600px, 94vw); margin-block-start: 12vh; padding: 0; display: block; }
+dialog.cmdk:not([open]) { display: none; } /* .cmdk הישן קבע display: grid, שגבר על הסתרת dialog סגור */
+.cmdk-in { display: grid; gap: var(--s87-space-2); padding: var(--s87-space-4); max-block-size: 76vh; }
+.cmdk-in input { inline-size: 100%; }
+.cmdk-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-block-size: 56vh; display: grid; gap: 2px; }
+.cmdk-list li { display: flex; align-items: center; gap: var(--s87-space-2); padding: var(--s87-space-2) var(--s87-space-3); min-block-size: 40px; border-radius: var(--s87-radius-sm); cursor: pointer; }
+.cmdk-list li.is-sel { background: color-mix(in srgb, var(--pal-a, #a78bfa) 22%, transparent); outline: 2px solid var(--pal-a, #a78bfa); outline-offset: -2px; }
+html.hc .cmdk-list li.is-sel { outline-color: #ffd400; background: #000; }
+.cmdk-t { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.cmdk-hint { color: var(--muted); font-size: var(--s87-text-sm); }
+.cmdk-kind { color: var(--muted); white-space: nowrap; }
+.cmdk-help { margin: 0; font-size: var(--s87-text-sm); }
+
+/* חלונות: הרקע לא נגלל מאחורי חלון פתוח */
+html:has(dialog[open]) { overflow: hidden; }
+
+/* מדריך הסגנון החי */
+.s87-table-wrap { overflow-x: auto; }
+.s87-scale { list-style: none; padding: 0; display: grid; gap: var(--s87-space-2); }
+.s87-scale li { display: flex; align-items: center; gap: var(--s87-space-2); flex-wrap: wrap; }
+.s87-bar { display: inline-block; block-size: 12px; background: var(--pal-a, #a78bfa); border-radius: 3px; }
+.s87-rad { display: inline-block; inline-size: 40px; block-size: 28px; border: 2px solid var(--pal-a, #a78bfa); }
+
+/* מיקרו-אינטראקציות עדינות, רק כשמותר לזוז */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .btn { transition: transform var(--s87-dur-fast) var(--s87-ease), box-shadow var(--s87-dur-base) var(--s87-ease); }
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .btn:active:not(:disabled) { transform: scale(0.97); }
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s87-tip,
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s87-now,
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s87-empty { animation: s87-in var(--s87-dur-base) var(--s87-ease) both; }
+}
+@keyframes s87-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ניגודיות גבוהה: בלי רקעים שקופים */
+html.hc .s87-tip, html.hc .s87-now, html.hc .s87-error, html.hc .s87-empty { background: #000; border-color: #ffd400; color: #fff; }
+
+@media print {
+  .s87-tip, .s87-now { display: none !important; }
+}
+
+/* שלב 90: ייבוא מהדבקה ועוד דרכי ייצוא */
+.x90-paste { min-height: 120px; padding: var(--s87-space-4); border: 2px dashed var(--line); border-radius: var(--s87-radius-md); color: var(--muted); cursor: text; }
+.x90-paste:focus-visible { border-style: solid; }
+.x90-preview { margin-top: var(--s87-space-3); }
+.x90-more { margin-top: var(--s87-space-3); }
+.x90-more summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.x90-fresh { border-color: var(--mint, #2dd4bf); background: color-mix(in srgb, var(--mint, #2dd4bf) 10%, transparent); }
+.x90-file { position: relative; overflow: hidden; }
+/* שלב 91: הגדרות אבטחת חשבונות */
+.s91-flags { margin: 0 0 8px; padding-inline-start: 1.2em; }
+.s91-row { display: flex; gap: 10px; align-items: flex-start; min-height: 32px; margin-block: 8px; cursor: pointer; }
+.s91-row input { width: 24px; height: 24px; flex: none; margin: 0; }
+/* שלב 92: פרטיות */
+.p92-table-wrap { overflow-x: auto; max-width: 100%; }
+.p92-table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 560px; }
+.p92-table th, .p92-table td { text-align: start; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line, rgba(128,128,128,.3)); }
+.p92-vendors { padding-inline-start: 1.2em; }
+.p92-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2, rgba(128,128,128,.12)); padding: 10px; border-radius: 10px; }
+.p92-form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; }
+.p92-list { list-style: none; padding: 0; display: grid; gap: 6px; }
+.p92-list li { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.p92-del { margin-top: 12px; }
+.p92-del summary { cursor: pointer; min-height: 32px; padding-block: 6px; }
+.p92-print { display: none; }
+@media print {
+  .p92-printing main > *:not(:has(.p92-print)), .p92-printing header, .p92-printing footer, .p92-printing nav { display: none !important; }
+  .p92-printing .p92-print { display: block; color: #000; background: #fff; }
+  .p92-printing #pc-title, .p92-printing .p92-form, .p92-printing .p92-list, .p92-printing section:has(.p92-print) > .hint { display: none !important; }
+}

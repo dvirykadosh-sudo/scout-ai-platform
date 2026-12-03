@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errorMessage, storageGet, storageSet } from "@/lib/api";
+import { Skeleton } from "@/components/ui";
 
 const MODE_KEY = "scout.newbie.mode";
 
@@ -48,7 +49,7 @@ export function NewbieTips({ activityId }: { activityId: number }) {
           {error}
         </p>
       )}
-      {!tips && !error && <p role="status">טוען...</p>}
+      {!tips && !error && <Skeleton lines={3} inline />}
       {tips && (
         <>
           <h3 className="sub-title">לפני הפעולה</h3>

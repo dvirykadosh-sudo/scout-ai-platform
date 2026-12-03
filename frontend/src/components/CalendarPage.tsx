@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { API_URL, ApiError, api, errorMessage, storageGet, storageSet } from "@/lib/api";
-import { MONTH_NAMES, dayLabel, israelToday, monthRange, shiftMonth, type CalEvent, type DragPayload } from "@/lib/cal76";
+import { dayLabel, israelToday, monthRange, shiftMonth, type CalEvent, type DragPayload } from "@/lib/cal76";
 import { clashText, fmtDay, type ScheduleItem } from "@/lib/organizer";
 import { RemindersBanner } from "./RemindersBanner";
 import { ScheduleModal } from "./ScheduleModal";

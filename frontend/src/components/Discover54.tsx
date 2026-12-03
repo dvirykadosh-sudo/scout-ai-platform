@@ -233,11 +233,7 @@ export function NpsPrompt() {
 }
 
 /* 452: נקודת "חדש" עד הכניסה הראשונה לדף */
-export function NewDot({ id }: { id: string }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => setShow(storageGet(`scout.seen.${id}`) !== "1"), [id]);
-  return show ? <span className="new-dot" role="img" aria-label="חדש" /> : null;
-}
+export { NewDot } from "./p89/Small";
 export function SeenMark({ id }: { id: string }) {
   useEffect(() => storageSet(`scout.seen.${id}`, "1"), [id]);
   return null;

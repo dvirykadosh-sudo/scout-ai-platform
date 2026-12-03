@@ -5,6 +5,8 @@ import { notifyAdmins } from "./notify.js";
 import { scrubDeep } from "./guest-guard.js";
 import { hasAccess } from "./access-tags.js";
 import { privacyScan } from "./privacy-scan.js";
+import { memo } from "./perf88-core.js";
+import { x90Emit } from "./x90-events.js";
 
 export function rowToActivity(r) {
   if (!r) return null;
@@ -85,6 +87,8 @@ export function insertActivity(db, input) {
     const pii = privacyScan({ title: a.title, leadingValue: a.leadingValue, equipment: a.equipment, safetyNotes: a.safetyNotes, conclusionNote: a.conclusionNote, stages: a.stages || [], tags: a.tags || [] }).count;
     notifyAdmins(db, "pending", `פעולה חדשה ממתינה לאישור: ${a.title}${pii ? ` (נמצאו ${pii} פרטים אישיים אפשריים, כדאי לבדוק)` : ""}`, "/admin");
   }
+  // שלב 90: Webhook "פעולה נוצרה" לבעלים (אם הגדיר). רק מזהה, שם ומצב, בלי תוכן הפעולה
+  if (a.ownerId != null && !a.isSeed) x90Emit(db, a.ownerId, "activity.created", { id: newId, title: a.title, status: a.status || "PUBLISHED", ageGroup: a.ageGroup });
   return newId;
 }
 
@@ -280,4 +284,20 @@ export function suggestTerms(db, q, limit = 8) {
   for (const r of rows) add(r.leading_value, "value");
   for (const r of rows) for (const t of JSON.parse(r.tags_json)) add(t, "tag");
   return out;
+}
+
+// שלב 88: כל הפעולות שפורסמו, מפוענחות פעם אחת ונשמרות במטמון עד שטבלת הפעולות משתנה (או 5 דקות).
+// הערכים הפנימיים מוקפאים, וכל קורא מקבל עותק רדוד של כל פעולה, כך שקוד שמוסיף שדות (ציון, סיבה) לא משנה את המטמון.
+const deepFreeze = (o) => {
+  if (o && typeof o === "object" && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+};
+export function publishedActivities(db) {
+  const list = memo(db, "published-activities", { tables: ["activities"], ttlMs: 5 * 60_000 }, () =>
+    db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map((r) => deepFreeze(rowToActivity(r))),
+  );
+  return list.map((a) => ({ ...a }));
 }

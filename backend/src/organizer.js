@@ -1,5 +1,5 @@
 // כלי ארגון למדריך: מצב מהיר, יומן ותזכורות, טקסט לוואטסאפ, טיפים למדריך חדש.
-import { rowToActivity } from "./activities.js";
+import { publishedActivities } from "./activities.js";
 import { gearItems, gearLoad } from "./gear.js";
 import { parseGear, parseGearQty } from "./resources.js";
 import { GRADES } from "./shared/constants.js";
@@ -68,8 +68,19 @@ export const brief = (a, extra = {}) => ({
  * בוחר פעולה מהמאגר בלחיצה אחת: לפי גיל, זמן פנוי, ציוד מינימלי ותנועתיות.
  * מעדיף פעולות שלא הופעלו לאחרונה ופעולות בדירוג גבוה.
  */
+// שלב 88: ניתוח טקסט הציוד נשמר לכל גרסה של פעולה (מזהה + זמן עדכון), במקום לנתח את כל המאגר בכל בקשה
+const gearCache = new Map();
+function gearOf(a) {
+  const k = `${a.id}:${a.updatedAt}`;
+  let g = gearCache.get(k);
+  if (!g) {
+    if (gearCache.size > 5000) gearCache.clear();
+    gearCache.set(k, (g = { load: gearLoad(a.equipment) }));
+  }
+  return g;
+}
 export function quickPick(db, { age, minutes, minimalGear = false, energetic = false, skip = [], userId = null, seed = 0 } = {}) {
-  const rows = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+  const rows = publishedActivities(db);
   const ratings = new Map(db.prepare("SELECT activity_id AS id, AVG(stars) AS avg, COUNT(*) AS c FROM ratings GROUP BY activity_id").all().map((r) => [r.id, r]));
   const recent = new Set(userId ? db.prepare("SELECT DISTINCT activity_id AS id FROM runs WHERE user_id = ? AND ran_on >= date('now','-60 day')").all(userId).map((r) => r.id) : []);
   const skipSet = new Set(skip);
@@ -78,7 +89,7 @@ export function quickPick(db, { age, minutes, minimalGear = false, energetic = f
   let tooLong = null;
   for (const a of rows) {
     if (skipSet.has(a.id)) continue;
-    const load = gearLoad(a.equipment);
+    const load = gearOf(a).load;
     if (minimalGear && load > 1) continue;
     if (minutes && a.durationMin > minutes + 5) {
       if (!tooLong || a.durationMin < tooLong.durationMin) tooLong = a;
@@ -91,6 +102,12 @@ export function quickPick(db, { age, minutes, minimalGear = false, energetic = f
     if (r && r.c) score -= (r.avg - 3) * 4;
     if (recent.has(a.id)) score += 25;
     if (energetic) score += a.energeticMode ? -10 : 8;
+    scored.push({ a, score, tier, load, r });
+  }
+  scored.sort((x, y) => x.score - y.score || x.a.id - y.a.id);
+  // שלב 88: את הנימוקים בונים רק לשלוש הנבחרות (קודם נבנו לכל המאגר)
+  for (const s of scored.slice(0, 3)) {
+    const { a, tier, load, r } = s;
     const reasons = [];
     if (tier === 0 && age) reasons.push("מתאימה בדיוק לשכבה שלכם");
     else if (tier === 1) reasons.push("נכתבה לאותה כיתה, בהרכב אחר");
@@ -100,9 +117,8 @@ export function quickPick(db, { age, minutes, minimalGear = false, energetic = f
     reasons.push(load === 0 ? "בלי ציוד בכלל" : load === 1 ? "ציוד מינימלי" : `ציוד: ${gearItems(a.equipment).filter((i) => !i.free && !i.optional).map((i) => i.text).join(", ")}`);
     if (r && r.c && r.avg >= 4) reasons.push("דורגה גבוה על ידי מדריכים");
     if (recent.has(a.id)) reasons.push("הפעלתם אותה בחודשיים האחרונים");
-    scored.push({ a, score, reasons, tier });
+    s.reasons = reasons;
   }
-  scored.sort((x, y) => x.score - y.score || x.a.id - y.a.id);
   const top = scored.slice(0, 3);
   return {
     pick: top[0] ? brief(top[0].a, { reasons: top[0].reasons, exactAge: top[0].tier === 0 }) : null,

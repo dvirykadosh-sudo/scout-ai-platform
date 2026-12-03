@@ -119,7 +119,7 @@ export function ScanSheet({ onDraft }: { onDraft: (file: string, d: ParsedDoc, t
       </Field>
       {preview && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="f69-prev" src={preview} alt="תצוגה מקדימה של הדף שנבחר" />
+        <img decoding="async" loading="lazy" className="f69-prev" src={preview} alt="תצוגה מקדימה של הדף שנבחר" />
       )}
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

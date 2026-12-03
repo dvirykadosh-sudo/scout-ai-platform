@@ -163,48 +163,8 @@ export function FlagButton({ activityId }: { activityId: number }) {
 }
 
 // ───────── 37. התראות ─────────
-interface Notif {
-  id: number;
-  kind: string;
-  text: string;
-  link: string | null;
-  read: boolean;
-  createdAt: string;
-}
-
-export function useNotifications() {
-  const { token } = useAuth();
-  const [data, setData] = useState<{ unread: number; items: Notif[] }>({ unread: 0, items: [] });
-  const load = useCallback(() => {
-    if (!token) return setData({ unread: 0, items: [] });
-    api<{ unread: number; items: Notif[] }>("/api/me/notifications", { token })
-      .then(setData)
-      .catch(() => {});
-  }, [token]);
-  useEffect(() => {
-    load();
-    if (!token) return;
-    const t = window.setInterval(load, 60_000);
-    window.addEventListener("scout:notif", load);
-    return () => {
-      window.clearInterval(t);
-      window.removeEventListener("scout:notif", load);
-    };
-  }, [load, token]);
-  return data;
-}
-
-/** תג מספר ההתראות שלא נקראו, לתפריט הראשי */
-export function NavBadge() {
-  const { unread } = useNotifications();
-  if (!unread) return null;
-  return (
-    <span className="nav-badge" role="status">
-      <span aria-hidden="true">{unread}</span>
-      <span className="sr-only"> {unread} התראות חדשות</span>
-    </span>
-  );
-}
+import { NavBadge, useNotifications } from "./p89/Notifications";
+export { NavBadge, useNotifications }; // שלב 89: בקובץ קטן, כי התג מופיע בכותרת של כל עמוד
 
 export function NotificationsPanel() {
   const { token } = useAuth();

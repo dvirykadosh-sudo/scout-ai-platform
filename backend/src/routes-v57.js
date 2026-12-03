@@ -1,5 +1,6 @@
 // שלב 57 (470–502): עוזר שיחות. ניתוח שיחה עם חניך או עם שכבה, ניסוח תגובות, מעקבים ותוסף לדפדפן.
 // עקרונות פרטיות: השיחה לא נשמרת לעולם. היא מוסתרת בזיכרון, מנותחת ונזרקת. נשמרים רק סיכומים בלי טקסט ובלי שמות, ל-30 יום.
+import { noExternalAi } from "./p92.js";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { aiPromptChat, checkReply, buildAnnouncement, groupMessages, outreachStarters, replySuggestions } from "./chat-reply.js";
@@ -56,7 +57,8 @@ export function registerV57Routes(app, { db, limiter, fail, requireUser, audit, 
     next();
   };
 
-  app.get("/api/chat/ping", chatAuth, lim, (req, res) => res.json({ ok: true, username: req.user.username, ext: !!req.user.ext }));
+  // שלב 90: minExt = הגרסה המינימלית של התוסף שמתאימה לאתר (1.1.0 → 110). התוסף מציג "יש גרסה חדשה" אם הוא ישן יותר
+  app.get("/api/chat/ping", chatAuth, lim, (req, res) => res.json({ ok: true, username: req.user.username, ext: !!req.user.ext, minExt: 110, site: "shevet-maoz" }));
 
   // ───── 470–474: קליטה ופענוח ─────
   const parseInput = (b) => {
@@ -247,7 +249,7 @@ export function registerV57Routes(app, { db, limiter, fail, requireUser, audit, 
     const recent = r.m.messages.filter((m) => m.kind === "text").slice(-20).map((m) => ({ who: m.who, text: m.text.slice(0, 300) }));
     const p = aiPromptChat({ messages: recent, goal: b.goal, kid: b.kid, guide: b.guide, voice: voiceOf(req.user.id) });
     const prompt = `${p.system}\n\n---\n${p.user}`;
-    if (!config.ai?.key) return res.json({ mode: "prompt", prompt, note: "אין מפתח AI באתר. ההנחיה כבר מוסתרת משמות ופרטים. אפשר להעתיק אותה לצ'אט שאתם משתמשים בו, ולבדוק את התשובה." });
+    if (!config.ai?.key || noExternalAi()) return res.json({ mode: "prompt", prompt, note: "אין מפתח AI באתר (או שמצב פרטיות מוגבר פעיל). ההנחיה כבר מוסתרת משמות ופרטים. אפשר להעתיק אותה לצ'אט שאתם משתמשים בו, ולבדוק את התשובה." });
     if (!b.confirmExternal) return F(res, 428, "CONFIRM_REQUIRED", "הניסוח ישלח את ההודעות האחרונות (מוסתרות משמות ופרטים) לשירות AI חיצוני. אשרו כדי להמשיך.");
     try {
       requireAiBudget();

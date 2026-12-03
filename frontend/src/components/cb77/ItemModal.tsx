@@ -207,7 +207,7 @@ export function ItemModal({ open, onClose, item, me, token, defaultScope = "mine
           <div className="cb77-photo-row">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="cb77-photo" src={preview} alt="התמונה שנבחרה" width={72} height={72} />
+              <img decoding="async" className="cb77-photo" src={preview} alt="התמונה שנבחרה" width={72} height={72} />
             ) : item && !removePhoto ? (
               <ItemPhoto id={item.id} v={item.photoV} token={token} size={72} alt="התמונה הנוכחית" />
             ) : (

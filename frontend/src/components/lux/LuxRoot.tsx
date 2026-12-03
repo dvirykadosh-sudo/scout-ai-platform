@@ -1,14 +1,13 @@
 "use client";
 
 // שלב 61: תוספות העיצוב החדש שרצות פעם אחת בכל האתר.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { api } from "@/lib/api";
 import { COMFORT_AT, applyComfort, type Comfort } from "@/lib/lux/comfort";
 import { storageGet, storageSet } from "@/lib/api";
 import { useAuth } from "../Providers";
-import { ReadAloud } from "./ReadAloud";
 import { CursorGlow } from "./CursorGlow";
-import { Mascot } from "./Mascot";
 import { SheetEnhancer } from "./SheetEnhancer";
 import { applyTribe, ensureTribe } from "@/lib/lux/tribe";
 import { ViewTransitions } from "./ViewTransitions";
@@ -20,8 +19,27 @@ export const todOf = (d = new Date()): "morning" | "day" | "evening" | "night" =
   return h < 5 || h >= 21 ? "night" : h < 11 ? "morning" : h < 17 ? "day" : "evening";
 };
 
+// שלב 89: הנשר (כולל הצ'אט שלו) וההקראה נטענים אחרי שהעמוד מוכן, ולא עם הטעינה הראשונה
+const Mascot = dynamic(() => import("./Mascot").then((m) => m.Mascot), { ssr: false });
+const ReadAloud = dynamic(() => import("./ReadAloud").then((m) => m.ReadAloud), { ssr: false });
+
 export function LuxRoot() {
   const { token } = useAuth();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLate(true), 1200);
+    // מי שקורא לנשר לפני שנטען: שומרים את הבקשה וטוענים אותו מיד
+    const early = (e: Event) => {
+      const w = window as Window & { __eagleQueue?: Event[]; __eagleReady?: boolean };
+      if (!w.__eagleReady) (w.__eagleQueue ??= []).push(e);
+      setLate(true);
+    };
+    window.addEventListener("scout:eagle", early);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("scout:eagle", early);
+    };
+  }, []);
   // אשף נוחות: כשההעדפות נשמרו בחשבון במכשיר אחר (או חדשות יותר), מחילים אותן כאן
   useEffect(() => {
     if (!token) return;
@@ -65,8 +83,8 @@ export function LuxRoot() {
       <CursorGlow />
       <SpecularGlow />
       <SheetEnhancer />
-      <Mascot />
-      <ReadAloud />
+      {late && <Mascot />}
+      {late && <ReadAloud />}
     </>
   );
 }

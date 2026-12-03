@@ -1,7 +1,7 @@
 // נקודות קצה לסבב ה"ו (פריטים 25–33): חיפוש מתקדם, מה יש בארון, מצב מהיר, יומן ותזכורות,
 // שיתוף עריכה, ווטסאפ, ומדריך חדש.
 import { z } from "zod";
-import { getActivity, rowToActivity, suggestTerms } from "./activities.js";
+import { getActivity, rowToActivity, suggestTerms, publishedActivities } from "./activities.js";
 import { audit, nowIso } from "./db.js";
 import { GEAR_GROUPS, matchCupboard } from "./gear.js";
 import {
@@ -78,7 +78,7 @@ const waSchema = z.object({
 
 export function registerOrganizerRoutes(app, { db, limiter, fail, requireUser, optionalAuth, canOwn, isCollaborator }) {
   const notFound = (res, what = "הפעולה לא נמצאה") => res.status(404).json(fail("NOT_FOUND", what));
-  const published = () => db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+  const published = () => publishedActivities(db);
 
   // ── 25. השלמה אוטומטית בחיפוש ──
   app.get("/api/search/suggest", (req, res) => res.json(suggestTerms(db, String(req.query.q || ""))));

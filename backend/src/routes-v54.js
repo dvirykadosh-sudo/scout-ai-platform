@@ -8,7 +8,7 @@ import { z } from "zod";
 import { optionalAuth, signToken } from "./auth.js";
 import { backupDirFor, createBackup, listBackups } from "./backup.js";
 import { DEFAULT_PRICES, estimateCost } from "./cost.js";
-import { rowToActivity } from "./activities.js";
+import { publishedActivities } from "./activities.js";
 import { maintenanceMessage } from "./ops.js";
 import { smartSearch } from "./smart-search.js";
 import { GRADES } from "./shared/constants.js";
@@ -121,22 +121,26 @@ export function registerV54Routes(app, { db, dbFile, limiter, fail, requireUser,
   app.post("/api/auth/extend", requireUser(), limiter(60_000, 12), (req, res) => {
     const u = db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id);
     if (!u) return F(res, 401, "UNAUTHORIZED", "נדרשת התחברות");
+    // שלב 86: חשבון מושבת או מושעה לא מאריך; אותו מכשיר (sid), כך שניתוק מכשיר עדיין עובד
+    if (u.disabled || (u.suspended_until && u.suspended_until > new Date().toISOString())) return F(res, 403, "FORBIDDEN", "החשבון לא פעיל");
     const token = signToken(u, req.user.sid);
     audit(db, u.username, "session.extend", {});
-    res.json({ token });
+    res.set("Cache-Control", "no-store");
+    const exp = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).exp;
+    res.json({ token, expiresAt: new Date(exp * 1000).toISOString() });
   });
 
   // ───── 444: חיפוש חכם ─────
   app.get("/api/search/smart", (req, res) => {
     const q = String(req.query.q || "").slice(0, 100);
     if (q.trim().length < 2) return F(res, 400, "VALIDATION", "כתבו לפחות שתי אותיות");
-    const acts = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+    const acts = publishedActivities(db);
     res.json(smartSearch(acts, q));
   });
 
   // ───── 446: מפת כיסוי ─────
   app.get("/api/coverage", (req, res) => {
-    const acts = db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'").all().map(rowToActivity);
+    const acts = publishedActivities(db);
     res.json(coverageMatrix(acts));
   });
 

@@ -5,7 +5,6 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { m } from "framer-motion";
 import { ChevronLeft, LogOut, Palette } from "lucide-react";
 import { isAdminUser, useAuth } from "../Providers";
 import { SidebarProfile } from "./SidebarProfile";
@@ -60,7 +59,7 @@ export function GlassSidebar({ collapsed, onToggle, open, onClose }: Props) {
                   const Icon = i.icon;
                   const count = i.badge ? badges[i.badge] : 0;
                   return (
-                    <m.li key={i.href} whileHover={{ x: -4 }} transition={{ type: "spring", stiffness: 380, damping: 24 }}>
+                    <li key={i.href} className="s89-nudge">
                       <Link href={i.href} prefetch={false} className="sh-item" aria-current={isActivePath(pathname, i.href) ? "page" : undefined} title={collapsed ? i.label : undefined} onClick={onClose}>
                         <Icon size={20} aria-hidden="true" />
                         <span className="sh-label">{i.label}</span>
@@ -77,7 +76,7 @@ export function GlassSidebar({ collapsed, onToggle, open, onClose }: Props) {
                           </>
                         )}
                       </Link>
-                    </m.li>
+                    </li>
                   );
                 })}
               </ul>

@@ -321,7 +321,7 @@ function ApproveQueue() {
       toast(errorMessage(e), { kind: "error" });
     }
   };
-  if (!data) return <Skeleton lines={3} />;
+  if (!data) return <Skeleton lines={3} inline />;
   return (
     <div className="t82-stack">
       <p>השכבות שלך: {data.grades.join(", ") || "אין"}</p>
@@ -392,7 +392,7 @@ function RequestsQueue() {
       toast(errorMessage(e), { kind: "error" });
     }
   };
-  if (!data) return <Skeleton lines={3} />;
+  if (!data) return <Skeleton lines={3} inline />;
   return (
     <div className="t82-stack">
       {!data.canDecide && <p className="i81-note">אפשר לראות בקשות שנוגעות לשכבות שלך. מאשר רכז השבט או אדמין.</p>}
@@ -453,7 +453,7 @@ function GuidesReport() {
       </div>
       {err && <p role="alert">{err}</p>}
       {!data ? (
-        <Skeleton lines={3} />
+        <Skeleton lines={3} inline />
       ) : (
         <>
           <p>

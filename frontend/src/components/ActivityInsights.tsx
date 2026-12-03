@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useToast } from "./Providers";
+import { Skeleton } from "@/components/ui";
 
 /** Loads its data the first time the section is opened. */
 function useLazy<T>(path: string) {
@@ -42,7 +43,7 @@ export function DiscussionQuestions({ activityId }: { activityId: number }) {
     <details id="questions" className="card glass insight no-print" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && load()}>
       <summary>שאלות לדיון בארבע רמות</summary>
       {error && <p className="error-box" role="alert">{error}</p>}
-      {!data && !error && <p role="status">טוען...</p>}
+      {!data && !error && <Skeleton lines={3} inline />}
       {data && (
         <>
           {data.levels.map((l) => (
@@ -72,7 +73,7 @@ export function SummaryBox({ activityId }: { activityId: number }) {
     <details className="card glass insight no-print" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && load()}>
       <summary>סיכום קצר להורים ולמדריך</summary>
       {error && <p className="error-box" role="alert">{error}</p>}
-      {!data && !error && <p role="status">טוען...</p>}
+      {!data && !error && <Skeleton lines={3} inline />}
       {data && (
         <>
           <h3 className="sub-title">להורים (מוכן לוואטסאפ)</h3>

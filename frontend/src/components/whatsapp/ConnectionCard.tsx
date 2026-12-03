@@ -54,7 +54,7 @@ export function ConnectionCard({ status, onClearBreaker, busy }: { status: WaSta
         <div style={{ marginTop: 14 }}>
           <div className="wa-qr">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="קוד QR לקישור וואטסאפ" />
+            <img decoding="async" src={qr} alt="קוד QR לקישור וואטסאפ" />
           </div>
           <ol className="wa-steps" style={{ marginTop: 12 }}>
             <li>בטלפון של השבט: וואטסאפ ← הגדרות ← מכשירים מקושרים.</li>

@@ -28,7 +28,7 @@ export function CardTunnel({ items }: { items: Activity[] }) {
                   <span className="v21-tcard-meta">
                     <span>{a.durationMin} דקות</span>
                     <span>{a.ageGroup.replace("כיתה ", "")}</span>
-                    <span>{a.stages.length} שלבים</span>
+                    <span>{a.stageCount ?? a.stages?.length ?? 0} שלבים</span>
                   </span>
                 </Link>
               </li>

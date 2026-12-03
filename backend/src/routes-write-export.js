@@ -1,5 +1,6 @@
 // ייצוא וכלים נלווים לעורך הכתיבה (רעיונות 130–138): Word עם לוגו, טקסט להעתקה,
 // פירוק טקסט חופשי לשלבים, ודף הכנה.
+import { limitConcurrency } from "./perf88-core.js";
 import { KIND_STYLE, bar, designFooter, designHeader, designPage } from "./design.js";
 import fs from "node:fs";
 import os from "node:os";
@@ -8,10 +9,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { fadeWatermark } from "./watermark.js";
+import { wordStyles } from "./docx.js";
 import { AlignmentType, BorderStyle, Document, ImageRun, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { KINDS, metaDefaults } from "./routes-write.js";
 import { prepOf } from "./write-suggest.js";
 import { toWhatsApp } from "./write75.js";
+
+const pdfJobs = limitConcurrency(1, 4); // שלב 88
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FONT = { ascii: "Arial", hAnsi: "Arial", cs: "Arial", eastAsia: "Arial" };
@@ -101,7 +105,7 @@ export async function buildWriteDocx(doc, { logo, tribe = "שבט מעוז", opt
   const meta = metaDefaults(doc.meta ?? {});
   const total = doc.blocks.reduce((s, b) => s + (b.minutes || 0), 0);
   const children = [];
-  children.push(bar(doc.title || "פעולה ללא שם", { size: 32, before: 0, o }));
+  children.push(bar(doc.title || "פעולה ללא שם", { size: 32, before: 0, o, level: 1 }));
   const facts = [];
   if (meta.leader) facts.push(["מדריך/ה", meta.leader]);
   facts.push(["תאריך", meta.date || new Date().toLocaleDateString("he-IL")]);
@@ -132,7 +136,8 @@ async function pack(doc, children, { logo, tribe, o }) {
   const file = new Document({
     creator: "מחולל פעולות - שבט מעוז",
     title: doc.title || "פעולה",
-    styles: { default: { document: { run: { font: FONT, size: o.large ? 32 : 22, rightToLeft: true } } } },
+    description: `פעולה: ${doc.title || ""}`,
+    styles: wordStyles(o.large ? 32 : 22), // שלב 90: אותם סגנונות כמו בייצוא פעולה מהמאגר
     sections: [{ properties: { page: designPage(o) }, headers: designHeader(logo, o), footers: designFooter(tribe, o), children }],
   });
   return fadeWatermark(await Packer.toBuffer(file));
@@ -155,7 +160,7 @@ export async function buildSheetDocx(doc, { logo, tribe = "שבט מעוז", opt
       return new TableRow({ cantSplit: true, children: [cell([para([run(`${ks.mark} ${b.title || KIND_LABEL[b.kind]}`, { bold: true })], { spacing: { after: 0 } })], W[0]), cell([para(b.minutes ? String(b.minutes) : "-", { spacing: { after: 0 } })], W[1]), cell([para(t.length > 170 ? t.slice(0, 167) + "…" : t || "-", { spacing: { after: 0 } })], W[2])] });
     }),
   ];
-  const children = [bar(`דף מדריך: ${doc.title || "פעולה"}`, { size: 30, before: 0, o })];
+  const children = [bar(`דף מדריך: ${doc.title || "פעולה"}`, { size: 30, before: 0, o, level: 1 })];
   const facts = [meta.ageGroup, meta.groupSize ? `${meta.groupSize} חניכים` : "", `${meta.minutes ?? (total || "-")} דקות`, meta.value ? `ערך: ${meta.value}` : ""].filter(Boolean);
   children.push(para([run(facts.join("  |  "), { bold: true, color: PURPLE })]));
   children.push(new Table({ visuallyRightToLeft: true, width: { size: W.reduce((x, y) => x + y, 0), type: WidthType.DXA }, columnWidths: W, rows }));
@@ -272,11 +277,13 @@ export function registerWriteExportRoutes(app, { limiter, fail, requireUser, get
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scout-pdf-"));
     try {
       fs.writeFileSync(path.join(dir, "d.docx"), buf);
-      await new Promise((ok, no) => execFile("soffice", ["--headless", "--convert-to", "pdf", "--outdir", dir, path.join(dir, "d.docx")], { timeout: 60_000, env: { ...process.env, HOME: dir } }, (e) => (e ? no(e) : ok())));
+      // שלב 88: המרה ל-PDF (LibreOffice) אחת בכל פעם, ועד 4 בתור
+      await pdfJobs(() => new Promise((ok, no) => execFile("soffice", ["--headless", "--convert-to", "pdf", "--outdir", dir, path.join(dir, "d.docx")], { timeout: 60_000, env: { ...process.env, HOME: dir } }, (e) => (e ? no(e) : ok()))));
       const pdf = fs.readFileSync(path.join(dir, "d.pdf"));
       keepVersion(req, v);
       send(res, pdf, fileName(doc, "pdf"), "application/pdf");
-    } catch {
+    } catch (e) {
+      if (e?.code === "BUSY") return res.status(503).set("Retry-After", "10").json(fail("BUSY", "השרת עסוק ביצירת קבצים. נסו שוב בעוד כמה שניות"));
       res.status(501).json(fail("NO_PDF", "יצירת PDF אינה זמינה בשרת הזה. אפשר להשתמש בהדפסה ושמירה כ-PDF."));
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

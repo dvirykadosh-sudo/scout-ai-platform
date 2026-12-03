@@ -409,7 +409,7 @@ export function AdminBlocks() {
         <Field label="למשך (שעות, ריק = ללא הגבלה)" htmlFor="blk-hours">
           <input id="blk-hours" type="number" min={1} dir="ltr" value={hours} onChange={(e) => setHours(e.target.value)} />
         </Field>
-        <button className="btn btn-primary">חסימה</button>
+        <button type="submit" className="btn btn-primary">חסימה</button>
       </form>
       {list.length > 0 ? (
         <ul className="plain-list">
@@ -508,7 +508,7 @@ export function AdminSecuritySettings() {
         <Field label="חסימה אוטומטית אחרי כשלונות כניסה מאותה כתובת (0 = כבוי)" htmlFor="set-auto" hint="לפחות 5. זהירות: רשת משותפת כמו בית ספר עלולה להיחסם כולה">
           <input id="set-auto" type="number" min={0} max={1000} dir="ltr" disabled={!canEdit} value={s.autoBlockAfter} onChange={(e) => num("autoBlockAfter", e.target.value)} />
         </Field>
-        {canEdit && <button className="btn btn-primary">שמירת הגדרות</button>}
+        {canEdit && <button type="submit" className="btn btn-primary">שמירת הגדרות</button>}
       </form>
       {canEdit && (
         <div className="actions">

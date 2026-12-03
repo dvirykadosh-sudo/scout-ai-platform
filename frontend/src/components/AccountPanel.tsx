@@ -1,5 +1,6 @@
 "use client";
 
+import { MyPrivacy, PhotoConsents } from "./p92/Privacy92";
 import { Forgotten, MyTags } from "./CommunityParts";
 import { ExportMine, NotificationsPanel } from "./CareParts";
 
@@ -18,6 +19,7 @@ import type { Collection } from "./CollectionModal";
 import { Field, Skeleton } from "./ui";
 import { StatStrip } from "./v21/StatStrip";
 import { StatPill } from "./v21/StatPill";
+import { Integrations } from "./x90/Integrations";
 
 function MyRuns() {
   const { token } = useAuth();
@@ -207,7 +209,7 @@ function MyActivities() {
         הפעולות שלי
       </h2>
       {items === null ? (
-        <Skeleton lines={3} />
+        <Skeleton lines={3} inline />
       ) : items.length === 0 ? (
         <p>
           עוד לא יצרתם פעולות. <Link href="/">אפשר ליצור את הראשונה</Link>. כשאתם מחוברים, כל פעולה שתיצרו תישמר כאן.
@@ -274,7 +276,7 @@ export function AccountPanel() {
   const toast = useToast();
   const [pwOpen, setPwOpen] = useState(false);
 
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
 
   if (!token || !user) return <LampLogin embedded />;
 
@@ -319,6 +321,9 @@ export function AccountPanel() {
       <MyRuns />
       <MyCollections />
       <ExportMine />
+      <MyPrivacy />
+      <PhotoConsents />
+      <Integrations />
       <section className="card glass" aria-labelledby="mystyle-title">
         <h2 id="mystyle-title" className="section-title">
           הסגנון שלי

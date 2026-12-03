@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,12 +12,37 @@ jobs:
           node-version: 22
       - run: npm ci --prefix backend
       - run: npm ci --prefix frontend
-      - run: npm test
+      - run: npm run lint:setup
+      - run: npm run lint
+      - run: npm run lint:client
       - run: npm run typecheck
-      - run: node run.mjs build-prod
-      - name: בדיקות דפדפן
+      - run: node tools/secret-scan/scan.mjs
+      - name: audit (תלויות עם פגיעות גבוהה)
         run: |
-          (PORT=5055 NODE_ENV=production JWT_SECRET=testsecret1234567890 ADMIN_PASSWORD=Strong#Pass99 SIGNUP_CODE=maoz2026 DB_PATH=/tmp/e2e.db node backend/src/all.js &)
-          sleep 10
-          npx playwright-core install chromium
-          cd e2e && npm install && CHROMIUM_PATH="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)" npm run all
+          npm audit --prefix backend --omit=dev --audit-level=high
+          npm audit --prefix frontend --omit=dev --audit-level=high
+      - run: npm test
+      - name: כיסוי בדיקות
+        run: npm run coverage
+      - name: openapi מעודכן
+        run: |
+          npm run docs:api
+          git diff --exit-code docs/openapi.json
+  browser:
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: node run.mjs build-prod
+      - name: סבבי דפדפן (הרשימה ב-e2e/ci-rounds.txt, כל אחד על שרת חדש)
+        run: |
+          npx playwright-core install --with-deps chromium
+          cd e2e && npm install
+          export CHROMIUM_PATH="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          sh run-fresh.sh $(cat ci-rounds.txt) 2>&1 | tee /tmp/rounds.log
+          ! grep -E "^exit=[1-9]|לא ירוק" /tmp/rounds.log

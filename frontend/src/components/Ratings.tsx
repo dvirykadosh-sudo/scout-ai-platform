@@ -141,7 +141,7 @@ export function Ratings({ activityId, onSummary }: { activityId: number; onSumma
             <textarea id={`rt-comment-${activityId}`} rows={3} maxLength={600} value={comment} onChange={(e) => setComment(e.target.value)} />
           </Field>
         </div>
-        <button className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? "שולח..." : "שליחת דירוג"}
         </button>
       </form>

@@ -144,7 +144,7 @@ export function Projector() {
           <figure className="prj-qr">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={qr} alt="קוד QR לפתיחת הפעולה בטלפון" width={320} height={320} />
+              <img decoding="async" src={qr} alt="קוד QR לפתיחת הפעולה בטלפון" width={320} height={320} />
             ) : (
               <div className="prj-qr-skel" />
             )}

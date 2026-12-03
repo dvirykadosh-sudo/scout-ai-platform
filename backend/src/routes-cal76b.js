@@ -1,5 +1,6 @@
 // שלב 76 (חלק ב): שיבוץ מדריכים ואישורי הגעה, קישור צפייה בלבד למחליף, מנוי ICS, יעדי כיסוי,
 // החלפת פעולה ביום, וטיוטת סיכום חודשי להורים (תמיד טיוטה, לא נשלחת לבד).
+import { x90Emit } from "./x90-events.js";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { audit, nowIso } from "./db.js";
@@ -110,6 +111,7 @@ export function registerCal76bRoutes(app, { db, limiter, fail, requireUser }) {
     const ev = db.prepare(`${SCHEDULE_SELECT} WHERE s.id = ?`).get(sid);
     const label = { yes: "אישר/ה הגעה", no: "לא יגיע/ה", maybe: "אולי יגיע/ה" }[v.status];
     notify(db, ev.user_id, "rsvp", `${nameOf(req.user.id)} ${label} לפעולה "${evTitle(ev)}" ב-${dayLabel(ev.date)}${v.note ? `: ${v.note}` : ""}`, "/calendar");
+    x90Emit(db, ev.user_id, "rsvp.new", { scheduleId: sid, date: ev.date, status: v.status, guide: nameOf(req.user.id) }); // שלב 90: Webhook לבעלי האירוע
     const warn = v.status === "yes" ? guideClashes(db, { userId: req.user.id, date: ev.date, time: ev.time || "", durationMin: ev.duration_min ?? ev.a_duration ?? null, excludeId: ev.id }) : [];
     res.json({ status: v.status, note: v.note || "", guideClashes: warn });
   });

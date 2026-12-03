@@ -4,7 +4,9 @@ import { getSelectionText, insertDraft, readChat } from "./lib/reader.js";
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => chrome.storage.local.get(k), set: (o) => chrome.storage.local.set(o) };
-let cfg = { site: "", token: "", kid: "n", guide: "n", extra: "" };
+let cfg = { site: "https://shevet-maoz-app.onrender.com", token: "", kid: "n", guide: "n", extra: "" };
+// שלב 90: גרסת התוסף כמספר (1.1.0 → 110), כדי שהאתר יוכל לומר שיש גרסה חדשה
+const EXT_VERSION = 110;
 let aliasMap = {};
 let lastTabId = null;
 
@@ -32,6 +34,10 @@ async function call(path, body) {
   let r;
   try { r = await fetch(base + path, { method: body ? "POST" : "GET", headers: { "X-Maoz-Ext": cfg.token, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }); } catch { throw new Error("לא הצלחנו להגיע לאתר. אם הוא ישן (Render חינמי), נסו שוב בעוד דקה."); }
   const j = await r.json().catch(() => ({}));
+  // שלב 90: הודעות ברורות לפי סוג התקלה, ובדיקת התאמה לגרסת האתר
+  if (r.status === 401) throw new Error("האסימון לא בתוקף (אולי בוטל). צרו אסימון חדש באתר: עוזר שיחות, תוסף למחשב.");
+  if (r.status === 429) throw new Error(`יותר מדי בקשות. נסו שוב בעוד ${Number(r.headers.get("Retry-After")) || 60} שניות.`);
+  if (r.status === 503) throw new Error(j?.error?.code === "MAINTENANCE" ? "האתר בתחזוקה. נסו שוב מאוחר יותר." : "השרת עסוק. נסו שוב בעוד כמה שניות.");
   if (!r.ok) throw new Error(j?.error?.message || `שגיאה ${r.status}`);
   return j;
 }
@@ -45,7 +51,7 @@ async function saveSettings() {
   if (!granted) return setStatus("בלי הרשאה לאתר התוסף לא יכול לעבוד.", true);
   cfg = { site: base, token, kid: document.querySelector('input[name="kid"]:checked').value, guide: document.querySelector('input[name="guide"]:checked').value, extra: $("extra").value.slice(0, 200) };
   await store.set(cfg);
-  try { const p = await call("/api/chat/ping"); setStatus(`מחובר כ-${p.username}.`); $("settings").hidden = true; $("btn-settings").setAttribute("aria-expanded", "false"); } catch (e) { setStatus(e.message, true); }
+  try { const p = await call("/api/chat/ping"); setStatus(p.minExt && p.minExt > EXT_VERSION ? `מחובר כ-${p.username}, אבל יש גרסה חדשה של התוסף. כדאי לעדכן.` : `מחובר כ-${p.username}.`); $("settings").hidden = true; $("btn-settings").setAttribute("aria-expanded", "false"); } catch (e) { setStatus(e.message, true); }
 }
 
 const extraNames = () => cfg.extra.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12);

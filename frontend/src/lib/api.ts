@@ -27,7 +27,31 @@ interface Options {
   headers?: Record<string, string>;
 }
 
-export async function api<T>(path: string, { method = "GET", body, token, signal, cache, headers }: Options = {}): Promise<T> {
+/** שלב 91: מצב עוגייה (COOKIE_AUTH). האסימון בעוגיית HttpOnly, ובקשות כתיבה שולחות X-CSRF-Token מעוגיית maoz_csrf */
+export function csrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const m = /(?:^|;\s*)maoz_csrf=([^;]+)/.exec(document.cookie);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+let refreshing: Promise<boolean> | null = null;
+/** חידוש אסימון הגישה הקצר (פעם אחת לכל הבקשות שנכשלו יחד) */
+export function refreshCookieSession(): Promise<boolean> {
+  refreshing ??= fetch(API_URL + "/api/auth/refresh", { method: "POST", headers: { "X-CSRF-Token": csrfToken() ?? "" } })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => window.setTimeout(() => (refreshing = null), 0));
+  return refreshing;
+}
+
+/** שלב 91: אישור מחדש בסיסמה לפעולה רגישה. רכיב ReauthHost רושם כאן פונקציה שפותחת חלון סיסמה ומחזירה האם אושר */
+let reauthAsk: (() => Promise<boolean>) | null = null;
+export function setReauthHandler(fn: (() => Promise<boolean>) | null) {
+  reauthAsk = fn;
+}
+
+export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
+  const { method = "GET", body, token, signal, cache, headers } = opts;
+  const csrf = method !== "GET" && method !== "HEAD" ? csrfToken() : null;
   let res: Response;
   try {
     res = await fetch(API_URL + path, {
@@ -37,6 +61,7 @@ export async function api<T>(path: string, { method = "GET", body, token, signal
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
         // העמוד שבו המבקר נמצא, לסטטיסטיקת המבקרים (נתיב בלבד, בלי פרטים אישיים). לא בדפי משחק חי: הכתובת שם כוללת את קוד החדר
         ...(typeof window !== "undefined" && !window.location.pathname.startsWith("/play") && /^\/[\w\-./%~]*$/.test(window.location.pathname) ? { "X-Page": window.location.pathname.slice(0, 100) } : {}),
         ...(headers ?? {}),
@@ -54,6 +79,10 @@ export async function api<T>(path: string, { method = "GET", body, token, signal
     } catch {
       /* ignore */
     }
+    // מצב עוגייה: אסימון הגישה קצר (15 דקות). מחדשים פעם אחת ומנסים שוב
+    if (res.status === 401 && token === "cookie" && !retried && !path.startsWith("/api/auth/") && (await refreshCookieSession())) return api<T>(path, opts, true);
+    // פעולה רגישה: מבקשים סיסמה פעם אחת ומנסים שוב
+    if (res.status === 403 && data.error?.code === "REAUTH_REQUIRED" && !retried && reauthAsk && (await reauthAsk())) return api<T>(path, opts, true);
     // התחברות שפגה: מודיעים ל-Providers כדי לנקות ולהציג הודעה ברורה
     if (res.status === 401 && token && data.error?.message === "נדרשת התחברות" && typeof window !== "undefined" && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("scout:session-expired"));
     throw new ApiError(res.status, data.error?.code ?? "ERROR", data.error?.message ?? "אירעה שגיאה", data.error?.fields, data.error?.requestId ?? res.headers.get("x-request-id") ?? undefined);

@@ -48,8 +48,8 @@ await step("team board: add, list, substitute text", async () => {
 await step("ctrl+k palette", async () => {
   await A.goto(B + "/", { waitUntil: "networkidle" });
   await A.keyboard.press("Control+k");
-  await A.getByRole("dialog", { name: "חיפוש מהיר" }).waitFor();
-  await A.getByLabel("חיפוש עמוד או מסמך").fill("לוח צוות");
+  await A.getByRole("dialog", { name: "פלטת פקודות", exact: true }).waitFor(); // שלב 87: פלטת פקודות
+  await A.getByLabel("חיפוש עמוד, פעולה, מסמך או פקודה").fill("לוח צוות");
   const r = await axe(A);
   ok(r.violations.length === 0, "axe palette " + axeMsg(r));
   await A.keyboard.press("Enter");

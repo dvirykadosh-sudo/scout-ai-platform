@@ -1,6 +1,7 @@
 // שלב 74: נקודות הקצה של מחולל הפעולות והמאגר (ציון איכות, התאמה לגיל, יעד מדיד, כפילויות, בטיחות מורחבת, פרטיות, נגישות,
 // התאמה לכמה תנאים, פעולה לשכבה אחרת, השוואה, הבדלי גרסאות, חיפושים שמורים בשרת, מה עבד לי, מגוון, כיסוי חגים).
 // הלוגיקה נמצאת ב-lab74.js, ב-access-tags.js וב-privacy-scan.js. כאן רק הרשאות, אימות קלט ושמירה.
+import { memo } from "./perf88-core.js";
 import { z } from "zod";
 import { getActivity, insertActivity, searchActivities, snapshotOf, updateActivity } from "./activities.js";
 import { apportion } from "./ai.js";
@@ -317,6 +318,7 @@ export function registerLab74Routes(app, { db, limiter, fail, requireUser, optio
   app.get("/api/holidays/coverage", lim, (req, res) => {
     const days = Math.min(120, Math.max(14, Number(req.query.days) || 90));
     const today = isRealDate(String(req.query.from)) ? String(req.query.from) : israelToday();
-    res.json(holidayCoverage(db, new Date(`${today}T12:00:00Z`), days));
+    // שלב 88: חישוב כבד (כל הפעולות מול כל החגים). במטמון עד שהפעולות משתנות, או 10 דקות
+    res.json(memo(db, `holidays:${today}:${days}`, { tables: ["activities"], ttlMs: 10 * 60_000 }, () => holidayCoverage(db, new Date(`${today}T12:00:00Z`), days)));
   });
 }

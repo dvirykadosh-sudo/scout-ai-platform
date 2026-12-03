@@ -9,7 +9,7 @@ import { CardTunnel } from "./CardTunnel";
 export function HomeTunnel() {
   const [items, setItems] = useState<Activity[]>([]);
   useEffect(() => {
-    api<ListResponse>("/api/activities?sort=rating&pageSize=4")
+    api<ListResponse>("/api/activities?sort=rating&pageSize=4&fields=summary")
       .then((d) => setItems(d.items))
       .catch(() => {});
   }, []);

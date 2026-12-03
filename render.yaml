@@ -7,6 +7,7 @@ services:
     name: maoz-activity-generator
     runtime: docker
     plan: free
+    # /api/health = השרת חי. /api/ready = מוכן לקבל תנועה (503 בזמן כיבוי מסודר). Render בודק את health, ניטור חיצוני מומלץ על ready.
     healthCheckPath: /api/health
     # disk:
     #   name: data
@@ -28,5 +29,8 @@ services:
         sync: false
       - key: BACKUP_KEY
         sync: false
+      # שלב 93: לוג JSON שורה לבקשה (בלי IP וגוף). מוסיפים LOG_JSON=1 רק אם רוצים לחפש בלוגים של Render.
+      # - key: LOG_JSON
+      #   value: "1"
       - key: ANTHROPIC_API_KEY
         sync: false

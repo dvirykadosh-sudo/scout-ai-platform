@@ -2,6 +2,7 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  HeadingLevel,
   Packer,
   Paragraph,
   ShadingType,
@@ -12,6 +13,7 @@ import {
   VerticalAlign,
   WidthType,
 } from "docx";
+import { heavyJobs } from "./perf88-core.js";
 import { MIDOT } from "./shared/constants.js";
 import { fadeWatermark } from "./watermark.js";
 import { bar, designFooter, designHeader, designPage } from "./design.js";
@@ -96,7 +98,7 @@ function activityBlocks(a, o = {}) {
       }),
   );
   return [
-    para([run(docTitle(a), { bold: true, size: 34, color: DARK })], { alignment: AlignmentType.CENTER, spacing: { after: 240 } }),
+    para([run(docTitle(a), { bold: true, size: 34, color: DARK })], { alignment: AlignmentType.CENTER, spacing: { after: 240 }, heading: HeadingLevel.HEADING_1 }),
     meta("תאריך", new Date().toLocaleDateString("he-IL"), accent),
     meta("שכבת גיל", a.ageGroup, accent),
     meta("גודל קבוצה", String(a.groupSize), accent),
@@ -121,15 +123,35 @@ function activityBlocks(a, o = {}) {
 const pageProps = (o = {}) => ({ page: designPage(o) });
 const headerFor = (o = {}) => designHeader(null, o);
 const footerFor = (a, o = {}) => designFooter(a?.tribe || "שבט מעוז", o);
-const docStyles = { default: { document: { run: { font: FONT, size: 22, rightToLeft: true } } } };
+// שלב 86: שפת המסמך עברית (בדיקת איות והקראה נכונה), וסגנונות כותרת שקטים: הכותרות נשארות בעיצוב שלנו,
+// אבל Word, קוראי מסך וייצוא ל-PDF מזהים אותן ככותרות (ניווט, תוכן עניינים וסימניות).
+const HE = { value: "he-IL", bidirectional: "he-IL" };
+// שלב 90: אותם סגנונות לכל סוגי המסמכים (פעולה, חוברת, מסמך מהעורך, דף הכנה): שפה, גופן וכותרות
+export const wordStyles = (size = 22) => ({
+  default: { document: { run: { font: FONT, size, rightToLeft: true, language: HE } } },
+  paragraphStyles: [
+    { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, rightToLeft: true, language: HE }, paragraph: { outlineLevel: 0, keepNext: true } },
+    { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, rightToLeft: true, language: HE }, paragraph: { outlineLevel: 1, keepNext: true } },
+  ],
+});
+const docStyles = {
+  default: { document: { run: { font: FONT, size: 22, rightToLeft: true, language: HE } } },
+  paragraphStyles: [
+    { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, rightToLeft: true, language: HE }, paragraph: { outlineLevel: 0, keepNext: true } },
+    { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, rightToLeft: true, language: HE }, paragraph: { outlineLevel: 1, keepNext: true } },
+  ],
+};
 
 export async function buildDocx(a, o = {}) {
-  return fadeWatermark(await buildDocxRaw(a, o));
+  // שלב 88: בניית Word היא עבודה כבדה. עד 2 במקביל, ועד 10 בתור; מעבר לזה 503 עם "נסו שוב"
+  return heavyJobs(async () => fadeWatermark(await buildDocxRaw(a, o)));
 }
 async function buildDocxRaw(a, o = {}) {
   const doc = new Document({
     creator: "מחולל פעולות - שבט מעוז",
     title: a.title,
+    description: `פעולה: ${a.title}`,
+    subject: a.leadingValue || "פעולה",
     styles: docStyles,
     sections: [{ properties: pageProps(o), headers: headerFor(o), footers: footerFor(a, o), children: activityBlocks(a, o) }],
   });
@@ -138,11 +160,14 @@ async function buildDocxRaw(a, o = {}) {
 
 /** One Word file with a cover, a contents list and every activity on its own page. */
 export async function buildBookletDocx(activities, title = "") {
+  return heavyJobs(() => buildBookletDocxRaw(activities, title));
+}
+async function buildBookletDocxRaw(activities, title = "") {
   const tribe = activities[0]?.tribe || "שבט מעוז";
   const name = title || `חוברת פעולות - ${tribe}`;
   const total = activities.reduce((s, a) => s + a.durationMin, 0);
   const cover = [
-    para([run(name, { bold: true, size: 56, color: DARK })], { alignment: AlignmentType.CENTER, spacing: { before: 2600, after: 400 } }),
+    para([run(name, { bold: true, size: 56, color: DARK })], { alignment: AlignmentType.CENTER, spacing: { before: 2600, after: 400 }, heading: HeadingLevel.HEADING_1 }),
     para([run(tribe, { size: 32, color: PURPLE })], { alignment: AlignmentType.CENTER, spacing: { after: 300 } }),
     para([run(`${activities.length} פעולות, בסך הכול ${total} דקות`, { size: 26 })], { alignment: AlignmentType.CENTER, spacing: { after: 200 } }),
     para([run(new Date().toLocaleDateString("he-IL"), { size: 24, color: "7A6AA8" })], { alignment: AlignmentType.CENTER }),

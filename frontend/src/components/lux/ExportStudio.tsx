@@ -180,7 +180,7 @@ export function ExportStudio() {
                 </div>
                 {!eco && wm > 0 && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img className="studio-wm" style={{ opacity: wm * 0.55 }} src={wmSrc} alt="" aria-hidden="true" />
+                  <img decoding="async" loading="lazy" className="studio-wm" style={{ opacity: wm * 0.55 }} src={wmSrc} alt="" aria-hidden="true" />
                 )}
                 <h2 className="studio-title">{a.title}</h2>
                 <dl className="studio-meta">

@@ -40,6 +40,7 @@ import { ConflictBox, LeaveModal, LimitBanner, PrintPreviewModal, RecoverBox, Sh
 import { useDocSync } from "./WriteSync";
 import { lockMap, useBlockHistory, useBlockLock, useReorder, useStableApi } from "./WriteHooks75";
 import { LIMITS, blocksLeft, exportWarning, moveItem, shortcutAction, slashPlan, stripRange, trayParse, trayPrune, trayPush, trayRestore, type Hit, type LimitProblem, type SlashHit, type SlashId, type StyleIssue, type Trashed, type W75Block } from "@/lib/write75";
+import { Skeleton } from "@/components/ui";
 
 // רכיבים כבדים שאינם צריכים להתרנדר בכל הקלדה: הם מקבלים את הנוסח המושהה (useDeferredValue) ופעולות קבועות
 const GapsPanelM = memo(GapsPanel);
@@ -1246,7 +1247,7 @@ export function WriteEditor({ initial }: { initial: Doc }) {
             </div>
           </div>
         ) : versions === null ? (
-          <p>טוען...</p>
+          <Skeleton lines={3} inline />
         ) : versions.length === 0 ? (
           <p>עוד אין גרסאות. הן נוצרות אחרי השמירה הראשונה, או בנקודת שמירה ידנית.</p>
         ) : (

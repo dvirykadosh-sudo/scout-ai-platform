@@ -9,6 +9,7 @@ import { LETTERS, SHAPES, announce, moveItem, phaseOf, placeText, remainingMs, s
 import { buzz, correct as okSound, countBeep, fanfare, wrong as badSound } from "@/lib/lux/sound";
 import { SoundControl } from "./SoundControl";
 import { useNow, usePoll } from "./usePoll";
+import { Skeleton } from "@/components/ui";
 
 const tokKey = (code: string) => `maoz.q80.tok.${code}`;
 const getTok = (code: string): string | null => {
@@ -219,7 +220,7 @@ function Question({ code, token, view, offset, onSent }: { code: string; token: 
       <h2 className="q80-prompt-small">{q.prompt}</h2>
       {q.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="q80-img f78-keep" src={q.image} alt="תמונה לשאלה" />
+        <img decoding="async" loading="lazy" className="q80-img f78-keep" src={q.image} alt="תמונה לשאלה" />
       )}
       {(q.kind === "mcq" || q.kind === "tf") && (
         <div className="q80-opts" role="group" aria-label="התשובות. אפשר ללחוץ גם על המספרים במקלדת">
@@ -373,9 +374,9 @@ export function PlayerApp() {
           </a>
         </section>
       );
-    if (!ready || (!info && !token)) return <p role="status">טוען...</p>;
+    if (!ready || (!info && !token)) return <Skeleton lines={3} inline />;
     if (!token) {
-      if (!info) return <p role="status">טוען...</p>;
+      if (!info) return <Skeleton lines={3} inline />;
       if (info.state === "end")
         return (
           <section className="q80-card">
@@ -470,7 +471,7 @@ export function PlayerApp() {
         </section>
       );
     }
-    return <p role="status">טוען...</p>;
+    return <Skeleton lines={3} inline />;
   }, [missing, ready, info, token, view, poll.offset, poll.slow, poll.refresh, code, loadInfo, rated]);
 
   return (

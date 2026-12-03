@@ -7,6 +7,7 @@ import { COMFORT_AT, COMFORT_DEFAULT, applyComfort, readComfort, type Comfort } 
 import { useAuth, useToast } from "../Providers";
 import { Eagle } from "./illus";
 import { PageTitle } from "../ui";
+import { HOURS_KEY } from "@/lib/s87";
 
 interface Opt<T> {
   v: T;
@@ -18,6 +19,8 @@ const FS: Opt<Comfort["fs"]>[] = [
   { v: "115", label: "גדול" },
   { v: "130", label: "גדול מאוד" },
   { v: "150", label: "ענק" },
+  { v: "175", label: "175%" },
+  { v: "200", label: "200%" },
 ];
 const MOTION: Opt<Comfort["motion"]>[] = [
   { v: "full", label: "מלאה", hint: "כל האנימציות והמעברים." },
@@ -117,6 +120,14 @@ export function ComfortWizard() {
     toast("הכול חזר לברירת המחדל", { kind: "success" });
   };
 
+  // שלב 87: מצב כהה או בהיר לפי שעה (נשמר במכשיר בלבד)
+  const [hours, setHoursState] = useState(false);
+  useEffect(() => setHoursState(storageGet(HOURS_KEY) === "1"), []);
+  const setHours = (v: boolean) => {
+    setHoursState(v);
+    storageSet(HOURS_KEY, v ? "1" : "0");
+    window.dispatchEvent(new Event("scout:theme-hours"));
+  };
   const last = step === STEPS.length - 1;
   const body = useMemo(() => {
     switch (step) {
@@ -125,6 +136,9 @@ export function ComfortWizard() {
           <>
             <p>בחרו גודל טקסט נוח. השינוי חל על כל האתר, וכאן אפשר לראות אותו מיד.</p>
             <Choice name="גודל טקסט" opts={FS} value={c.fs} onPick={(v) => set({ fs: v })} />
+            <Switch id="cw-dys" label="מצב דיסלקציה" hint="גופן ברור בלי עיטורים, ריווח גדול בין שורות ומילים, ובלי טקסט נטוי." checked={c.dyslexia} onChange={(v) => set({ dyslexia: v })} />
+            <Switch id="cw-plain" label="עברית פשוטה" hint="הודעות המערכת בניסוח קצר ופשוט." checked={c.plain} onChange={(v) => set({ plain: v })} />
+            <Switch id="cw-hold" label="הודעות נשארות עד שסוגרים" hint="הודעות כמו ״נשמר״ לא נעלמות לבד. סוגרים אותן בכפתור." checked={c.toastHold} onChange={(v) => set({ toastHold: v })} />
             <div className="cw-preview card glass">
               <h3>כך ייראה הטקסט</h3>
               <p>פעולה בנושא ״רע לכל אדם״ לשכבת ו׳. זמן: 45 דקות. ציוד: דפים, עטים, חבל.</p>
@@ -146,6 +160,7 @@ export function ComfortWizard() {
         return (
           <>
             <Switch id="cw-hc" label="ניגודיות גבוהה" hint="שחור וצהוב, בלי זכוכית וגרדיאנטים." checked={c.contrast} onChange={(v) => set({ contrast: v })} />
+            <Switch id="cw-hours" label="כהה בערב, בהיר ביום" hint="כשמצב התצוגה אוטומטי: בהיר בין 7:00 ל-19:00, וכהה בשאר השעות (במקום לפי המכשיר)." checked={hours} onChange={setHours} />
             <Switch id="cw-cvd" label="צבעים בטוחים לעיוורון צבעים" hint="כחול וכתום שמובחנים בכל סוגי עיוורון הצבעים, וסימנים (✓ ! ✗) לצד צבעי הסטטוס." checked={c.cvd} onChange={(v) => set({ cvd: v })} />
             <div className="cw-preview card glass cw-swatch">
               <span className="pill pill-ok">הושלם</span>
@@ -181,7 +196,7 @@ export function ComfortWizard() {
           <>
             <p>זה מה שבחרתם:</p>
             <ul className="cw-sum">
-              <li>טקסט: {FS.find((o) => o.v === c.fs)?.label}</li>
+              <li>טקסט: {FS.find((o) => o.v === c.fs)?.label}{c.dyslexia ? " · מצב דיסלקציה" : ""}{c.plain ? " · עברית פשוטה" : ""}{c.toastHold ? " · הודעות נשארות" : ""}</li>
               <li>תנועה: {MOTION.find((o) => o.v === c.motion)?.label}</li>
               <li>ניגודיות גבוהה: {c.contrast ? "כן" : "לא"}</li>
               <li>צבעים בטוחים לעיוורון צבעים: {c.cvd ? "כן" : "לא"}</li>

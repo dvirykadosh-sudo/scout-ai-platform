@@ -204,7 +204,7 @@ export function Weekly() {
       <section aria-labelledby="i81-week-h">
         <h2 id="i81-week-h">התובנות של השבוע</h2>
         {!data ? (
-          <Skeleton lines={3} />
+          <Skeleton lines={3} inline />
         ) : (
           <ul className="i81-insights">
             {data.insights.map((i) => (
@@ -444,7 +444,7 @@ export function Goals() {
         <h2 id="i81-goals-h">יעדים חינוכיים {data ? `לשנת ${data.year.label}` : ""}</h2>
         {err && <p role="alert" className="i81-err">{err}</p>}
         {!data ? (
-          <Skeleton lines={3} />
+          <Skeleton lines={3} inline />
         ) : data.goals.length === 0 ? (
           <p className="i81-empty">עוד אין יעדים. הוסיפו יעד אחד או שניים לשנה, למשל ״שלוש פעולות על אחריות״.</p>
         ) : (

@@ -83,6 +83,7 @@ export const changePwSchema = z.object({
 
 export const listQuerySchema = z.object({
   q: text(100).optional(),
+  fields: z.enum(["summary"]).optional(), // שלב 88: רשימה קלה, בלי טקסט השלבים
   age: z.enum(AGE_GROUPS).optional(),
   value: text(100).optional(),
   method: z.enum(METHOD_NAMES).optional(),

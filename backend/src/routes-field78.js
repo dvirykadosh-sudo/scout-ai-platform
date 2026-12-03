@@ -3,6 +3,7 @@
 //  2. קישור מיקום זמני לצוות (פג תוך שעות).
 //  3. נוסח האירוע שהאדמין אישר (טקסט לוגיסטי, בלי מידע אישי).
 // לא נשמר ולא מתקבל כאן שום מידע רפואי, וגם לא רשימות קשר חירום של חניכים (אלה רק להדפסה, בדפדפן).
+import { openField, sealField } from "./sec91.js";
 import { z } from "zod";
 import { audit } from "./db.js";
 import { isDate } from "./cal76-core.js";
@@ -136,7 +137,7 @@ export function registerField78Routes(app, { db, limiter, fail, requireUser, req
     const id = pid(req);
     const f = id && owned(id, req.user.id);
     if (!f) return res.status(404).json(fail("NOT_FOUND", "הטופס לא נמצא (ייתכן שכבר נמחק אוטומטית)"));
-    const rows = db.prepare("SELECT id, child_name, parent_name, phone, pickup_name, created_at FROM f78_answers WHERE form_id = ? ORDER BY child_name COLLATE NOCASE, id").all(f.id);
+    const rows = db.prepare("SELECT id, child_name, parent_name, phone, pickup_name, created_at FROM f78_answers WHERE form_id = ? ORDER BY child_name COLLATE NOCASE, id").all(f.id).map((r) => ({ ...r, phone: openField(r.phone) }));
     res.json({
       ...formOut(f, rows.length),
       list: rows.map((r) => ({ id: r.id, childName: r.child_name, parentName: r.parent_name, phone: r.phone, pickupName: r.pickup_name || "", at: r.created_at })),
@@ -198,8 +199,9 @@ export function registerField78Routes(app, { db, limiter, fail, requireUser, req
     if (!validPhone(phone)) return res.status(400).json(fail("BAD_PHONE", "מספר הטלפון לא תקין", { phone: "מספר הטלפון לא תקין" }));
     const child = cleanText(v.childName, 40);
     if (db.prepare("SELECT COUNT(*) AS c FROM f78_answers WHERE form_id = ?").get(f.id).c >= LIMITS.answersPerForm) return res.status(409).json(fail("FULL", "הטופס התמלא. פנו למדריך."));
-    if (db.prepare("SELECT 1 FROM f78_answers WHERE form_id = ? AND lower(child_name) = lower(?) AND phone = ?").get(f.id, child, phone)) return res.status(409).json(fail("DUPLICATE", "כבר התקבלה הצהרה לחניך/ה הזה. אין צורך לשלוח שוב."));
-    db.prepare("INSERT INTO f78_answers (form_id, child_name, parent_name, phone, pickup_name, created_at) VALUES (?,?,?,?,?,?)").run(f.id, child, cleanText(v.parentName, 40), phone, cleanText(v.pickupName, 40) || null, new Date().toISOString());
+    // שלב 91: הטלפון נשמר מוצפן, ולכן בדיקת הכפילות משווה אחרי פענוח
+    if (db.prepare("SELECT phone FROM f78_answers WHERE form_id = ? AND lower(child_name) = lower(?)").all(f.id, child).some((r) => openField(r.phone) === phone)) return res.status(409).json(fail("DUPLICATE", "כבר התקבלה הצהרה לחניך/ה הזה. אין צורך לשלוח שוב."));
+    db.prepare("INSERT INTO f78_answers (form_id, child_name, parent_name, phone, pickup_name, created_at) VALUES (?,?,?,?,?,?)").run(f.id, child, cleanText(v.parentName, 40), sealField(phone), cleanText(v.pickupName, 40) || null, new Date().toISOString());
     res.status(201).json({ ok: true, deleteOn: f.delete_on });
   });
 

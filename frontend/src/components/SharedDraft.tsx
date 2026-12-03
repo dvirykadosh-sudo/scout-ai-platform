@@ -8,6 +8,7 @@ import { Field } from "./ui";
 import { MarkedText } from "./lux/MarkedText";
 import { PresenceBar } from "./lux/PresenceBar";
 import { usePresence } from "@/lib/lux/presence";
+import { Skeleton } from "@/components/ui";
 
 interface Shared {
   title: string;
@@ -105,7 +106,7 @@ export function SharedDraft() {
       </>
     );
   }
-  if (!d) return <p className="hint">טוען...</p>;
+  if (!d) return <Skeleton lines={3} inline />;
 
   return (
     <>

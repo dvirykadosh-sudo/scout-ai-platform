@@ -8,6 +8,7 @@ import { waApi, type WaRule } from "@/lib/wa-api";
 import { ContactPicker } from "./ContactPicker";
 import { Alert, Check, Field, useAct, useLoad } from "./wa-ui";
 import { VariableChips } from "./Composer";
+import { useUndo } from "../s87/useUndo";
 
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -76,10 +77,16 @@ export function Rules({ token }: { token: string }) {
   const toggle = async (r: WaRule) => {
     if (await act(() => api.saveRule(r.id, { name: r.name, kind: r.kind, enabled: !r.enabled, config: r.config }))) void rules.reload();
   };
-  const remove = async (r: WaRule) => {
-    if (!window.confirm(`למחוק את הכלל "${r.name}"?`)) return;
-    if (await act(() => api.deleteRule(r.id), "נמחק.")) void rules.reload();
-  };
+  // שלב 87: מחיקה עם "ביטול" במקום "בטוח?"
+  const undo = useUndo();
+  const [gone, setGone] = useState<number[]>([]);
+  const remove = (r: WaRule) =>
+    undo({
+      message: `הכלל "${r.name}" נמחק`,
+      hide: () => setGone((g) => [...g, r.id]),
+      restore: () => setGone((g) => g.filter((x) => x !== r.id)),
+      commit: () => api.deleteRule(r.id).then(() => rules.reload()),
+    });
   const runNow = async () => {
     const r = await act(() => api.runRules());
     if (r) void rules.reload();
@@ -101,7 +108,7 @@ export function Rules({ token }: { token: string }) {
 
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
         {(rules.data ?? []).length === 0 && <li className="wa-muted">אין עדיין כללים.</li>}
-        {(rules.data ?? []).map((r) => (
+        {(rules.data ?? []).filter((r) => !gone.includes(r.id)).map((r) => (
           <li key={r.id} className="wa-job">
             <strong>{r.name}</strong> <span className="wa-tag">{r.kind === "weekly" ? "שבועי" : "לפני פעולה"}</span> {!r.enabled && <span className="wa-tag failed">כבוי</span>}
             <p>{r.summary}</p>

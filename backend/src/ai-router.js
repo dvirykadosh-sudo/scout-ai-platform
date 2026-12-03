@@ -9,9 +9,11 @@
 //    טקסט שהמדריך כתב בעצמו, ולעולם לא עם שיחות חניכים (עוזר השיחות וסטודיו הסיפור נשארים כמו שהיו).
 //  • מגבלות רכות לכל ספק (בקשות לדקה וליום) שנמוכות מהשכבה החינמית, ומנגנון הפסקה אחרי 429 או תקלה, כדי לא "להישרף".
 //  • בדיקות: fetchImpl, now ו-limits ניתנים להחלפה.
+import { noExternalAi } from "./p92.js";
 import { requireAiBudget } from "./ai-budget.js";
 import { takeAiQuotaFromContext } from "./t82-quota.js";
 import { config } from "./config.js";
+import { limitConcurrency } from "./perf88-core.js";
 import { redactText } from "./privacy-scan.js";
 
 export const PROVIDER_IDS = ["gemini", "groq", "anthropic"];
@@ -53,7 +55,7 @@ const splitModels = (m) =>
     .filter(Boolean);
 
 /** @returns {{ready:()=>boolean, configured:()=>boolean, status:()=>any[], chat:(opts:any)=>Promise<{text:string,provider:string,model:string}>}} */
-export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now, limits = {}, external = true, retries = 1, backoffMs = 250, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now, limits = {}, external = true, retries = 1, backoffMs = 250, concurrency = Number(process.env.AI_CONCURRENCY || 6), queueMax = Number(process.env.AI_QUEUE || 30), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const ids = (order && order.length ? order : PROVIDER_IDS).filter((id) => PROVIDER_IDS.includes(id));
   const st = {};
   // keys / models / external נקראים בכל קריאה (ולא נשמרים), כדי ששינוי הגדרה בזמן ריצה ובבדיקות יתקבל מיד
@@ -139,7 +141,13 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
     return { res, read: async () => (await res.json())?.content?.[0]?.text };
   }
   const CALL = { gemini: callGemini, groq: callGroq, anthropic: callAnthropic };
+  // שלב 99: תור הוגן (FIFO) לקריאות לספקי ה-AI. עד `concurrency` במקביל ועד `queueMax` ממתינות. מעבר לזה זורקים BUSY והקוראים חוזרים למחולל המקומי,
+  // במקום שבערב פעולה מאות בקשות יפתחו מאות קריאות במקביל ויפילו את הזיכרון או יחסמו את המכסה של הספק
+  const gate = limitConcurrency(concurrency, queueMax);
   async function callWithRetry(id, p, model, opt) {
+    return gate(() => callWithRetryRaw(id, p, model, opt));
+  }
+  async function callWithRetryRaw(id, p, model, opt) {
     for (let attempt = 0; ; attempt++) {
       try {
         const out = await CALL[id](p, model, opt);
@@ -177,7 +185,9 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
       let lastErr = null;
       // שלב 82: מכסת AI יומית לפי תפקיד. חריגה זורקת, והקוראים חוזרים למחולל המקומי
       if (pool.length) takeAiQuotaFromContext();
+      let stop = false;
       for (const id of pool) {
+        if (stop) break;
         if (usableNow(id) !== "ready") continue;
         const p = st[id];
         try {
@@ -218,6 +228,11 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
             p.failures = 0;
             return { text, provider: id, model };
           } catch (e) {
+            if (e?.code === "BUSY") {
+              lastErr = e; // התור מלא: זו לא תקלה של הספק, ולכן לא מכניסים אותו להפסקה
+              stop = true;
+              break;
+            }
             p.failures++;
             cool(id, 30_000, "cooling");
             lastErr = e;
@@ -274,7 +289,7 @@ export function routerFromConfig(ai = {}, extra = {}) {
       },
     },
     order: ai.order,
-    external: () => ai.external !== false,
+    external: () => ai.external !== false && !noExternalAi(), // שלב 92: מצב פרטיות מוגבר
     limits: ai.limits || {},
     ...extra,
   });

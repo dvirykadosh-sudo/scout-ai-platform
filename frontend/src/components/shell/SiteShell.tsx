@@ -2,22 +2,28 @@
 
 // מעטפת האתר: הסרגל הזכוכיתי והדוק בכל העמודים, סימון html (כדי שה-CSS יפנה להם מקום),
 // והחזקת חלון "הגדרות מראה".
+import { Learn96Gate } from "../s96/Learn96Gate";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { LazyMotion, MotionConfig } from "framer-motion";
 import { GlassSidebar } from "./GlassSidebar";
 import { FloatingDock } from "./FloatingDock";
-import { SettingsSheet } from "./SettingsSheet";
+import dynamic from "next/dynamic";
 import { setPrefs, usePrefs } from "./shell-prefs";
 
-// שלב 72: אנימציות ה-hover של הסרגל והדוק נטענות בנפרד אחרי העמוד (LazyMotion), כדי שחבילת העיצוב המלאה של framer-motion לא תכביד על כל עמוד.
-const loadMotionFeatures = () => import("./motion-features").then((mod) => mod.default);
+// שלב 89: אנימציות ה-hover של הסרגל והדוק עברו ל-CSS, ו-framer-motion כבר לא נטען בכל עמוד (כ-33KB פחות).
+// שלב 89: חלון ההגדרות נטען רק בפתיחה הראשונה
+const SettingsSheet = dynamic(() => import("./SettingsSheet").then((m) => m.SettingsSheet), { ssr: false });
 
 export function SiteShell() {
   const pathname = usePathname() || "/";
   const prefs = usePrefs();
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // אחרי הפתיחה הראשונה החלון נשאר טעון, כדי שאנימציית הסגירה תעבוד
+  const [sheetEver, setSheetEver] = useState(false);
+  useEffect(() => {
+    if (sheet) setSheetEver(true);
+  }, [sheet]);
   // שלב 59: הסרגל והדוק פעילים בכל עמודי האתר (העיצוב האחיד החדש)
   const active = true;
 
@@ -52,12 +58,11 @@ export function SiteShell() {
   const toggle = useCallback(() => setPrefs({ collapsed: !prefs.collapsed }), [prefs.collapsed]);
 
   return (
-    <LazyMotion features={loadMotionFeatures}>
-    <MotionConfig reducedMotion="user">
+    <>
       {active && <GlassSidebar collapsed={prefs.collapsed} onToggle={toggle} open={menu} onClose={() => setMenu(false)} />}
       {active && prefs.dock && <FloatingDock onMenu={() => setMenu(true)} />}
-      <SettingsSheet open={sheet} onClose={() => setSheet(false)} />
-    </MotionConfig>
-    </LazyMotion>
+      {(sheet || sheetEver) && <SettingsSheet open={sheet} onClose={() => setSheet(false)} />}
+      <Learn96Gate />
+    </>
   );
 }

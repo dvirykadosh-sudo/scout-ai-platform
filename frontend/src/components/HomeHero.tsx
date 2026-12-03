@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, storageGet, storageSet } from "@/lib/api";
 import type { Activity, ListResponse } from "@/lib/types";
-import { Coverflow } from "./Depth3D";
+import { Coverflow } from "./Depth3DPage";
 import { ActivityGlance } from "./ActivityView";
 import { TopicSuggestions } from "./TopicSuggestions";
 

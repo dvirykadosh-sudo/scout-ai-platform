@@ -99,12 +99,13 @@ export function Modal({
   );
 }
 
-export function Skeleton({ lines = 4, label = "טוען..." }: { lines?: number; label?: string }) {
+/** טעינה אחידה (שלב 87): שורות "שלד" במקום "טוען...". inline = בלי מסגרת כרטיס, לשימוש בתוך כרטיס קיים. */
+export function Skeleton({ lines = 4, label = "טוען...", inline = false }: { lines?: number; label?: string; inline?: boolean }) {
   return (
-    <div className="card skeleton" role="status" aria-busy="true" aria-live="polite">
+    <div className={`${inline ? "" : "card "}skeleton s87-skel`} role="status" aria-busy="true" aria-live="polite">
       <span className="sr-only">{label}</span>
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="skeleton-line" style={{ width: `${95 - ((i * 13) % 40)}%` }} />
+        <div key={i} className="skeleton-line" aria-hidden="true" style={{ width: `${95 - ((i * 13) % 40)}%` }} />
       ))}
     </div>
   );

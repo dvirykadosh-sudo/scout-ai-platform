@@ -16,6 +16,10 @@ import { AdminAudit, AdminSecurity, AdminUsers } from "./AdminAccounts";
 import { AdminAccessControl } from "./AdminV52";
 import { AdminMonitor } from "./AdminV54";
 import { canSee } from "@/lib/staff";
+import { AdminSec91, ReauthHost } from "./s91/Sec91";
+import { AdminP92 } from "./p92/Privacy92";
+import { AdminOps93 } from "./o93/Ops93";
+import { AdminLearn96 } from "./s96/AdminLearn96";
 import { AdminAccessLog, AdminBlocks, AdminSecurityOverview, AdminSecuritySettings, AdminVisitors } from "./AdminAccess";
 import { ChangePassword, LoginForm } from "./AuthForms";
 import { useAuth, useToast } from "./Providers";
@@ -117,6 +121,7 @@ function Dashboard() {
 
   return (
     <>
+      <ReauthHost />
       <div className="admin-head">
         <p>
           מחובר/ת כ-<strong>{user?.displayName ?? user?.username}</strong>
@@ -215,6 +220,10 @@ function Dashboard() {
               <AdminVisitors />
               <AdminBlocks />
               <AdminSecuritySettings />
+              <AdminSec91 />
+              <AdminP92 />
+              <AdminOps93 />
+              <AdminLearn96 />
             </>
           )}
 
@@ -320,7 +329,7 @@ function NotAdmin() {
 
 export function AdminPanel() {
   const { token, user, ready } = useAuth();
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
   if (!token || !user) return <LoginForm title="התחברות אדמין" hint="יצירת פעולות וצפייה במאגר פתוחות לכולם. לוח הבקרה, ניהול משתמשים וגיבויים מיועדים לאדמין." />;
   if (user.role !== "ADMIN") return <NotAdmin />;
   if (user.mustChangePw) return <ChangePassword />;

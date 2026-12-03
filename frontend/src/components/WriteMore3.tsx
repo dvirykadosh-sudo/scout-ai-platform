@@ -43,7 +43,7 @@ export function CommentsModal({ open, onClose, docId, token, titleOf, onCount }:
     <Modal open={open} onClose={onClose} title="הערות מבקרים" wide footer={<button type="button" className="btn" onClick={onClose}>סגירה</button>}>
       <p className="hint">הערות שהשאירו מי שקיבלו את קישור הצפייה. הן מוצגות כטקסט בלבד.</p>
       {list === null ? (
-        <Skeleton lines={3} />
+        <Skeleton lines={3} inline />
       ) : list.length === 0 ? (
         <p>עוד אין הערות. שתפו קישור צפייה כדי לקבל משוב.</p>
       ) : (
@@ -143,7 +143,7 @@ export function VisitorComments({ token, stages }: { token: string; stages: { id
         <Field label="ההערה" htmlFor="vc-text">
           <textarea id="vc-text" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
-        <button className="btn btn-primary" disabled={busy || !author.trim() || !text.trim()}>
+        <button type="submit" className="btn btn-primary" disabled={busy || !author.trim() || !text.trim()}>
           {busy ? "שולח…" : "שליחת ההערה"}
         </button>
       </form>

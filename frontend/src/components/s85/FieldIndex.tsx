@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { savedList, type Saved } from "@/lib/s85/offline";
 import { FieldMode } from "../FieldMode";
+import { Skeleton } from "@/components/ui";
 
 /** שלב 85: מצב שטח מתוך המכשיר. עם ?id נפתחת הפעולה; בלי, רשימת הפעולות השמורות. */
 export function FieldIndex() {
@@ -24,7 +25,7 @@ export function FieldIndex() {
       <h1>מצב שטח</h1>
       <p>פעולות ששמורות במכשיר. הן נפתחות גם בלי קליטה.</p>
       {!list ? (
-        <p role="status">טוען...</p>
+        <Skeleton lines={3} inline />
       ) : list.length === 0 ? (
         <p className="hint">
           עוד אין פעולות במכשיר. כל פעולה שפותחים נשמרת כאן אוטומטית, ואפשר לשמור את כל המועדפות ב<Link href="/device">עמוד &quot;במכשיר&quot;</Link>.

@@ -38,7 +38,7 @@ export function PrintCards({ selected }: { selected: number[] }) {
         {err}
       </p>
     );
-  if (!all) return <Skeleton lines={3} />;
+  if (!all) return <Skeleton lines={3} inline />;
   return (
     <section aria-label="כרטיסים להדפסה">
       <div className="card no-print">

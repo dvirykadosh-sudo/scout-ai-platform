@@ -1749,7 +1749,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
   .print-shell, .print-shell > tbody > tr > td { border: 0 !important; }
   .print-brand img { width: 20mm; height: 20mm; object-fit: contain; vertical-align: middle; margin-inline-end: 4mm; }
   .print-brand span { font-weight: 800; font-size: 14pt; vertical-align: middle; }
-  .assist-print h1 { font-size: 20pt; margin: 0 0 6pt; }
+  .assist-print h1, .assist-print h2.assist-h { font-size: 20pt; margin: 0 0 6pt; }
   .assist-print h2 { font-size: 13pt; margin: 12pt 0 3pt; break-after: avoid; }
   .assist-print p { white-space: pre-wrap; margin: 0 0 6pt; line-height: 1.55; }
 }
@@ -1804,7 +1804,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
 .assist-ready summary { cursor: pointer; font-weight: 600; margin: .4rem 0; }
 .assist-diff { white-space: pre-wrap; line-height: 1.7; padding: .6rem .8rem; border: 1px solid var(--line, rgba(255,255,255,.25)); border-radius: 10px; max-height: 14rem; overflow: auto; }
 .tag-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; }
-.assist-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem; }
+.assist-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: .75rem; }
 .assist-card { border: 2px dashed currentColor; border-radius: 12px; padding: .75rem; }
 .assist-card h3 { margin: 0 0 .3rem; }
 .assist-board-wrap { overflow-x: auto; margin-top: .75rem; }
@@ -1820,7 +1820,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
   body.printing-designed .assist-designed, body.printing-cards .assist-cards-print { display: block !important; }
   body.printing-designed .assist-doc-print, body.printing-cards .assist-doc-print { display: none !important; }
   .assist-cover { text-align: center; padding-top: 30mm; break-after: page; }
-  .assist-cover h1 { font-size: 30pt; margin: 8mm 0; }
+  .assist-cover h1, .assist-cover h2.assist-h { font-size: 30pt; margin: 8mm 0; }
   .assist-cover img { width: 45mm; height: 45mm; margin-top: 10mm; }
   .assist-designed table { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
   .assist-designed th, .assist-designed td { border: 1pt solid #000; padding: 4pt 6pt; text-align: right; }
@@ -1862,7 +1862,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
 .write-preview { border: 1px dashed currentColor; border-radius: 10px; padding: .6rem .9rem; min-height: 6rem; }
 .write-note summary { cursor: pointer; font-weight: 700; }
 .write-foot { margin-top: .25rem; }
-.write-tpls { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+.write-tpls { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
 .write-ver-text { white-space: pre-wrap; border: 1px solid var(--line, rgba(255,255,255,.25)); border-radius: 10px; padding: .75rem; max-height: 22rem; overflow: auto; }
 .md p { margin: .35rem 0; }
 .md .md-h { font-weight: 800; font-size: 1.1rem; margin: .7rem 0 .3rem; }
@@ -1878,7 +1878,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
 }
 
 /* סבב 113–126: עזרה במתודות */
-.write-meta { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.write-meta { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
 .write-gear { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem .9rem; border: 1px solid var(--line, rgba(255,255,255,.25)); border-radius: 10px; padding: .5rem .8rem; }
 .write-gear legend { font-weight: 700; padding: 0 .3rem; }
 .check-inline { display: inline-flex; gap: .35rem; align-items: center; }
@@ -1914,7 +1914,7 @@ html.hc .cal-event { background: #000; border-width: 2px; }
 .write-export-grid { display: grid; gap: .6rem; margin: 1rem 0; }
 .write-pin { align-self: end; }
 .write-print { display: none; }
-.home-menu-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; }
+.home-menu-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .6rem; }
 .home-menu-grid a { display: grid; gap: .15rem; padding: .7rem .9rem; border: 1px solid var(--line, #d9c2ff); border-radius: .8rem; text-decoration: none; min-height: 3.2rem; }
 .home-continue { margin: 0 0 .8rem; }
 @media print {

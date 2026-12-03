@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { timelineCheck } from "@/lib/lab74";
@@ -39,7 +39,7 @@ export function PocketCard() {
   const fieldUrl = typeof window !== "undefined" && a ? `${window.location.origin}/field/${a.id}` : "";
   useEffect(() => {
     if (!fieldUrl) return;
-    QRCode.toDataURL(fieldUrl, { width: 220, margin: 1, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
+    qrDataUrl(fieldUrl, { width: 220, margin: 1, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(""));
   }, [fieldUrl]);
@@ -86,7 +86,7 @@ export function PocketCard() {
           {qr && (
             <figure className="pocket-qr">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt={`קוד QR למצב הדרכה בטלפון של הפעולה ${a.title}`} width={96} height={96} />
+              <img decoding="async" src={qr} alt={`קוד QR למצב הדרכה בטלפון של הפעולה ${a.title}`} width={96} height={96} />
               <figcaption>מצב הדרכה בטלפון, עם טיימר</figcaption>
             </figure>
           )}

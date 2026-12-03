@@ -86,7 +86,18 @@ export function Mascot() {
       if (q) void askRef.current(q);
     };
     window.addEventListener("scout:eagle", openChat);
-    return () => window.removeEventListener("scout:eagle", openChat);
+    // שלב 89: הנשר נטען קצת אחרי העמוד. בקשה שהגיעה לפני כן נשמרת (LuxRoot) ומטופלת עכשיו
+    const w = window as Window & { __eagleQueue?: CustomEvent[]; __eagleReady?: boolean };
+    w.__eagleReady = true;
+    // אחרי שכל אפקטי ההרכבה רצו (למשל סגירה במעבר עמוד), כדי שהפתיחה לא תתבטל מיד
+    const drain = window.setTimeout(() => {
+      for (const ev of w.__eagleQueue?.splice(0) ?? []) openChat(ev);
+    }, 0);
+    return () => {
+      window.clearTimeout(drain);
+      w.__eagleReady = false;
+      window.removeEventListener("scout:eagle", openChat);
+    };
   }, []);
 
   // המצב הרוחני של הנשר: חושב בזמן שהוא מחפש תשובה

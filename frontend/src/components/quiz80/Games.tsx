@@ -43,7 +43,7 @@ export function MyGames() {
         {err}
       </p>
     );
-  if (!rows) return <Skeleton lines={3} />;
+  if (!rows) return <Skeleton lines={3} inline />;
   const open = rows.filter((g) => g.state !== "end").length;
   return (
     <section aria-label="המשחקים שלי">
@@ -124,7 +124,7 @@ export function Leagues() {
       setErr(errorMessage(e));
     }
   };
-  if (!rows) return err ? <p className="error-box" role="alert">{err}</p> : <Skeleton lines={3} />;
+  if (!rows) return err ? <p className="error-box" role="alert">{err}</p> : <Skeleton lines={3} inline />;
   return (
     <section aria-label="ליגות עונה">
       <div className="card">

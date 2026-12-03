@@ -67,7 +67,7 @@ export function LocPage() {
   if (!loc)
     return (
       <div className="card f78-public">
-        <Skeleton lines={3} />
+        <Skeleton lines={3} inline />
       </div>
     );
 

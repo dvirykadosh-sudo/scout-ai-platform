@@ -138,6 +138,17 @@ describe("שלב 58: מפת הנתיבים", () => {
   "POST /api/n84/proofread",
   // שלב 85: המפתח הציבורי ל-Push, והנוסח שה-service worker מציג (מזוהה בכתובת המנוי)
   "GET /api/s85/push/key",
+  "GET /api/x90/activities/:id/export.:fmt",
+  "GET /api/x90/activities/:id/share",
+  "GET /embed/activity/:id",
+  "GET /api/ready", // שלב 93: מוכנות לניטור ול-Render
+  "POST /api/learn96/helpful", // שלב 96: משוב אנונימי "האם זה עזר?"
+  "POST /api/learn96/unanswered", // שלב 96: חיפוש בעזרה בלי תשובה
+  "POST /api/auth/refresh", // שלב 91: מזוהה בעוגיית חידוש (404 כשהדגל כבוי)
+  "GET /api/auth/mode",
+  "GET /api/p92/data-map", // שלב 92: מפת נתונים ציבורית (הצהרה)
+  "POST /api/p92/ai-preview", // מציג את הטקסט אחרי הסתרה, בלי לשמור ובלי לשלוח
+  "GET /s/:code",
   "POST /api/s85/push/latest",
   "GET /api/assist/shared/:token",
   "GET /api/assist/templates",

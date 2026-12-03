@@ -23,6 +23,7 @@ import { SendLog } from "./SendLog";
 import { Templates } from "./Templates";
 import { WaSettings } from "./WaSettings";
 import { useTabIndicator } from "../v21/useTabIndicator";
+import { Skeleton } from "@/components/ui";
 
 const TABS = [
   { id: "overview", label: "סקירה" },
@@ -117,7 +118,7 @@ export function WhatsAppCenter() {
 
   let body;
   if (!ready) {
-    body = <p className="wa-muted" role="status">טוען…</p>;
+    body = <Skeleton lines={3} inline />;
   } else if (!token || !user) {
     body = (
       <div className="wa-card">
@@ -180,7 +181,7 @@ export function WhatsAppCenter() {
           {tab === "send" && <Composer token={token} />}
           {tab === "contacts" && <Contacts token={token} />}
           {tab === "parents" && status && <ParentsHub token={token} settings={status.settings} status={status} onSaved={reload} />}
-          {tab === "parents" && !status && <p className="wa-muted" role="status">טוען…</p>}
+          {tab === "parents" && !status && <Skeleton lines={3} inline />}
           {tab === "templates" && <Templates token={token} />}
           {tab === "rules" && <Rules token={token} />}
           {tab === "rsvp" && <Rsvp token={token} />}

@@ -1,4 +1,5 @@
 // שלב 56 (453–469): סטודיו סיפור אישי. כתיבה אנושית, ספריית זיכרונות, מילון אישי, ליטוש קול וחיבור הסיפור לפעולה.
+import { noExternalAi } from "./p92.js";
 import { z } from "zod";
 import { getActivity, updateActivity } from "./activities.js";
 import { DEFAULT_STYLE, styleGuide, styleSchema } from "./style.js";
@@ -233,7 +234,7 @@ export function registerV56Routes(app, { db, limiter, fail, requireUser, canMana
     const b = z.object({ text: z.string().min(40, "הסיפור קצר מדי לליטוש").max(6000), goal: z.enum(["polish", "shorter", "young", "older"]).default("polish"), age: txt(60), value: txt(60) }).parse(req.body ?? {});
     const p = aiPrompt({ ...b, dict: voiceOf(req.user.id), styleGuide: styleGuide(styleOf(req.user.id)) });
     const prompt = `${p.system}\n\n---\n${p.user}`;
-    if (!config.ai?.key) return res.json({ mode: "prompt", prompt, note: "אין מפתח AI באתר. העתיקו את ההנחיה לצ'אט שאתם משתמשים בו, והדביקו את התוצאה בחזרה. בדקו שלא נוספו פרטים." });
+    if (!config.ai?.key || noExternalAi()) return res.json({ mode: "prompt", prompt, note: "אין מפתח AI באתר (או שמצב פרטיות מוגבר פעיל). העתיקו את ההנחיה לצ'אט שאתם משתמשים בו, והדביקו את התוצאה בחזרה. בדקו שלא נוספו פרטים." });
     try {
       requireAiBudget();
       const r = await fetch("https://api.anthropic.com/v1/messages", {

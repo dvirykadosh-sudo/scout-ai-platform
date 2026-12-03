@@ -1,0 +1,28 @@
+/* שלב 89: ביצועים בלקוח.
+   content-visibility: הדפדפן לא מצייר כרטיסים שמחוץ למסך עד שמגיעים אליהם ("וירטואליזציה" בלי JavaScript, בלי לשנות את סדר הקריאה
+   ובלי לשבור חיפוש בעמוד או קורא מסך). contain-intrinsic-size שומר מקום משוער, כדי שפס הגלילה לא יקפוץ. */
+main .list > li,
+.t82-list > li,
+.c83-feed > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+@media print {
+  main .list > li, .t82-list > li, .c83-feed > li { content-visibility: visible; }
+}
+
+/* קפיצה במעבר עכבר בדוק ובסרגל (במקום framer-motion). רק כשמותר לזוז */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s89-pop { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s89-pop:hover { transform: translateY(-8px) scale(1.12); }
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s89-nudge { transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  html:not([data-motion="calm"]):not([data-motion="off"]):not(.lite) .s89-nudge:hover { transform: translateX(-4px); }
+}
+
+/* מניעת קפיצות: התוכן הראשי תופס לפחות גובה מסך, כך שהכותרת התחתונה לא מופיעה למעלה ואז "נדחפת" כשהנתונים נטענים */
+main#main.page { min-height: 100vh; min-height: 100dvh; }
+@media print { main#main.page { min-height: 0; } }
+.nb-reserve { min-height: 900px; }
+
+/* כפתור "משהו לא עובד" בכותרת התחתונה: אזור לחיצה של 24px לפחות (WCAG 2.5.8), כמו הקישורים לצידו */
+.footer-links .a11y-btn { min-height: 32px; min-width: 32px; padding-block: 4px; margin-block: 6px; display: inline-block; position: relative; z-index: 1; }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth, useToast } from "./Providers";
 import { Field } from "./ui";
+import { Skeleton } from "@/components/ui";
 
 type Tab = "invites" | "reg" | "import" | "accounts" | "hard";
 const TABS: [Tab, string][] = [["invites", "הזמנות"], ["reg", "הרשמה ואישורים"], ["import", "ייבוא משתמשים"], ["accounts", "חשבונות ונעילות"], ["hard", "הקשחה"]];
@@ -78,7 +79,7 @@ function Registration() {
   }, [call]);
   useEffect(load, [load]);
   const put = async (body: object, msg: string) => { const r = await call("/api/admin/security/registration", "PUT", body); if (r) { toast(msg, { kind: "success" }); setCode(""); load(); } };
-  if (!s) return <p role="status">טוען…</p>;
+  if (!s) return <Skeleton lines={3} inline />;
   const list = (t: string) => t.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
   return (
     <>

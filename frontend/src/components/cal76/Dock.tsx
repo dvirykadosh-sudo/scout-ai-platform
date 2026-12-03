@@ -36,7 +36,7 @@ export function Dock({ onPlace }: { onPlace: (a: { id: number; title: string }, 
   useEffect(() => {
     let live = true;
     const t = window.setTimeout(() => {
-      api<ListResponse>(`/api/activities?q=${encodeURIComponent(q.trim())}&pageSize=12`)
+      api<ListResponse>(`/api/activities?q=${encodeURIComponent(q.trim())}&pageSize=12&fields=summary`)
         .then((r) => live && setItems(r.items.map((x) => ({ id: x.id, title: x.title, durationMin: x.durationMin, leadingValue: x.leadingValue }))))
         .catch(() => live && setItems([]));
     }, q ? 250 : 0);

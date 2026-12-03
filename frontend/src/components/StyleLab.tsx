@@ -8,6 +8,7 @@ import { Field, Modal } from "./ui";
 import { printHtml } from "./WriteV47";
 import type { Snap } from "./WriteParts";
 import { useTabIndicator } from "./v21/useTabIndicator";
+import { Skeleton } from "@/components/ui";
 
 const docBody = (s: Snap) => ({ title: s.title, meta: s.meta, blocks: s.blocks });
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -222,7 +223,7 @@ export function StyleLabModal({ open, onClose, snap, token, onInsert }: { open: 
 
       {tab === "mine" && (
         <section aria-label="הסגנון שלי">
-          {!mine ? <p role="status">טוען…</p> : mine.docs === 0 ? <p>עוד אין מספיק פעולות לניתוח.</p> : (
+          {!mine ? <Skeleton lines={3} inline /> : mine.docs === 0 ? <p>עוד אין מספיק פעולות לניתוח.</p> : (
             <>
               <p>הסגנון המצטבר מתוך {mine.docs} הפעולות האחרונות שלכם:</p>
               <ul className="plain-list">{mine.description.map((d) => (<li key={d}><span>{d}</span></li>))}</ul>

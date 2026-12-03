@@ -76,7 +76,7 @@ export function registerS85Routes(app, { db, limiter, fail, requireUser, require
   async function send(sub, msg) {
     db.prepare("UPDATE s85_push SET last_msg = ? WHERE id = ?").run(JSON.stringify({ ...msg, at: nowIso() }), sub.id);
     try {
-      const r = await (app.locals.s85Fetch ?? fetchImpl)(sub.endpoint, { method: "POST", headers: { TTL: "3600", Urgency: "normal", Authorization: S.vapidHeader(sub.endpoint, keys(), subject()), "Content-Length": "0" }, signal: AbortSignal.timeout(10_000) });
+      const r = await (app.locals.s85Fetch ?? fetchImpl)(sub.endpoint, { method: "POST", headers: { TTL: "3600", Urgency: "normal", Authorization: S.vapidHeader(sub.endpoint, keys(), subject()), "Content-Length": "0" }, redirect: "manual", signal: AbortSignal.timeout(10_000) });
       if (r.status === 404 || r.status === 410) {
         db.prepare("DELETE FROM s85_push WHERE id = ?").run(sub.id);
         return "gone";
@@ -135,6 +135,9 @@ export function registerS85Routes(app, { db, limiter, fail, requireUser, require
     const v = subZ.parse(req.body ?? {});
     if (!S.validPushEndpoint(v.endpoint)) return res.status(400).json(fail("BAD_ENDPOINT", "כתובת התראות לא מוכרת"));
     if (db.prepare("SELECT COUNT(*) AS c FROM s85_push WHERE user_id = ?").get(req.user.id).c >= 5 && !db.prepare("SELECT 1 FROM s85_push WHERE endpoint = ?").get(v.endpoint)) return res.status(409).json(fail("TOO_MANY", "עד 5 מכשירים עם התראות"));
+    // שלב 98 (ממצא 98-2): כתובת שכבר רשומה על משתמש אחר לא עוברת אליכם
+    const owner = db.prepare("SELECT user_id FROM s85_push WHERE endpoint = ?").get(v.endpoint);
+    if (owner && owner.user_id !== req.user.id) return res.status(409).json(fail("TAKEN", "המכשיר הזה כבר רשום על חשבון אחר"));
     db.prepare("INSERT INTO s85_push (user_id, endpoint, hours_before, created_at) VALUES (?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, hours_before = excluded.hours_before").run(req.user.id, v.endpoint, v.hoursBefore, nowIso());
     audit(db, req.user.username, "s85.push.subscribe", {});
     res.status(201).json({ ok: true });

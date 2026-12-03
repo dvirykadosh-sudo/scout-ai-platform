@@ -1,5 +1,7 @@
 // שלב 70: עריכת צוות בעורך. הזמנת עורכים למסמך, ונוכחות חיה (SSE) עם "מי נמצא באיזה שלב".
 // הרשאות: עורך מוזמן יכול לקרוא ולשמור (דרך GET/PUT הרגילים של המסמך). מחיקה, שיתוף, ייצוא והזמנות נשארים לבעלים.
+import { trackSse } from "./ops93.js";
+import { sse } from "./perf88-core.js";
 import { z } from "zod";
 import { audit, nowIso } from "./db.js";
 import { notify } from "./notify.js";
@@ -77,6 +79,11 @@ export function registerLive70Routes(app, { db, limiter, fail, requireUser }) {
     const a = CID.test(cid) ? access(idOf(req), req.user.id) : null;
     if (!a) return notFound(res);
     if (live.check(a.d.id, cid) === "full") return res.status(409).json(fail("FULL", "יש כבר מספר מקסימלי של מחוברים במסמך"));
+    // שלב 88: עד 4 חיבורים חיים לכל משתמש (כל הלשוניות והמסמכים יחד), ושחרור כשהחיבור נסגר
+    const release = sse.acquire(`u:${req.user.id}`);
+    if (!release) return res.status(429).json(fail("TOO_MANY_STREAMS", "יותר מדי חיבורים חיים פתוחים. סגרו לשונית ונסו שוב"));
+    req.on("close", release);
+    trackSse(res); // שלב 93: סגירה חלקה בכיבוי
     res.status(200).set({
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",

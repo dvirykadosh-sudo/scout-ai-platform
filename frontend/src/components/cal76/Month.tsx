@@ -47,7 +47,7 @@ export function Month({ year, month, data, error, today, onMove, onDay, onEdit, 
           {error}
         </p>
       )}
-      {!data && !error && <Skeleton lines={3} />}
+      {!data && !error && <Skeleton lines={3} inline />}
       <div className="table-wrap" tabIndex={0} role="region" aria-label="לוח השנה החודשי">
         <table className="cal-grid cal76-grid">
           <caption className="sr-only">

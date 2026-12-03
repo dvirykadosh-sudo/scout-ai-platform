@@ -1,8 +1,7 @@
 "use client";
 
-import { CompactToggle } from "./SystemParts";
-import { ReportButton } from "./PilotParts";
-import { NewBadge } from "./WriteFinal";
+import { CompactToggle, NewBadge, NewDot } from "./p89/Small";
+import { ReportButton } from "./p89/ReportButton";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,9 +9,8 @@ import { useEffect, useState } from "react";
 import { API_URL, api } from "@/lib/api";
 import { PaletteToggle } from "./Polish";
 import { ReadingToggles } from "./Comfort54";
-import { NewDot } from "./Discover54";
 import { Logo3D } from "./Depth3D";
-import { NavBadge } from "./CareParts";
+import { NavBadge } from "./p89/Notifications";
 import { useA11y, useAuth } from "./Providers";
 
 const NAV = [

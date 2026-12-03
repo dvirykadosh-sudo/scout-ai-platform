@@ -7,6 +7,7 @@ import { dayLabel, israelToday, type CalBlock } from "@/lib/cal76";
 import { useAuth, useToast } from "../Providers";
 import { Field } from "../ui";
 import { LinkCreator, LinkList } from "./Links";
+import { Skeleton } from "@/components/ui";
 
 interface Prefs {
   remind24: boolean;
@@ -47,7 +48,7 @@ function PrefsPanel() {
           {err}
         </p>
       )}
-      {!p && !err && <p role="status">טוען...</p>}
+      {!p && !err && <Skeleton lines={3} inline />}
       {p && (
         <>
           <label className="check check-inline">

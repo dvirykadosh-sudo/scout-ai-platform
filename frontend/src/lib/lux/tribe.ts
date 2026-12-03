@@ -108,10 +108,32 @@ export function dominantHues(px: Uint8ClampedArray | number[]): { h1: number; s1
   return { h1, s1, h2: second };
 }
 
+/** שלב 87: בדיקת ניגודיות אוטומטית לערכת השבט. כל צבע נבדק מול הרקע שעליו הוא מופיע (AA: 4.5, וטקסט על כפתור: 4.5). */
+const rgbOf = (h: string): RGB | null => (/^#[0-9a-f]{6}$/i.test(h) ? [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] : null);
+export function paletteReport(p: TribePal): { name: string; ratio: number; ok: boolean }[] {
+  const dark: RGB = [11, 13, 18];
+  const white: RGB = [255, 255, 255];
+  const pairs: [string, string, RGB | string][] = [
+    ["הדגש על רקע כהה", p.a, dark],
+    ["גוון שני על רקע כהה", p.b, dark],
+    ["הדגש על רקע בהיר", p.wb, white],
+    ["קישורים על רקע בהיר", p.wc, white],
+    ["טקסט על כפתור", p.ink, p.a],
+  ];
+  return pairs.map(([name, fg, bg]) => {
+    const f = rgbOf(fg);
+    const b = typeof bg === "string" ? rgbOf(bg) : bg;
+    const ratio = f && b ? Math.round(contrast(f, b) * 100) / 100 : 0;
+    return { name, ratio, ok: ratio >= 4.5 };
+  });
+}
+export const paletteOk = (p: TribePal) => paletteReport(p).every((r) => r.ok);
+
 export function readTribe(): TribePal | null {
   try {
     const j = JSON.parse(localStorage.getItem(TRIBE_KEY) ?? "null") as TribePal | null;
-    return j && typeof j.a === "string" ? j : null;
+    // ערכה ששמורה בדפדפן אבל לא עוברת את בדיקת הניגודיות (נערכה ידנית או מגרסה ישנה) לא מוחלת
+    return j && typeof j.a === "string" && paletteOk(j) ? j : null;
   } catch {
     return null;
   }

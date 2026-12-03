@@ -1,7 +1,7 @@
 "use client";
 
 // שלב 77: דף תוויות A4 עם קוד QR לכל פריט (3 על 8, כל תווית 70 על 37 מ"מ). הקוד נוצר בדפדפן, בלי שרת חיצוני.
-import QRCode from "qrcode";
+import { qrDataUrl } from "@/lib/qr";
 import { useEffect, useMemo, useState } from "react";
 import { LABELS_PER_PAGE, itemUrl, labelPages, type CbItem } from "@/lib/cb77";
 import { toInt, type Cupboard } from "./useCb";
@@ -29,7 +29,7 @@ export function Labels({ cb }: { cb: Cupboard }) {
       const add: Record<number, string> = {};
       for (const i of missing) {
         try {
-          add[i.id] = await QRCode.toDataURL(itemUrl(window.location.origin, i.id), { width: 220, margin: 0, errorCorrectionLevel: "M" });
+          add[i.id] = await qrDataUrl(itemUrl(window.location.origin, i.id), { width: 220, margin: 0, errorCorrectionLevel: "M" });
         } catch {
           add[i.id] = ""; // תווית בלי קוד עדיין מציגה את המספר, ולא מנסים שוב ושוב
         }
@@ -120,7 +120,7 @@ export function Labels({ cb }: { cb: Cupboard }) {
                   <div key={`${p}-${i}`} className="cb77-label">
                     {qrs[c.id] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img className="cb77-label-qr" src={qrs[c.id]} alt="" width={110} height={110} />
+                      <img decoding="async" className="cb77-label-qr" src={qrs[c.id]} alt="" width={110} height={110} />
                     ) : (
                       <span className="cb77-label-qr" aria-hidden="true" />
                     )}

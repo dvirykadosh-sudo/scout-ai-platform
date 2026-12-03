@@ -211,7 +211,7 @@ export function RequestsPage() {
       toast(errorMessage(e), { kind: "error" });
     }
   };
-  if (!items) return <Skeleton lines={3} />;
+  if (!items) return <Skeleton lines={3} inline />;
   return (
     <>
       {token ? (
@@ -366,9 +366,9 @@ export function PrintWeek() {
       .then(setItems)
       .catch(() => setItems([]));
   }, [token, from, to]);
-  if (!ready) return <Skeleton lines={3} />;
+  if (!ready) return <Skeleton lines={3} inline />;
   if (!token) return <p>כדי לראות את השבוע שלכם צריך <Link href="/account">להתחבר</Link>.</p>;
-  if (!items) return <Skeleton lines={3} />;
+  if (!items) return <Skeleton lines={3} inline />;
   const days = Array.from({ length: 7 }, (_, i) => addDaysIso(from, i));
   return (
     <div className="printable">

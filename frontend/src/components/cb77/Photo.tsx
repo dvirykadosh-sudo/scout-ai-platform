@@ -34,7 +34,7 @@ export function ItemPhoto({ id, v, token, size = 56, alt = "" }: { id: number; v
   const box = { width: size, height: size } as const;
   if (!v || failed === key || !src) return <span className="cb77-photo cb77-photo-empty" style={box} aria-hidden="true" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="cb77-photo" style={box} src={src} alt={alt} width={size} height={size} />;
+  return <img decoding="async" loading="lazy" className="cb77-photo" style={box} src={src} alt={alt} width={size} height={size} />;
 }
 
 const toBlob = (c: HTMLCanvasElement, type: string, q: number) => new Promise<Blob | null>((res) => c.toBlob(res, type, q));

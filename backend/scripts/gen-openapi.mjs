@@ -30,6 +30,12 @@ const walk = (stack, prefix = "") => {
 };
 walk(app.router.stack);
 
+// שלב 90: ה-API הציבורי (/api/v1) מתועד ידנית: אסימון אישי, מגבלת קצב, פרמטרים ומבנה התשובה
+const V1 = {
+  "/api/v1/activities": { summary: "רשימת פעולות (שפורסמו, ושלי)", parameters: [{ name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 50, default: 20 } }, { name: "after", in: "query", description: "עימוד בסמן: המזהה האחרון שהתקבל (next מהתשובה הקודמת)", schema: { type: "integer" } }], response: { type: "object", properties: { items: { type: "array", items: { $ref: "#/components/schemas/Activity" } }, next: { type: "integer", nullable: true } } } },
+  "/api/v1/activities/{id}": { summary: "פעולה אחת", response: { $ref: "#/components/schemas/Activity" } },
+  "/api/v1/me/schedule": { summary: "היומן שלי מתאריך (ברירת מחדל: היום)", parameters: [{ name: "from", in: "query", schema: { type: "string", format: "date" } }], response: { type: "array", items: { type: "object", properties: { id: { type: "integer" }, activityId: { type: "integer", nullable: true }, title: { type: "string", nullable: true }, date: { type: "string" }, time: { type: "string", nullable: true }, durationMin: { type: "integer", nullable: true }, groupLabel: { type: "string", nullable: true } } } } },
+};
 const tagOf = (p) => (p.split("/")[2] || "root").replace(/[^a-z0-9-]/gi, "") || "root";
 const paths = {};
 for (const [p, methods] of [...routes].sort(([a], [b]) => a.localeCompare(b))) {
@@ -38,6 +44,18 @@ for (const [p, methods] of [...routes].sort(([a], [b]) => a.localeCompare(b))) {
   paths[oaPath] = {};
   for (const m of [...methods].sort()) {
     const admin = oaPath.startsWith("/api/admin/");
+    const v1 = V1[oaPath];
+    if (v1 && m === "get") {
+      paths[oaPath][m] = {
+        tags: ["v1"],
+        summary: v1.summary,
+        description: "קריאה בלבד. כותרת: Authorization: Token smz_... (נוצר באזור האישי). עד 60 קריאות בדקה לאסימון; מעבר לזה 429 עם Retry-After.",
+        security: [{ PersonalToken: [] }],
+        parameters: [...params, ...(v1.parameters ?? [])],
+        responses: { 200: { description: "הצלחה", content: { "application/json": { schema: v1.response } } }, 401: { $ref: "#/components/responses/Auth" }, 404: { description: "לא נמצא" }, 429: { description: "יותר מדי קריאות" } },
+      };
+      continue;
+    }
     paths[oaPath][m] = {
       tags: [tagOf(oaPath)],
       ...(params.length ? { parameters: params } : {}),
@@ -50,7 +68,13 @@ const doc = {
   openapi: "3.0.3",
   info: { title: "מחולל פעולות, שבט מעוז", version: "66", description: "מפת הנתיבים שנוצרה אוטומטית מהשרת (backend/scripts/gen-openapi.mjs). שגיאות מוחזרות כ-{error:{code,message,fields?}}." },
   paths,
-  components: { responses: { Ok: { description: "הצלחה" }, Bad: { description: "קלט לא תקין" }, Auth: { description: "נדרשת התחברות" } } },
+  components: {
+    responses: { Ok: { description: "הצלחה" }, Bad: { description: "קלט לא תקין" }, Auth: { description: "נדרשת התחברות" } },
+    securitySchemes: { PersonalToken: { type: "apiKey", in: "header", name: "Authorization", description: "Token smz_..." } },
+    schemas: {
+      Activity: { type: "object", properties: { id: { type: "integer" }, title: { type: "string" }, ageGroup: { type: "string" }, durationMin: { type: "integer" }, leadingValue: { type: "string" }, kind: { type: "string", nullable: true }, tags: { type: "array", items: { type: "string" } }, methods: { type: "array", items: { type: "string" } }, stages: { type: "array", items: { type: "object", properties: { name: { type: "string" }, minutes: { type: "integer" }, layer: { type: "string" }, content: { type: "string" } } } }, equipment: { type: "string" }, safetyNotes: { type: "string" }, updatedAt: { type: "string" } } },
+    },
+  },
 };
 const out = path.join(root, "docs/openapi.json");
 fs.mkdirSync(path.dirname(out), { recursive: true });

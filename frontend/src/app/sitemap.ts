@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { INDEXING, internalGet, siteUrl } from "@/lib/seo";
+import { MIN_ITEMS, THEMES, topicItems } from "@/lib/topics95";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][
   ["/story", 0.5, "monthly"], ["/chat", 0.4, "monthly"], ["/assistant", 0.5, "monthly"], ["/coverage", 0.5, "weekly"], ["/hall", 0.5, "weekly"],
   ["/new", 0.7, "monthly"], ["/help", 0.6, "monthly"], ["/install", 0.5, "monthly"], ["/whats-new", 0.5, "weekly"], ["/vote", 0.3, "monthly"],
   ["/requests", 0.3, "weekly"], ["/pilot", 0.3, "monthly"], ["/status", 0.2, "daily"], ["/accessibility", 0.5, "yearly"], ["/privacy", 0.5, "yearly"],
-  ["/style-guide", 0.4, "monthly"],
+  ["/style-guide", 0.4, "monthly"], ["/topics", 0.7, "weekly"],
 ];
 
 // שלב 64: מפת האתר נבנית עד 100 קריאות API (5,000 פעולות), לכן נשמרת בזיכרון שעה (בלי זה כל סורק הפעיל אותן מחדש)
@@ -33,10 +34,15 @@ async function build(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const out: MetadataRoute.Sitemap = PAGES.map(([p, priority, changeFrequency]) => ({ url: `${base}${p === "/" ? "" : p}`, lastModified: DEPLOYED, changeFrequency, priority }));
   for (let page = 1; page <= 100; page++) {
-    const r = await internalGet<{ items: { id: number; updatedAt: string }[]; total: number }>(`/api/activities?pageSize=50&page=${page}&sort=new`);
+    const r = await internalGet<{ items: { id: number; updatedAt: string }[]; total: number }>(`/api/activities?pageSize=50&page=${page}&sort=new&fields=summary`);
     if (!r.data?.items.length) break;
     for (const a of r.data.items) out.push({ url: `${base}/library/${a.id}`, lastModified: a.updatedAt, changeFrequency: "monthly", priority: 0.8 });
     if (page * 50 >= r.data.total) break;
+  }
+  // שלב 95: עמודי נושא, רק כשיש בהם מספיק פעולות (עמוד דליל לא נכנס)
+  for (const t of THEMES) {
+    const items = await topicItems(t);
+    if (items.length >= MIN_ITEMS) out.push({ url: `${base}/topics/${t.slug}`, lastModified: items.map((a) => a.updatedAt).sort().at(-1), changeFrequency: "weekly", priority: 0.6 });
   }
   return out;
 }
