@@ -39,10 +39,10 @@ describe("שלב 107: גילוי דגם Gemini זמין", () => {
     assert.equal(g.calls.length, n, "ספק בהפסקה לא נקרא שוב");
   });
   it("דגם שהוגדר ועובד נשאר בשימוש בלי גילוי", async () => {
-    const g = fakeGoogle({ available: ["gemini-2.5-flash"] });
+    const g = fakeGoogle({ available: ["gemini-3.5-flash-lite"] });
     const r = createAiRouter({ keys: { gemini: "k" }, fetchImpl: g.fetchImpl, retries: 0 });
     const out = await r.chat({ system: "a", user: "b" });
-    assert.equal(out.model, "gemini-2.5-flash");
+    assert.equal(out.model, "gemini-3.5-flash-lite");
     assert.ok(!g.calls.some((u) => /pageSize/.test(u)));
   });
 });

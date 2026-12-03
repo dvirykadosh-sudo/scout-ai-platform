@@ -43,9 +43,9 @@ describe("68א. נתב AI רב-שכבתי", () => {
     const f = fake(() => GEM("שלום עולם"));
     const r = createAiRouter({ keys: { gemini: "SECRET-GEM-KEY" }, fetchImpl: f });
     const out = await r.chat({ system: "סיסטם", user: "משתמש", json: true, maxTokens: 123 });
-    assert.deepEqual([out.text, out.provider, out.model], ["שלום עולם", "gemini", "gemini-2.5-flash"]);
+    assert.deepEqual([out.text, out.provider, out.model], ["שלום עולם", "gemini", "gemini-3.5-flash-lite"]);
     const c = f.calls[0];
-    assert.equal(c.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+    assert.equal(c.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
     assert.equal(c.opts.headers["x-goog-api-key"], "SECRET-GEM-KEY");
     assert.ok(!c.url.includes("SECRET"), "המפתח לא בכתובת");
     assert.equal(c.body.systemInstruction.parts[0].text, "סיסטם");
@@ -89,10 +89,10 @@ describe("68א. נתב AI רב-שכבתי", () => {
     assert.equal((await r.chat({ system: "s", user: "u" })).provider, "gemini");
   });
   it("דגם שלא קיים (404) עובר לדגם הבא של אותו ספק", async () => {
-    const f = fake((c) => (c.url.includes("gemini-2.5-flash") ? resp(404, {}) : GEM("מהדגם השני")));
+    const f = fake((c) => (c.url.includes("gemini-3.5-flash-lite") ? resp(404, {}) : GEM("מהדגם השני")));
     const r = createAiRouter({ keys: { gemini: "g" }, fetchImpl: f });
     const out = await r.chat({ system: "s", user: "u" });
-    assert.equal(out.model, "gemini-2.0-flash");
+    assert.equal(out.model, "gemini-3.8-flash");
     assert.equal(out.text, "מהדגם השני");
   });
   it("401 (מפתח שגוי) מכניס להפסקה ארוכה, ותשובה ריקה עוברת הלאה בלי הפסקה", async () => {

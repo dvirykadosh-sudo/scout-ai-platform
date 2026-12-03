@@ -20,7 +20,7 @@ export const PROVIDER_IDS = ["gemini", "groq", "anthropic"];
 
 const DEFAULT_MODELS = {
   // רשימה מופרדת בפסיקים: אם הדגם הראשון לא קיים יותר (404), עוברים לבא אחריו. אפשר לדרוס ב-GEMINI_MODEL.
-  gemini: "gemini-2.5-flash,gemini-2.0-flash",
+  gemini: "gemini-3.5-flash-lite,gemini-3.8-flash",
   groq: "llama-3.3-70b-versatile",
   anthropic: "claude-sonnet-5-5",
 };
