@@ -141,6 +141,23 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
     return { res, read: async () => (await res.json())?.content?.[0]?.text };
   }
   const CALL = { gemini: callGemini, groq: callGroq, anthropic: callAnthropic };
+  // שלב 107: כש-Gemini מחזיר 404 לכל הדגמים שהוגדרו (דגם שיצא משימוש), שואלים את Google אילו דגמים זמינים למפתח ובוחרים את החדש ביותר מסוג flash
+  async function discoverGemini(p) {
+    try {
+      const res = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": p.key }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) return [];
+      const j = await res.json();
+      const names = (j?.models || [])
+        .filter((m) => (m?.supportedGenerationMethods || []).includes("generateContent"))
+        .map((m) => String(m?.name || "").replace(/^models\//, ""));
+      const ver = (n) => parseFloat(n.match(/^gemini-(\d+(?:\.\d+)?)/)?.[1] ?? "0");
+      const flash = names.filter((n) => /^gemini-\d+(\.\d+)?-flash$/.test(n)).sort((a, b) => ver(b) - ver(a));
+      const alias = names.includes("gemini-flash-latest") ? ["gemini-flash-latest"] : [];
+      return [...flash.slice(0, 2), ...alias].slice(0, 3);
+    } catch {
+      return [];
+    }
+  }
   // שלב 99: תור הוגן (FIFO) לקריאות לספקי ה-AI. עד `concurrency` במקביל ועד `queueMax` ממתינות. מעבר לזה זורקים BUSY והקוראים חוזרים למחולל המקומי,
   // במקום שבערב פעולה מאות בקשות יפתחו מאות קריאות במקביל ויפילו את הזיכרון או יחסמו את המכסה של הספק
   const gate = limitConcurrency(concurrency, queueMax);
@@ -200,16 +217,23 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
           lastErr = e;
           continue;
         }
-        for (const model of p.models) {
+        let redo = false;
+        for (let round = 0; round < 2; round++) {
+        redo = false;
+        let any = false;
+        let all404 = true;
+        for (const model of [...new Set([...(p.found || []), ...p.models])]) {
+          any = true;
           p.stamps.push(now());
           p.used++;
           try {
             // שלב 84: ניסיון חוזר אחד לאותו ספק בתקלה זמנית (5xx או רשת), עם המתנה קצרה, לפני מעבר לספק הבא
             const { res, read } = await callWithRetry(id, p, model, opt);
             trace.push(`${id}/${model}:${res.status}`);
+            if (res.status !== 404) all404 = false;
             if (res.status === 404) {
               lastErr = new Error(`${id}/${model} HTTP 404`);
-              if (p.models.length > 1) continue; // דגם שלא קיים: הבא אחריו
+              continue; // דגם שלא קיים: הבא אחריו
             }
             if (res.status === 429) {
               const ra = Number(res.headers?.get?.("retry-after"));
@@ -236,6 +260,7 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
             p.failures = 0;
             return { text, provider: id, model };
           } catch (e) {
+            all404 = false;
             if (e?.code === "BUSY") {
               lastErr = e; // התור מלא: זו לא תקלה של הספק, ולכן לא מכניסים אותו להפסקה
               stop = true;
@@ -244,8 +269,21 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
             p.failures++;
             cool(id, 30_000, "cooling");
             lastErr = e;
+            all404 = false;
             break;
           }
+        }
+        if (id === "gemini" && any && all404 && round === 0 && now() - (p.discoveredAt || 0) > 10 * 60_000) {
+          p.discoveredAt = now();
+          const found = await discoverGemini(p);
+          trace.push(`discover:${found.join("|") || "none"}`);
+          if (found.length) {
+            p.found = found;
+            redo = true;
+          }
+        }
+        if (any && all404 && !redo) cool(id, 5 * 60_000, "cooling"); // כל הדגמים 404 וגם הגילוי לא מצא: לא פונים שוב כל בקשה
+        if (!redo || stop) break;
         }
       }
       // שלב 105: כשאף ספק לא נוסה, הסיבה נרשמת במפורש (מצב כל ספק ואם השליחה החוצה פתוחה), ולא רק "אין ספק"
