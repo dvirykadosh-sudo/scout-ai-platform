@@ -18,7 +18,7 @@ import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import helmet from "helmet";
 import { ZodError } from "zod";
 import { aiConfigured } from "./ai-router.js";
-import { apportion, buildExternalPrompt, normalizeDraft, parseExternal } from "./ai.js";
+import { apportion, buildExternalPrompt, generateActivity, normalizeDraft, parseExternal } from "./ai.js";
 import { analyzeSample, extractText } from "./style.js";
 import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotOf, updateActivity, publishedActivities } from "./activities.js";
 import { buildPlan } from "./plan.js";
@@ -77,7 +77,7 @@ import { maintenanceGuard, maintenanceMessage } from "./ops.js";
 import { registerWriteSearchRoutes, registerWriteCommunityRoutes, registerWriteMoreRoutes, registerWriteStatsRoutes } from "./routes-write-more.js";
 import { ipHash, isBlocked, logAccess, pageFrom, purgeOld, readSettings } from "./security.js";
 import { registerKindRoutes } from "./routes-kinds.js";
-import { EMERGENCY_METHODS, buildEmergencyDraft, parseLooseDoc, pickIcebreakers, regenerateStage } from "./tools.js";
+import { EMERGENCY_METHODS, buildEmergencyDraft, emergencyGuide, parseLooseDoc, pickIcebreakers, regenerateStage } from "./tools.js";
 import { checkQuality } from "./quality.js";
 import { optionalAuth, optionalUser, requireAdmin, requireUser } from "./auth.js";
 import { BACKUP_NAME, backupDirFor, createBackup, listBackups } from "./backup.js";
@@ -722,11 +722,20 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     res.json(await regenerateStage(a, index, o));
   });
 
-  app.post("/api/activities/emergency", limiter(15 * 60_000, 30), (req, res) => {
+  app.post("/api/activities/emergency", limiter(15 * 60_000, 30), async (req, res) => {
     const o = emergencySchema.parse(req.body ?? {});
     const input = generateSchema.parse({ ...o, methods: EMERGENCY_METHODS });
-    const draft = normalizeDraft(buildEmergencyDraft(input, o.seed), input);
-    res.status(201).json(saveGenerated(input, { ...draft, tags: ["חירום", "בלי ציוד", "10 דקות"], source: "emergency" }, req, "activity.emergency"));
+    const tags = ["חירום", "בלי ציוד", "10 דקות"];
+    // שלב 112: כש-AI זמין הפעולה נכתבת אליו לפי הנושא; אחרת (או אם הוא לא ענה) נשארת הגרסה המקומית
+    let out = null;
+    try {
+      const g = await generateActivity({ ...input, kindGuide: emergencyGuide(o.topic) });
+      if (g.source === "ai") out = { ...g, tags, source: "ai" };
+    } catch {
+      /* חוזרים לגרסה המקומית */
+    }
+    if (!out) out = { ...normalizeDraft(buildEmergencyDraft(input, o.seed), input), tags, source: "emergency" };
+    res.status(201).json(saveGenerated(input, out, req, "activity.emergency"));
   });
 
   app.get("/api/icebreakers", (req, res) => {
