@@ -18,6 +18,11 @@ export function researchable(topic) {
   return true;
 }
 
+/** מסיר סוגריים ארוכים (כתיב יפני, תעתיקים) מתחילת התקציר כדי שיהיה קריא לחניכים. */
+export function cleanLead(text) {
+  return String(text || "").replace(/\s*\([^()]{25,}\)/g, "").replace(/\s*\([^()]*[\u3040-\u30ff\u4e00-\u9fff][^()]*\)/g, "");
+}
+
 export const youtubeSearchUrl = (topic) => `https://www.youtube.com/results?search_query=${encodeURIComponent(clip(topic, 80))}`;
 
 async function getJson(fetchImpl, url, ms = 6000) {
@@ -68,7 +73,7 @@ async function wikipedia(fetchImpl, topic) {
     const t1 = normalized.get(c) ?? c;
     const page = byTitle.get(redirect.get(t1) ?? t1);
     if (!page || "missing" in page || page.pageprops?.disambiguation !== undefined) continue;
-    const extract = clip(page.extract, 1200);
+    const extract = clip(cleanLead(page.extract), 1200);
     const url = String(page.fullurl || "");
     if (extract.length < 60 || !/^https:\/\/he\.wikipedia\.org\//.test(url)) continue;
     if (!related(topic, `${page.title} ${extract}`)) continue;
@@ -78,7 +83,7 @@ async function wikipedia(fetchImpl, topic) {
 }
 
 async function youtube(fetchImpl, topic, key) {
-  const q = new URLSearchParams({ part: "snippet", type: "video", maxResults: "3", safeSearch: "strict", relevanceLanguage: "he", regionCode: "IL", videoEmbeddable: "true", q: topic, key });
+  const q = new URLSearchParams({ part: "snippet", type: "video", maxResults: "3", safeSearch: "strict", relevanceLanguage: "he", regionCode: "IL", videoEmbeddable: "true", q: `${topic} לילדים הדרכה`, key });
   const j = await getJson(fetchImpl, `https://www.googleapis.com/youtube/v3/search?${q}`);
   return (j?.items || [])
     .map((it) => ({ id: it?.id?.videoId, title: clip(it?.snippet?.title, 120), channel: clip(it?.snippet?.channelTitle, 60) }))
