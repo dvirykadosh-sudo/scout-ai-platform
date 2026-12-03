@@ -24,6 +24,7 @@ import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotO
 import { buildPlan } from "./plan.js";
 import { newActivityStatus, registerExtraRoutes } from "./routes-extra.js";
 import { generateKinded } from "./kinds.js";
+import { researchTopic } from "./research.js";
 import { registerContentRoutes } from "./routes-content.js";
 import { registerOrganizerRoutes } from "./routes-organizer.js";
 import { registerCareRoutes } from "./routes-care.js";
@@ -515,6 +516,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
       tags: g.tags,
       methods: input.methods,
       stages: g.stages,
+      research: g.research ?? null,
     };
     const id = insertActivity(db, activity);
     audit(db, who?.username ?? "anonymous", action, { id, title: activity.title, source: g.source });
@@ -525,8 +527,15 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
 
   app.post("/api/activities/generate", limiter(15 * 60_000, 20), async (req, res) => {
     const input = generateSchema.parse(req.body ?? {});
-    const g = await generateKinded(input);
-    res.status(201).json(saveGenerated(input, g, req, "activity.generate"));
+    // שלב 115: חקירת הנושא ברשת (ויקיפדיה ויוטיוב). כשל במחקר לא עוצר את היצירה
+    let research = null;
+    try {
+      research = await researchTopic(input.topic);
+    } catch (e) {
+      console.warn(`[מחקר] נכשל: ${e.message}`);
+    }
+    const g = await generateKinded({ ...input, ...(research?.summary ? { background: research.summary.extract } : {}) });
+    res.status(201).json(saveGenerated(input, { ...g, research }, req, "activity.generate"));
   });
 
   // a ready-to-paste prompt for any chat AI (Claude, ChatGPT...) in the user's own style

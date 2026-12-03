@@ -700,6 +700,7 @@ function migrate(db) {
   add("activities", "verified_by", "TEXT");
   add("activities", "verified_at", "TEXT");
   add("activities", "verified_note", "TEXT");
+  add("activities", "research_json", "TEXT"); // שלב 115: חומר רקע וסרטונים שנאספו לנושא
   add("auth_sessions", "new_device", "INTEGER NOT NULL DEFAULT 0");
   add("audit_log", "prev_hash", "TEXT");
   add("audit_log", "hash", "TEXT");

@@ -52,6 +52,42 @@ export function ActivityMeta({ a }: { a: Activity }) {
   );
 }
 
+/** שלב 115: חומר רקע מויקיפדיה וסרטונים לנושא. כל הקישורים מגיעים משירות חיצוני, לא מה-AI. */
+export function ResearchCard({ research }: { research?: Activity["research"] }) {
+  if (!research || (!research.summary && !research.videos.length && !research.searchUrl)) return null;
+  const { summary, videos, searchUrl } = research;
+  return (
+    <section className="research" aria-label="חקירת הנושא">
+      <h3>חקירת הנושא</h3>
+      {summary && (
+        <p>
+          {summary.extract.length > 420 ? `${summary.extract.slice(0, 420).trimEnd()}…` : summary.extract}{" "}
+          <a href={summary.url} target="_blank" rel="noopener noreferrer">
+            להמשך ב{summary.source}: {summary.title}
+          </a>
+        </p>
+      )}
+      {videos.length > 0 && (
+        <ul className="research-videos">
+          {videos.map((v) => (
+            <li key={v.url}>
+              <a href={v.url} target="_blank" rel="noopener noreferrer">
+                ▶ {v.title}
+              </a>
+              {v.channel ? <span> · {v.channel}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <a href={searchUrl} target="_blank" rel="noopener noreferrer">
+          חיפוש סרטונים ביוטיוב על הנושא
+        </a>
+      </p>
+    </section>
+  );
+}
+
 export function ActivityBody({ a }: { a: Activity }) {
   return (
     <>
@@ -68,6 +104,7 @@ export function ActivityBody({ a }: { a: Activity }) {
       <StageTable stages={a.stages} />
       <FlipStages stages={a.stages} />
       {a.conclusionNote && <p className="conclusion">{a.conclusionNote}</p>}
+      <ResearchCard research={a.research} />
     </>
   );
 }

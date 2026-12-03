@@ -48,7 +48,7 @@ erDiagram
 
 ### ליבה (12)
 
-- `activities`: id*, title, duration_min, author, instructor, instructor_role, tribe, battalion, age_group, group_size, leading_value, equipment, safety_notes, conclusion_note, active_scouting, energetic_mode, is_seed, status, tags_json, methods_json, stages_json, created_at, updated_at, verified_by, verified_at, verified_note, owner_id, kind, forked_from
+- `activities`: id*, title, duration_min, author, instructor, instructor_role, tribe, battalion, age_group, group_size, leading_value, equipment, safety_notes, conclusion_note, active_scouting, energetic_mode, is_seed, status, tags_json, methods_json, stages_json, created_at, updated_at, verified_by, verified_at, verified_note, research_json, owner_id, kind, forked_from
 - `activity_versions`: id*, activity_id, snapshot_json, editor, note, saved_at · קשרים: activity_id→activities
 - `audit_log`: id*, at, actor, action, details, prev_hash, hash
 - `auth_sessions`: id*, user_id, created_at, last_seen_at, ip, user_agent, device, method, revoked_at, new_device · קשרים: user_id→users

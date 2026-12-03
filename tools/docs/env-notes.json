@@ -49,6 +49,7 @@
  "RENDER": {"desc": "Render מגדיר אותו אוטומטית. משמש לזיהוי הסביבה"},
  "RENDER_DISK_PATH": {"desc": "Render: נתיב דיסק קבוע, אם יש. משתיק את אזהרת 'אין שמירת נתונים חיצונית'"},
  "RENDER_GIT_COMMIT": {"desc": "Render מגדיר אותו אוטומטית: הקומיט שנפרס. מוצג ב-/api/health כ-build"},
+ "RESEARCH": {"desc": "0 = לא יוצאים לרשת לחקירת נושא (ויקיפדיה ויוטיוב) בזמן יצירת פעולה (שלב 115)"},
  "RESEND_API_KEY": {"desc": "מפתח Resend לשליחת מיילים דרך API (חלופה ל-SMTP, עובדת גם בתוכנית חינמית של Render)", "secret": true},
  "SIGNUP_CODE": {"desc": "קוד הרשמה אופציונלי. ההרשמה פתוחה לכולם ולכן בדרך כלל לא מוגדר", "secret": true},
  "SMS_WEBHOOK_TOKEN": {"desc": "אסימון לספק ה-SMS", "secret": true},
@@ -66,5 +67,6 @@
  "VAPID_PRIVATE_KEY": {"desc": "המפתח הפרטי להתראות Push. נוצר ונשמר במסד אם לא הוגדר", "secret": true},
  "VAPID_PUBLIC_KEY": {"desc": "המפתח הציבורי להתראות Push"},
  "VAPID_SUBJECT": {"desc": "מזהה שולח ל-Push (mailto: או כתובת האתר)"},
- "WEB_ORIGIN": {"desc": "כתובת האתר הציבורי, מותרת ב-CORS"}
+ "WEB_ORIGIN": {"desc": "כתובת האתר הציבורי, מותרת ב-CORS"},
+ "YOUTUBE_API_KEY": {"desc": "מפתח YouTube Data API v3 (חינמי) להצגת סרטונים ספציפיים בחקירת נושא. בלעדיו מוצג רק קישור חיפוש ביוטיוב", "secret": true}
 }

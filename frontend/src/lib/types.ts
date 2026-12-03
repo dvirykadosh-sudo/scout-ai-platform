@@ -1,3 +1,10 @@
+export type ActivityResearch = {
+  topic: string;
+  summary: { title: string; extract: string; url: string; source: string } | null;
+  videos: { title: string; channel: string; url: string }[];
+  searchUrl: string;
+};
+
 export interface Stage {
   name: string;
   minutes: number;
@@ -22,6 +29,7 @@ export interface Activity {
   equipment: string;
   safetyNotes: string;
   conclusionNote: string | null;
+  research?: ActivityResearch | null;
   activeScouting: boolean;
   energeticMode: boolean;
   isSeed: boolean;

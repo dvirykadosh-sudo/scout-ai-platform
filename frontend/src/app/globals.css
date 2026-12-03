@@ -484,6 +484,26 @@ html.hc .safety {
   border: 1px dashed var(--line);
   border-radius: 10px;
 }
+.research {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.research h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.research p {
+  margin: 0 0 8px;
+}
+.research-videos {
+  margin: 0 0 8px;
+  padding-inline-start: 18px;
+}
+.research a {
+  text-decoration: underline;
+}
 .mini-facts {
   margin: 0 0 14px;
   display: grid;

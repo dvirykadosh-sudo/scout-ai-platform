@@ -36,6 +36,7 @@ export function rowToActivity(r) {
     stages: JSON.parse(r.stages_json),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    research: (() => { try { return r.research_json ? JSON.parse(r.research_json) : null; } catch { return null; } })(),
     verified: r.verified_at ? { at: r.verified_at, note: r.verified_note || "" } : null,
   };
 }
@@ -82,6 +83,7 @@ export function insertActivity(db, input) {
       a.kind ?? null,
     );
   const newId = Number(res.lastInsertRowid);
+  if (a.research) db.prepare("UPDATE activities SET research_json = ? WHERE id = ?").run(JSON.stringify(a.research), newId);
   if ((a.status || "PUBLISHED") === "PENDING") {
     // שלב 74: אם נמצאו פרטים אישיים אפשריים, האדמין רואה את זה כבר בהתראה
     const pii = privacyScan({ title: a.title, leadingValue: a.leadingValue, equipment: a.equipment, safetyNotes: a.safetyNotes, conclusionNote: a.conclusionNote, stages: a.stages || [], tags: a.tags || [] }).count;
