@@ -222,7 +222,8 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
         redo = false;
         let any = false;
         let all404 = true;
-        for (const model of [...new Set([...(p.found || []), ...p.models])]) {
+        const list = [...new Set([...(p.found || []), ...p.models])];
+        for (const [mi, model] of list.entries()) {
           any = true;
           p.stamps.push(now());
           p.used++;
@@ -248,8 +249,10 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
             }
             if (!res.ok) {
               p.failures++;
-              cool(id, res.status >= 500 ? 30_000 : 10_000, "cooling");
               lastErr = new Error(`${id} HTTP ${res.status}`);
+              all404 = false;
+              if (res.status >= 500 && mi < list.length - 1) continue; // שלב 107: דגם עמוס (503): מנסים את הבא לפני שמוותרים על הספק
+              cool(id, res.status >= 500 ? 30_000 : 10_000, "cooling");
               break;
             }
             const text = String((await read()) ?? "").trim();

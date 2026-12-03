@@ -46,3 +46,19 @@ describe("שלב 107: גילוי דגם Gemini זמין", () => {
     assert.ok(!g.calls.some((u) => /pageSize/.test(u)));
   });
 });
+
+describe("שלב 107: דגם עמוס עובר לדגם הבא", () => {
+  it("503 מדגם אחד לא מוותר על הספק כשיש דגם נוסף", async () => {
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(String(url));
+      const m = String(url).match(/models\/([^:?]+):generateContent/)?.[1];
+      if (m === "busy-model") return json(503, {});
+      return json(200, { candidates: [{ content: { parts: [{ text: "בסדר" }] } }] });
+    };
+    const r = createAiRouter({ keys: { gemini: "k" }, models: { gemini: "busy-model,ok-model" }, fetchImpl, retries: 0 });
+    const out = await r.chat({ system: "a", user: "b" });
+    assert.equal(out.model, "ok-model");
+    assert.equal(r.status()[0].state, "ready");
+  });
+});

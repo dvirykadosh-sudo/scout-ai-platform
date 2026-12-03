@@ -264,7 +264,8 @@ describe("84י. נתב ספקים מול ספק מזויף (בלי קריאות 
     const r = createAiRouter({ keys, fetchImpl: f, sleep: async () => {} });
     const out = await r.chat({ system: "s", user: "u" });
     assert.equal(out.provider, "groq");
-    assert.equal(f.calls.filter((c) => c.url.includes("generativelanguage")).length, 2, "ניסיון + ניסיון חוזר");
+    // שלב 108: 5xx עובר גם לדגם השני של Gemini (ניסיון + ניסיון חוזר לכל אחד משני הדגמים)
+    assert.equal(f.calls.filter((c) => c.url.includes("generativelanguage")).length, 4, "שני דגמים, ניסיון + ניסיון חוזר לכל אחד");
     assert.equal(r.status().find((s) => s.id === "gemini").state, "cooling");
   });
   it("שגיאת רשת: ניסיון חוזר ואז מעבר", async () => {
