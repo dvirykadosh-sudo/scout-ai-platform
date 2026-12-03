@@ -1,3 +1,4 @@
+import LiveBackdrop from "@/components/LiveBackdrop";
 import type { Metadata, Viewport } from "next";
 import "@fontsource/heebo/hebrew-400.css";
 import "@fontsource/heebo/latin-400.css";
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>
+          <LiveBackdrop />
           <PwaSupport />
           <A11yHelpers />
           <EagleIntroGate />

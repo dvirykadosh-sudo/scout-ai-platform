@@ -3523,3 +3523,32 @@ html.saver .lux-hero, html.saver .lux .card, html.saver .lux-home .home-tabs [ro
   .night-line { animation: none; stroke-dashoffset: 0; }
   .night-star { animation: none; opacity: 1; }
 }
+
+/* 126: רקע חי לכל האתר (כוכבים, אורורה, גחליליות) */
+.live-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.live-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.live-aurora {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.32;
+  will-change: transform;
+}
+.live-aurora-a { top: -28vmax; inset-inline-end: -18vmax; background: radial-gradient(circle, color-mix(in srgb, var(--pal-a) 70%, transparent), transparent 66%); }
+.live-aurora-b { bottom: -34vmax; inset-inline-start: -22vmax; background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 66%); }
+.live-aurora-c { top: 28%; inset-inline-start: 22%; width: 46vmax; height: 46vmax; background: radial-gradient(circle, rgba(167, 100, 255, 0.45), transparent 66%); opacity: 0.2; }
+html.light .live-aurora-a { opacity: 0.38; }
+html.light .live-aurora-b { opacity: 0.34; }
+html.light .live-aurora-c { opacity: 0.26; }
+html.hc .live-bg { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-aurora-a { animation: aurora-a 26s ease-in-out infinite alternate; }
+  .live-aurora-b { animation: aurora-b 32s ease-in-out infinite alternate; }
+  .live-aurora-c { animation: aurora-c 38s ease-in-out infinite alternate; }
+}
+@keyframes aurora-a { to { transform: translate3d(-14vmax, 12vmax, 0) rotate(40deg) scale(1.15); } }
+@keyframes aurora-b { to { transform: translate3d(16vmax, -10vmax, 0) rotate(-30deg) scale(1.1); } }
+@keyframes aurora-c { to { transform: translate3d(-10vmax, -14vmax, 0) scale(1.3); } }
+@media print { .live-bg { display: none !important; } }
