@@ -152,10 +152,12 @@ interface Req {
   id: number;
   text: string;
   author: string;
-  status: "OPEN" | "DONE";
+  status: "OPEN" | "IN_PROGRESS" | "DONE";
   activityId: number | null;
   votes: number;
   voted: boolean;
+  claimed?: boolean;
+  mine?: boolean;
 }
 
 export function RequestsPage() {
@@ -190,6 +192,20 @@ export function RequestsPage() {
   const resolve = async (id: number, status: "DONE" | "DISMISSED") => {
     try {
       await api(`/api/admin/requests/${id}/resolve`, { method: "POST", token, body: { status } });
+      load();
+    } catch (e) {
+      toast(errorMessage(e), { kind: "error" });
+    }
+  };
+  // שלב 83: מדריך לוקח בקשה על עצמו, משחרר, או מסמן פעולה שלו כתשובה (בשורה, בלי חלון קופץ)
+  const [finishing, setFinishing] = useState<number | null>(null);
+  const [doneId, setDoneId] = useState("");
+  const claim = async (id: number, what: "claim" | "release" | "done") => {
+    try {
+      await api(`/api/c83/requests/${id}/${what}`, { method: "POST", token, ...(what === "done" ? { body: { activityId: Number(doneId) } } : {}) });
+      toast(what === "claim" ? "הבקשה אצלך. המבקש קיבל הודעה" : what === "release" ? "הבקשה חזרה לרשימה" : "תודה! המבקש קיבל הודעה", { kind: "success" });
+      setFinishing(null);
+      setDoneId("");
       load();
     } catch (e) {
       toast(errorMessage(e), { kind: "error" });
@@ -239,6 +255,41 @@ export function RequestsPage() {
                   </button>
                 )}
                 {r.status === "DONE" && <span className="pill pill-ok">טופל</span>}
+                {r.status === "IN_PROGRESS" && <span className="pill">{r.mine ? "אצלך בטיפול" : "מדריך בטיפול"}</span>}
+                {r.status === "IN_PROGRESS" && token && (
+                  <button type="button" className="btn btn-small" aria-pressed={r.voted} onClick={() => vote(r.id)}>
+                    {r.voted ? "ביטול הצבעה" : "גם אני רוצה"} ({r.votes})<span className="sr-only"> לבקשה: {r.text}</span>
+                  </button>
+                )}
+                {r.status === "OPEN" && token && (
+                  <button type="button" className="btn btn-small" onClick={() => claim(r.id, "claim")}>
+                    לקחתי על עצמי<span className="sr-only">: {r.text}</span>
+                  </button>
+                )}
+                {r.mine &&
+                  (finishing === r.id ? (
+                    <span className="c83-inline">
+                      <label htmlFor={`req-done-${r.id}`} className="sr-only">
+                        מספר הפעולה שיצרת
+                      </label>
+                      <input id={`req-done-${r.id}`} inputMode="numeric" placeholder="מספר הפעולה" value={doneId} onChange={(e) => setDoneId(e.target.value.replace(/\D/g, ""))} />
+                      <button type="button" className="btn btn-small" disabled={!doneId} onClick={() => claim(r.id, "done")}>
+                        סימון כנוצר
+                      </button>
+                      <button type="button" className="btn btn-small" onClick={() => setFinishing(null)}>
+                        ביטול
+                      </button>
+                    </span>
+                  ) : (
+                    <>
+                      <button type="button" className="btn btn-small" onClick={() => setFinishing(r.id)}>
+                        יצרתי פעולה<span className="sr-only"> לבקשה: {r.text}</span>
+                      </button>
+                      <button type="button" className="btn btn-small" onClick={() => claim(r.id, "release")}>
+                        שחרור<span className="sr-only"> של הבקשה: {r.text}</span>
+                      </button>
+                    </>
+                  ))}
                 {r.status === "OPEN" && user && isAdminUser(user) && (
                   <>
                     <button type="button" className="btn btn-small" onClick={() => resolve(r.id, "DONE")}>
@@ -373,12 +424,14 @@ interface Ann {
 }
 
 export function AnnouncementsBanner() {
+  const { token } = useAuth();
   const [items, setItems] = useState<Ann[]>([]);
   useEffect(() => {
-    api<Ann[]>("/api/announcements")
+    // שלב 82: מחוברים מקבלים גם הודעות שמיועדות לתפקיד שלהם (רכזים, מדריכים)
+    (token ? api<Ann[]>("/api/t82/announcements", { token }) : api<Ann[]>("/api/announcements"))
       .then(setItems)
       .catch(() => {});
-  }, []);
+  }, [token]);
   if (items.length === 0) return null;
   return (
     <section className="card glass announce" aria-labelledby="ann-title">

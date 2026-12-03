@@ -21,7 +21,7 @@ export function RemindersBanner({ limit = 3, showEmpty = false }: { limit?: numb
         setItems(r.items);
         // התראת דפדפן, פעם אחת לכל תזכורת ביום, רק אם המדריך אישר
         if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          for (const it of r.items.filter((x) => x.type === "prep")) {
+          for (const it of r.items.filter((x) => x.type === "prep" || x.type === "soon")) {
             const key = `scout.notified.${todayLocal()}.${it.id}`;
             if (storageGet(key)) continue;
             storageSet(key, "1");
@@ -59,7 +59,7 @@ export function RemindersBanner({ limit = 3, showEmpty = false }: { limit?: numb
       <ul className="suggest-list">
         {shown.map((r) => (
           <li key={`${r.type}-${r.id}`}>
-            <span className="chip chip-accent">{r.type === "prep" ? (r.daysLeft === 0 ? "היום" : r.daysLeft === 1 ? "מחר" : fmtDay(r.date)) : "לתיעוד"}</span>
+            <span className="chip chip-accent">{r.type === "soon" ? (r.assigned ? "שובצתם" : "בקרוב") : r.type === "prep" ? (r.daysLeft === 0 ? "היום" : r.daysLeft === 1 ? "מחר" : fmtDay(r.date)) : "לתיעוד"}</span>
             <span className="reminder-text">{r.message}</span>
             <span className="actions">
               {r.type === "log" && r.activityId && (
@@ -67,14 +67,20 @@ export function RemindersBanner({ limit = 3, showEmpty = false }: { limit?: numb
                   לתיעוד ההפעלה
                 </Link>
               )}
-              {r.type === "prep" && r.activityId && (
+              {(r.type === "prep" || r.type === "soon") && r.activityId && !r.assigned && (
                 <Link className="btn" href={`/library/${r.activityId}`}>
                   לפעולה
                 </Link>
               )}
-              <button type="button" className="btn" onClick={() => dismiss(r)}>
-                {r.type === "prep" ? "הכנתי" : "לא רלוונטי"}
-              </button>
+              {r.assigned ? (
+                <Link className="btn" href="/calendar">
+                  ליומן
+                </Link>
+              ) : (
+                <button type="button" className="btn" onClick={() => dismiss(r)}>
+                  {r.type === "prep" ? "הכנתי" : r.type === "soon" ? "הבנתי" : "לא רלוונטי"}
+                </button>
+              )}
             </span>
           </li>
         ))}

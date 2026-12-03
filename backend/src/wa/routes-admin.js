@@ -11,6 +11,7 @@ import { loadSettings, saveSettings } from "./settings.js";
 import { normalizeWaId, isGroupId, waHint } from "./phone.js";
 import { VARIABLES, renderTemplate, sampleValues, validateTemplate, valuesFor } from "./templates.js";
 import { describeTools, callTool } from "./tools.js";
+import { bridgeAlert } from "./parents79.js";
 import { RULE_KINDS, describeRule, ruleSchemas, runRules } from "./scheduler.js";
 import { DEFAULT_TEMPLATES } from "./defaults.js";
 
@@ -20,6 +21,7 @@ const contactSchema = z.object({
   name: z.string().trim().min(1).max(60),
   phone: z.string().max(40).optional(),
   waId: z.string().max(60).optional(),
+  localId: z.string().regex(/^local:[a-z0-9]{8,24}$/).optional(), // שלב 79: כינוי מקומי; המספר האמיתי לא נשלח לשרת
   battalion: z.string().max(60).optional(),
   role: z.string().max(60).optional(),
   audience: z.enum(AUDIENCES).default("guides"),
@@ -40,7 +42,7 @@ export function registerAdminRoutes(app, { db, limiter, fail, requireAdmin, audi
   const A = requireAdmin();
   const bad = (res, msg, code = 400) => res.status(code).json(fail(code === 404 ? "NOT_FOUND" : "VALIDATION", msg));
   const idOf = (req) => Number(req.params.id);
-  const ctx = (req) => ({ db, settings: loadSettings(db), actor: req.user.username });
+  const ctx = (req) => ({ db, settings: loadSettings(db), actor: req.user.username, publicUrl });
   let qrCache = { qr: "", svg: "" };
 
   // ───────────── מצב חי ─────────────
@@ -50,11 +52,12 @@ export function registerAdminRoutes(app, { db, limiter, fail, requireAdmin, audi
     if (live.qr && !isImage && live.qr !== qrCache.qr) qrCache = { qr: live.qr, svg: await QRCode.toString(live.qr, { type: "svg", margin: 1, errorCorrectionLevel: "L" }) };
     const settings = loadSettings(db);
     res.json({
-      bridge: { state: live.state, account: live.account, version: live.version, lastSeenMs: live.lastSeenMs, qrSvg: live.qr && !isImage ? qrCache.svg : null, qrImage: isImage ? live.qr : null },
+      bridge: { state: live.state, account: live.account, version: live.version, localBook: live.localBook, lastSeenMs: live.lastSeenMs, qrSvg: live.qr && !isImage ? qrCache.svg : null, qrImage: isImage ? live.qr : null },
       queue: overview(db, settings),
       settings,
       bridges: repo.listBridges(db),
       publicUrl: publicUrl || null,
+      alert: bridgeAlert(db), // שלב 79: האם הגשר מנותק (להתראה באתר)
     });
   });
   app.put("/api/admin/wa/settings", lim, A, (req, res) => {
@@ -87,7 +90,7 @@ export function registerAdminRoutes(app, { db, limiter, fail, requireAdmin, audi
   app.get("/api/admin/wa/contacts", lim, A, (req, res) => res.json(repo.listContacts(db, { kind: req.query.kind, audience: req.query.audience, q: req.query.q })));
   app.post("/api/admin/wa/contacts", lim, A, (req, res) => {
     const v = contactSchema.parse(req.body ?? {});
-    const waId = normalizeWaId(v.kind === "group" ? v.waId : v.phone);
+    const waId = v.kind === "person" && v.localId ? v.localId : normalizeWaId(v.kind === "group" ? v.waId : v.phone);
     if (!waId || isGroupId(waId) !== (v.kind === "group")) return bad(res, v.kind === "group" ? "מזהה קבוצה לא תקין. ייבאו קבוצה מהרשימה שהגשר מדווח עליה." : "מספר טלפון לא תקין. דוגמה: 052-1234567");
     if (repo.getContactByWaId(db, waId)) return res.status(409).json(fail("DUPLICATE", "איש הקשר כבר קיים"));
     if (repo.countContacts(db) >= 500) return res.status(409).json(fail("LIMIT", "אפשר עד 500 אנשי קשר"));
@@ -227,15 +230,15 @@ export function registerAdminRoutes(app, { db, limiter, fail, requireAdmin, audi
   // ───────────── אישורי הגעה ותיבת נכנסות ─────────────
   // שלב 71: אירוע אישור הגעה חדש לכרטיס הזמנה (סטורי). מחזיר מפתח שנכנס לקישור הוואטסאפ של הכרטיס
   app.post("/api/admin/wa/rsvp-events", lim, A, (req, res) => {
-    const { title } = z.object({ title: z.string().trim().min(2).max(80) }).strict().parse(req.body ?? {});
+    const { title, kind } = z.object({ title: z.string().trim().min(2).max(80), kind: z.enum(["rsvp", "approval"]).default("rsvp") }).strict().parse(req.body ?? {});
     if (repo.countEvents(db) >= 300) return bad(res, "יש יותר מדי אירועים. אפשר להשתמש באחד קיים", 409);
     const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
     let key = "";
     do key = Array.from(randomBytes(6), (b) => alphabet[b % alphabet.length]).join("");
     while (repo.eventByKey(db, key));
-    repo.createEvent(db, key, title, req.user.username);
+    repo.createEvent(db, key, title, req.user.username, kind);
     audit(db, req.user.username, "wa.rsvp.event", { key });
-    res.status(201).json({ key, title });
+    res.status(201).json({ key, title, kind });
   });
   app.get("/api/admin/wa/rsvp", lim, A, (req, res) => res.json(repo.rsvpEvents(db)));
   app.get("/api/admin/wa/rsvp/:key", lim, A, (req, res) => res.json(repo.rsvpSummary(db, String(req.params.key).slice(0, 80))));

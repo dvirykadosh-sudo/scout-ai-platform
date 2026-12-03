@@ -1,6 +1,7 @@
 "use client";
 
 // שלב 54: עמודי סטטוס (431), מפת כיסוי (446) וקליטת שיתוף מהטלפון (426).
+import { cleanShared, type Shared } from "@/lib/s85/share";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -93,9 +94,12 @@ function ShareTargetInner() {
   const toast = useToast();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // שלב 85: ניקוי מוואטסאפ (תחיליות, הודעות מערכת, טלפונים), זיהוי קישור לפעולה באתר, וטקסט קצר → רעיון למחולל
+  const [info, setInfo] = useState<Shared | null>(null);
   useEffect(() => {
-    const parts = [sp.get("title"), sp.get("text"), sp.get("url")].filter(Boolean) as string[];
-    setText(parts.join("\n\n").slice(0, 40000));
+    const c = cleanShared({ title: sp.get("title"), text: sp.get("text"), url: sp.get("url") }, window.location.origin);
+    setInfo(c);
+    setText(c.text);
   }, [sp]);
   const go = async () => {
     setBusy(true);
@@ -111,6 +115,18 @@ function ShareTargetInner() {
   return (
     <section className="card glass" aria-labelledby="sh-h">
       <h2 id="sh-h" className="h3">קיבלנו טקסט ששיתפתם</h2>
+      {info?.own && (
+        <p className="s85-own">
+          זה קישור לאתר שלנו. <Link className="btn btn-primary" href={info.own.href}>{info.own.label}</Link>
+        </p>
+      )}
+      {info && info.removed > 0 && <p className="meter-tip">ניקיתי {info.removed} פריטים: תאריכים ושמות של שולחים, הודעות מערכת ופרטי קשר.</p>}
+      {info && info.links.length > 0 && !info.own && <p className="meter-tip">הקישורים שבטקסט הוסרו מהפירוק ({info.links.length}).</p>}
+      {info?.short && text.trim().length >= 2 && (
+        <p>
+          טקסט קצר? אפשר להפוך אותו לנושא במחולל: <Link className="btn" href={`/?topic=${encodeURIComponent(text.trim().slice(0, 40))}`}>ליצירת פעולה על &quot;{text.trim().slice(0, 40)}&quot;</Link>
+        </p>
+      )}
       {!token ? (
         <p>כדי לשמור את הטקסט כפעולה, <Link href="/account">התחברו</Link> ושתפו שוב.</p>
       ) : (

@@ -76,7 +76,8 @@
 
 @media (max-width: 900px) {
   /* בנייד הלוח יורד מתחת לחידון. שורות לפי התוכן, אחרת הלוח נדחס ונשפך מעל כפתורי החידון */
-  .arn-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; overflow-y: auto; }
+  /* גם במצב מקרן (.arn-projector): הכלל שלו חזק יותר, ובלעדיו הלוח נשפך מעל החידון בטלפון */
+  .arn-body, .arn-projector .arn-body { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; overflow-y: auto; }
   .arn-board, .arn-main { overflow: visible; min-height: auto; }
   .arn-wheel { grid-template-columns: minmax(0, 1fr); }
 }

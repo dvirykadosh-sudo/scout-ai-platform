@@ -4,17 +4,19 @@
 // זמין רק למנהל ראשי. אחרים רואים הסבר, ולא נשלחת בקשה לשרת בשבילם.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, PlugZap } from "lucide-react";
 import { ApiError, errorMessage } from "@/lib/api";
 import { waApi, type WaStatus } from "@/lib/wa-api";
 import { isAdminUser, useAuth } from "../Providers";
 import { Alert, useAct } from "./wa-ui";
+import { AntiBan } from "./AntiBan";
 import { BridgeSetup } from "./BridgeSetup";
 import { Composer } from "./Composer";
 import { ConnectionCard, StatePill } from "./ConnectionCard";
 import { Contacts } from "./Contacts";
 import { Inbox } from "./Inbox";
 import { Kanban } from "./Kanban";
+import { ParentsHub } from "./ParentsHub";
 import { Rsvp } from "./Rsvp";
 import { Rules } from "./Rules";
 import { SendLog } from "./SendLog";
@@ -27,12 +29,14 @@ const TABS = [
   { id: "inbox", label: "הודעות נכנסות" },
   { id: "send", label: "שליחה" },
   { id: "contacts", label: "אנשי קשר" },
+  { id: "parents", label: "הורים", isNew: true },
   { id: "templates", label: "תבניות" },
   { id: "rules", label: "כללים" },
   { id: "rsvp", label: "אישורי הגעה" },
+  { id: "antiban", label: "Anti-Ban", isNew: true },
   { id: "log", label: "יומן" },
   { id: "settings", label: "הגדרות" },
-] as const;
+] as const satisfies readonly { id: string; label: string; isNew?: boolean }[];
 type TabId = (typeof TABS)[number]["id"];
 
 /** רענון מצב החיבור: מהר כשממתינים ל-QR או לחיבור, לאט כשהכול יציב */
@@ -133,6 +137,13 @@ export function WhatsAppCenter() {
     body = (
       <>
         {error && <Alert>{error}</Alert>}
+        {status?.alert?.down && (
+          <div className="wa79-down" role="alert">
+            <PlugZap size={22} aria-hidden="true" />
+            <span><b>הגשר של הוואטסאפ מנותק.</b> {status.alert.queued > 0 ? `${status.alert.queued} הודעות ממתינות בתור ולא ייצאו עד שהגשר יחזור. ` : ""}בדקו שהמחשב דלוק, שהאפליקציה של הגשר רצה ושהטלפון מחובר לאינטרנט.</span>
+            <button type="button" className="wa-btn small" onClick={() => setTab("overview")}>לפרטי החיבור</button>
+          </div>
+        )}
         <div className={`wa-tabs ${ti.cls}`} role="tablist" aria-label="מרכז הוואטסאפ" onKeyDown={onKey} ref={ti.ref} data-switch={ti.sw}>
           {ti.ind}
           {TABS.map((t) => (
@@ -149,6 +160,7 @@ export function WhatsAppCenter() {
               onClick={() => setTab(t.id)}
             >
               {t.label}
+              {"isNew" in t && t.isNew && <span className="wa79-new">חדש</span>}
             </button>
           ))}
         </div>
@@ -167,9 +179,12 @@ export function WhatsAppCenter() {
           {tab === "inbox" && <Inbox token={token} />}
           {tab === "send" && <Composer token={token} />}
           {tab === "contacts" && <Contacts token={token} />}
+          {tab === "parents" && status && <ParentsHub token={token} settings={status.settings} status={status} onSaved={reload} />}
+          {tab === "parents" && !status && <p className="wa-muted" role="status">טוען…</p>}
           {tab === "templates" && <Templates token={token} />}
           {tab === "rules" && <Rules token={token} />}
           {tab === "rsvp" && <Rsvp token={token} />}
+          {tab === "antiban" && <AntiBan token={token} />}
           {tab === "log" && <SendLog token={token} />}
           {tab === "settings" && status && (
             <>

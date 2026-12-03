@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api";
+import { sendOrQueue } from "@/lib/s85/offline";
 import type { Run } from "@/lib/types";
 import { useAuth, useToast } from "./Providers";
 import { RunSuggestions } from "./RunSuggestions";
@@ -51,8 +52,8 @@ export function RunsLog({ activityId }: { activityId: number }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api(`/api/activities/${activityId}/runs`, { method: "POST", token, body: { ranOn, groupLabel: group, worked, changeNext: change, ...(engagement ? { engagement: Number(engagement) } : {}), ...(timing ? { timing } : {}) } });
-      toast("הרישום נשמר ביומן", { kind: "success" });
+      const r = await sendOrQueue({ method: "POST", path: `/api/activities/${activityId}/runs`, body: { ranOn, groupLabel: group, worked, changeNext: change, ...(engagement ? { engagement: Number(engagement) } : {}), ...(timing ? { timing } : {}) }, token, label: `רישום הפעלה ${ranOn}${group ? ` (${group})` : ""}` });
+      toast(r && typeof r === "object" && "queued" in r ? "אין קליטה: הרישום נשמר במכשיר ויישלח כשהקליטה תחזור" : "הרישום נשמר ביומן", { kind: "success" });
       setGroup("");
       setWorked("");
       setChange("");

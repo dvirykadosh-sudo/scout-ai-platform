@@ -23,9 +23,11 @@ interface Options {
   signal?: AbortSignal;
   /** "no-store" כשחייבים נתון עדכני (למשל תצוגת הלוגו מיד אחרי העלאה). בלי זה הדפדפן רשאי להשתמש בעותק עד דקה (Cache-Control של השרת). */
   cache?: RequestCache;
+  /** כותרות נוספות (שלב 80: אסימון השחקן במשחק חי) */
+  headers?: Record<string, string>;
 }
 
-export async function api<T>(path: string, { method = "GET", body, token, signal, cache }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = "GET", body, token, signal, cache, headers }: Options = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(API_URL + path, {
@@ -35,8 +37,9 @@ export async function api<T>(path: string, { method = "GET", body, token, signal
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        // העמוד שבו המבקר נמצא, לסטטיסטיקת המבקרים (נתיב בלבד, בלי פרטים אישיים)
-        ...(typeof window !== "undefined" && /^\/[\w\-./%~]*$/.test(window.location.pathname) ? { "X-Page": window.location.pathname.slice(0, 100) } : {}),
+        // העמוד שבו המבקר נמצא, לסטטיסטיקת המבקרים (נתיב בלבד, בלי פרטים אישיים). לא בדפי משחק חי: הכתובת שם כוללת את קוד החדר
+        ...(typeof window !== "undefined" && !window.location.pathname.startsWith("/play") && /^\/[\w\-./%~]*$/.test(window.location.pathname) ? { "X-Page": window.location.pathname.slice(0, 100) } : {}),
+        ...(headers ?? {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

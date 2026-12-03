@@ -128,12 +128,32 @@ describe("שלב 58: מפת הנתיבים", () => {
   "GET /api/activities/:id/whatsapp",
   "GET /api/adapt/conditions",
   "GET /api/announcements",
+  // שלב 82: שם וצבע השבט (פרטי קשר רק למחוברים), והודעה על תחזוקה מתוזמנת
+  "GET /api/t82/tribe",
+  "GET /api/t82/maintenance-notice",
+  "GET /api/c83/profiles/:nick",
+  "GET /api/c83/package/:token",
+  // שלב 84: אגודל לתשובה ותיקון ניסוח (מקומי), במגבלת קצב
+  "POST /api/n84/feedback",
+  "POST /api/n84/proofread",
+  // שלב 85: המפתח הציבורי ל-Push, והנוסח שה-service worker מציג (מזוהה בכתובת המנוי)
+  "GET /api/s85/push/key",
+  "POST /api/s85/push/latest",
   "GET /api/assist/shared/:token",
   "GET /api/assist/templates",
   "GET /api/assist/traits",
   "GET /api/auth/invite/:code",
+  "GET /api/qz80/img/:token",
+  "GET /api/qz80/play/:code",
+  "GET /api/qz80/play/:code/screen",
+  "GET /api/qz80/play/:code/state",
+  "POST /api/qz80/play/:code/answer",
+  "POST /api/qz80/play/:code/fun",
+  "POST /api/qz80/play/:code/join",
+  "POST /api/qz80/play/:code/leave",
   "GET /api/auth/options",
   "GET /api/auth/form-token",
+  "GET /api/cal/:file",
   "GET /api/challenges",
   "GET /api/coverage",
   "GET /api/featured",
@@ -148,6 +168,7 @@ describe("שלב 58: מפת הנתיבים", () => {
   "GET /api/logo",
   "GET /api/me/gaps",
   "GET /api/meta",
+  "GET /api/share/week/:token",
   "GET /api/methods",
   "GET /api/newbie/guide",
   "GET /api/peak-ideas",
@@ -207,6 +228,13 @@ describe("שלב 58: מפת הנתיבים", () => {
   "GET /api/field/rooms/:code", // שלב 69: מצב חדר סנכרון צוות לפי קוד בן שש תווים, בלי שמות; הגבלת קצב. מדריך מחליף מצטרף בלי חשבון
   "GET /api/field/rooms/:code/stream", // שלב 69: SSE של אותו חדר; מוגבל במספר מחוברים ובקצב
   "POST /api/field/rooms/:code/state", // שלב 69: עדכון שלב וטיימר רק ממי שמחובר כרגע לחדר (מזהה חיבור), הגבלת קצב
+  "POST /api/field/rooms/:code/incident", // שלב 78: התראת אירוע לחדר, רק ממי שמחובר כרגע לחדר (מזהה חיבור), סוג התראה קבוע בלי טקסט חופשי, הגבלת קצב
+  "GET /l/:code", // שלב 79: הפניה מקישור קצר. מחזירה 404 לקוד לא קיים; הקישורים נוצרים רק על ידי אדמין, וההפניה לא כותבת יומן ולא סופרת קליקים
+  "GET /api/wa/unsub/:token", // שלב 79: הסרה מניוזלטר לפי קוד אישי של 128 ביט; לא חושפת אם הקוד קיים מעבר ל-404, עם הגבלת קצב
+  "GET /api/field78/incident", // שלב 78: נוסח האירוע שהאדמין אישר (לוגיסטיקה בלבד, בלי מידע אישי); נשמר גם במכשיר לשימוש בלי קליטה
+  "GET /api/field78/decl/:token", // שלב 78: טופס הצהרת הורה פתוח בלי חשבון, לפי אסימון אקראי של 24 תווים; מחזיר כותרת, מקום, נוסח ומועד מחיקה בלבד
+  "POST /api/field78/decl/:token", // שלב 78: מילוי הצהרה בלי חשבון: סכמה קשיחה בלי שדה רפואי, פיתיון לבוטים, כפילות נדחית, תקרה של 300, הגבלת קצב
+  "GET /api/field78/loc/:token", // שלב 78: דף מיקום זמני לפי אסימון אקראי; נקודה אחת בלבד, 404 אחרי שפג תוקפו
   "GET /api/activities/:id/quality-report", // שלב 74: ציון איכות שמחושב מטקסט פעולה פומבית. לקריאה בלבד, בלי נתונים אישיים; פעולה בארכיון נותנת 404
   "GET /api/activities/:id/age-fit", // שלב 74: התאמה לגיל, אותו עיקרון
   "GET /api/activities/:id/goal", // שלב 74: יעד מדיד מהערך המוביל של פעולה פומבית

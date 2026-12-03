@@ -22,6 +22,8 @@ import { ActivitySkeleton } from "./lux/ActivitySkeleton";
 import { PageToc } from "./Comfort54";
 import { PrivacyPanel, QualityCard, TimelineBar } from "./Lab74";
 import { CostPanel, Reactions, VerifiedBadge, pushRecent } from "./Discover54";
+import { ActivityCommunity } from "./c83/ActivityCommunity";
+import { saveActivity, savedActivity } from "@/lib/s85/offline";
 
 export function ActivityPage({ initial = null }: { initial?: Activity | null }) {
   const { id } = useParams<{ id: string }>();
@@ -33,17 +35,32 @@ export function ActivityPage({ initial = null }: { initial?: Activity | null }) 
   const [summary, setSummary] = useState<{ count: number; average: number } | null>(null);
   const onSummary = useCallback((s: { count: number; average: number }) => setSummary(s), []);
 
+  // שלב 85: כל פעולה שנפתחת נשמרת במכשיר (30 אחרונות), וכשאין רשת נפתחת הגרסה השמורה
+  const [offlineCopy, setOfflineCopy] = useState<number | null>(null);
   const load = useCallback(() => {
     api<Activity>(`/api/activities/${id}`)
       .then((d) => {
         setA(d);
         setError("");
         setNotFound(false);
+        setOfflineCopy(null);
+        void saveActivity(d);
       })
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 404) setNotFound(true);
-        else setError(errorMessage(e));
+      .catch(async (e) => {
+        if (e instanceof ApiError && e.status === 404) return setNotFound(true);
+        if (e instanceof ApiError && e.status === 0) {
+          const s = await savedActivity(Number(id));
+          if (s) {
+            setA(s.activity);
+            setOfflineCopy(s.savedAt);
+            setError("");
+            return;
+          }
+          if (initial) return; // העמוד כבר הגיע עם הפעולה: לא מחליפים אותה בשגיאה
+        }
+        setError(errorMessage(e));
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   useEffect(load, [load]);
@@ -74,6 +91,11 @@ export function ActivityPage({ initial = null }: { initial?: Activity | null }) 
 
   return (
     <>
+      {offlineCopy && (
+        <p className="card warn-box no-print s85-copy" role="status">
+          אין קליטה: זו הגרסה ששמורה במכשיר מ-{new Date(offlineCopy).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}. <Link href={`/field?id=${a.id}`}>למצב שטח</Link>
+        </p>
+      )}
       <article className="card glass printable">
         <p className="no-print">
           <Link href="/library">חזרה למאגר</Link>
@@ -115,6 +137,7 @@ export function ActivityPage({ initial = null }: { initial?: Activity | null }) 
       <TagsPanel activityId={a.id} />
       <RunsLog activityId={a.id} />
       {token && user && (isAdminUser(user) || (!a.isSeed && a.ownerId === user.id)) && <FeedbackPanel activityId={a.id} token={token} />}
+      <ActivityCommunity activityId={a.id} ownerId={a.ownerId} status={a.status} leadingValue={a.leadingValue} />
       <NotesSection activityId={a.id} ownerId={a.ownerId} />
       <div className="card glass no-print">
         <Ratings activityId={a.id} onSummary={onSummary} />

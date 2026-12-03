@@ -258,6 +258,40 @@ export function openQuestions(messages, { meAlias = ME, limit = 12 } = {}) {
   return out.slice(-limit).reverse();
 }
 
+// ───────────── שלב 79: שאלות שלא נענו (בקבוצת הורים או בצ'אט) ─────────────
+// ההבדל מ-openQuestions: תשובה נחשבת רק אם היא קרובה לשאלה (עד 6 הודעות או 3 שעות) או עוסקת באותו נושא,
+// שאלה שאדם אחר כבר ענה עליה מופרדת, ושאלה בלי סימן שאלה ("מישהו יודע איפה נפגשים") מזוהה גם היא.
+const IMPLICIT_Q = WORD_BOUND(["מישהו יודע|מישהו יכול|רציתי לשאול|רציתי לדעת|אשמח לדעת|אפשר לדעת|למי לפנות|לא קיבלנו|לא קיבלתי|עדיין אין לנו|חסר לי"], false);
+const URGENT_RX = WORD_BOUND(["היום|מחר|מחרתיים|הערב|דחוף|בהקדם|עוד שעה|עד הערב|עכשיו"], false);
+const REPLY_WINDOW = 6, REPLY_HOURS = 3;
+const contentWords = (t) => new Set(words(norm(t)).filter((w) => w.length >= 3 && !STOP.has(w) && !/\d/.test(w) && !STRICT_Q.has(w)));
+const overlaps = (a, b) => { const A = contentWords(a), B = contentWords(b); for (const w of A) if (B.has(w)) return true; return false; };
+
+export function unansweredQuestions(messages, { meAlias = ME, limit = 12, now } = {}) {
+  const end = now ?? Math.max(0, ...messages.filter((m) => m.ts != null).map((m) => m.ts));
+  const open = [], byOthers = [];
+  messages.forEach((m, i) => {
+    if (m.who === meAlias || m.kind !== "text") return;
+    const t = norm(m.text);
+    const explicit = classifyIntent(m.text).all.includes("question");
+    const implicit = !explicit && IMPLICIT_Q.test(t);
+    if (!explicit && !implicit) return;
+    const near = (x, k) => k < REPLY_WINDOW && (x.ts == null || m.ts == null || x.ts - m.ts <= REPLY_HOURS * HOUR);
+    const later = messages.slice(i + 1);
+    // תשובה שלי נחשבת אם היא עוסקת באותו נושא (עד יומיים), או אם היא ההודעה שלי מיד אחרי השאלה והיא לא ברכה קצרה
+    const myReply = later.find((x, k) => x.who === meAlias && x.kind === "text" && ((k === 0 && near(x, k) && words(norm(x.text)).length >= 4) || (overlaps(m.text, x.text) && (x.ts == null || m.ts == null || x.ts - m.ts <= 2 * DAY))));
+    if (myReply) return;
+    // תשובה של אחר נחשבת אם היא ההודעה הבאה אחרי השאלה, או עוסקת באותו נושא בתוך החלון
+    const other = later.find((x, k) => x.who !== meAlias && x.who !== m.who && x.kind === "text" && near(x, k) && (k === 0 || overlaps(m.text, x.text)) && words(norm(x.text)).length >= 3 && !classifyIntent(x.text).all.includes("question") && !IMPLICIT_Q.test(norm(x.text)) && !ACK_RX.test(norm(x.text)));
+    const item = { who: m.who, at: isoMin(m.ts), text: t.slice(0, 140), index: i, implicit, urgent: URGENT_RX.test(t), waitedHours: m.ts != null && end ? Math.max(0, Math.round((end - m.ts) / HOUR)) : null };
+    if (other) byOthers.push({ ...item, answeredBy: other.who });
+    else open.push(item);
+  });
+  // הדחופות והוותיקות קודם
+  open.sort((a, b) => Number(b.urgent) - Number(a.urgent) || (b.waitedHours ?? 0) - (a.waitedHours ?? 0));
+  return { open: open.slice(0, limit), answeredByOthers: byOthers.slice(-limit).reverse(), total: open.length };
+}
+
 export function faqBuckets(messages, { meAlias = ME } = {}) {
   const buckets = new Map(FAQ.map((f) => [f.id, { id: f.id, label: f.label, count: 0, who: new Set(), sample: "" }]));
   for (const m of messages) {
@@ -353,6 +387,7 @@ export function analyzeChat(messages, { meAlias = ME, mode = "auto" } = {}) {
   out.participation = participation(messages, { meAlias });
   out.fading = fading(messages, { meAlias });
   out.openQuestions = hasMe ? openQuestions(messages, { meAlias }) : openQuestions(messages, { meAlias }).slice(0, 3);
+  out.unanswered = unansweredQuestions(messages, { meAlias }); // שלב 79
   if (resolved === "group") {
     out.faq = faqBuckets(messages, { meAlias });
     out.topics = topics(messages, { meAlias });

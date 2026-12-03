@@ -302,8 +302,8 @@ export function createEagle({ db, ai, fetchImpl = (...a) => globalThis.fetch(...
     if (perUser.size > 5000) for (const key of perUser.keys()) if (!key.startsWith(dayKey())) perUser.delete(key);
   };
 
-  async function callModel(question, ctx, system = SYSTEM) {
-    const out = await router.chat({ system, user: JSON.stringify({ question: safeText(maskPII(question), 400), CONTEXT: ctx }), maxTokens: 450, timeoutMs: 20_000 });
+  async function callModel(question, ctx, system = SYSTEM, maxTokens = 450) {
+    const out = await router.chat({ system, user: JSON.stringify({ question: safeText(maskPII(question), 400), CONTEXT: ctx }), maxTokens, timeoutMs: 20_000 });
     const text = cleanAnswer(out.text);
     if (text.length < 8) throw new Error("AI empty");
     return { text, provider: out.provider };
@@ -458,7 +458,8 @@ export function createEagle({ db, ai, fetchImpl = (...a) => globalThis.fetch(...
   }
 
   /** @param {{question:string, user:{id:number}|null}} p */
-  async function ask({ question, user, dna = null }) {
+  // שלב 84: noAi = מצב בלי AI (רק המאגר המקומי); contextNote = תמצית שיחה ארוכה או הקשר מהעמוד, נשלח רק למודל; long = תשובה ארוכה
+  async function ask({ question, user, dna = null, noAi = false, contextNote = "", long = false }) {
     const q = clip(question, 400);
     const ctxOut = { dna: user && dna?.ready ? dna : null }; // שלב 70: פרופיל קבוצה (רק למחובר, ורק אם יש מספיק נתונים)
     const local = localAnswer(q, user, ctxOut);
@@ -468,18 +469,19 @@ export function createEagle({ db, ai, fetchImpl = (...a) => globalThis.fetch(...
     const personal = ["week", "safety", "hello", "emergency", "clarify"].includes(local.topic) || /^write-/.test(local.topic || ""); // כתיבה: הרשימות והכפתורים מהמאגרים, לא מנוסחים מחדש
     const field = local.topic === "field";
     // מודל: רק כשיש ספק זמין, משתמש מחובר, השאלה לא אישית ולא בטיחותית, ויש הצדקה (אין תשובה בטוחה, שאלת ייעוץ, או מצב בשטח שכדאי לנסח אנושית)
-    const wantsAi = router.ready() && !!user && !personal && (!ctxOut.confident || ADVICE.test(q) || field);
+    const wantsAi = !noAi && router.ready() && !!user && !personal && (!ctxOut.confident || ADVICE.test(q) || field);
     if (!wantsAi) return base;
     if (aiLeft(user.id) <= 0) return { ...base, capped: true };
 
-    const ck = `${ctxOut.dna ? `d${user.id}${ctxOut.dna.sig}:` : ""}${field ? "f:" : ""}${norm(q)}`; // עם פרופיל: מפתח נפרד למשתמש, כדי שתשובה מכוונת לא תוגש לאחר
+    const ck = `${ctxOut.dna ? `d${user.id}${ctxOut.dna.sig}:` : ""}${field ? "f:" : ""}${long ? "l:" : ""}${contextNote ? `c${contextNote.length}:` : ""}${norm(q)}`; // עם פרופיל: מפתח נפרד למשתמש, כדי שתשובה מכוונת לא תוגש לאחר
     const hit = cache.get(ck);
     if (hit && Date.now() - hit.at < CACHE_MS) return { ...base, answer: hit.text, source: "ai", cached: true };
     try {
       const ctx = field
         ? { situation: { signals: ctxOut.ia?.signals ?? [], minutes: ctxOut.ia?.minutes || null, kids: ctxOut.ia?.kids || null }, localPlan: local.answer, candidateGames: (local.cards || []).map((c) => ({ title: safeText(c.title, 80), details: safeText(c.meta, 80), how: safeText(c.text, 220) })) }
         : buildContext(ctxOut.hits ?? [], ctxOut.methods?.length ? ctxOut.methods : METHODS.slice(0, 0), ctxOut.values ?? [], ctxOut.cards ?? []);
-      const out = await callModel(q, ctx, (field ? FIELD_SYSTEM : SYSTEM) + dnaSystemLine(ctxOut.dna));
+      if (contextNote) ctx.conversation = safeText(maskPII(contextNote), 400);
+      const out = await callModel(q, ctx, (field ? FIELD_SYSTEM : SYSTEM) + dnaSystemLine(ctxOut.dna), long ? 700 : 450);
       charge(user.id);
       if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
       cache.set(ck, { at: Date.now(), text: out.text });

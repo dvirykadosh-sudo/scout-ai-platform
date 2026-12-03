@@ -42,6 +42,31 @@ export function lev(a, b, max = 2) {
   return prev[b.length];
 }
 
+// שלב 84: שורש משוער, כדי ש"מתנדבים" ימצא "התנדבות" ו"מקשיבים" ימצא "הקשבה"
+const FINF = { ך: "כ", ם: "מ", ן: "נ", ף: "פ", ץ: "צ" };
+const foldF = (s) => norm(s).replace(/[ךםןףץ]/g, (c) => FINF[c]);
+const VERB_PREFIX = ["מת", "הת", "נת", "ית", "תת", "את", "מ", "נ", "ת", "י", "א", "ה"];
+/** שורש משוער (3 אותיות) למילה עברית: מסירים קידומות וסיומות, אמות קריאה וקידומות בניין. null אם לא בטוח. */
+export function rootOf(word) {
+  const n = norm(word);
+  if (!/^[א-ת]{4,}$/.test(n)) return null;
+  // הצורה הקצרה ביותר אחרי הסרת קידומת וסיומת (stems עובד על אותיות סופיות, ולכן לפני fold)
+  const pre = n.match(/^(וה|וב|ול|ומ|ה|ו|ב|ל)(?=[א-ת]{4,})/)?.[0] ?? "";
+  const base = n.slice(pre.length);
+  let w = foldF(stems(base).filter((f) => base.startsWith(f)).sort((a, b) => a.length - b.length).find((f) => f.length >= 3) ?? base);
+  for (const p of VERB_PREFIX) {
+    if (w.startsWith(p) && w.length - p.length >= 3) {
+      w = w.slice(p.length);
+      break;
+    }
+  }
+  // התפעל עם שיכול: "משתולל" → "שתולל" → "שולל"
+  w = w.replace(/^([שסצז])[תט]/, "$1");
+  const core = w[0] + w.slice(1).replace(/[וי]/g, "");
+  const r = core.replace(/(ות|ימ|ה|ת)$/, "");
+  return r.length === 3 ? r : core.length === 3 ? core : null;
+}
+
 /** מרחיב מילת חיפוש לרשימת חלופות עם משקל (1 = מדויק). */
 export function expandToken(t) {
   const alts = new Map([[t, 1]]);
@@ -50,6 +75,11 @@ export function expandToken(t) {
     const k = skeleton(a);
     if (!alts.has(k)) alts.set(k, 0.85);
     for (const syn of SYN.get(k) || []) if (!alts.has(syn)) alts.set(syn, 0.6);
+  }
+  // שלב 84: השורש (רק במילים של 5 אותיות ומעלה, במשקל נמוך, כדי לא להציף)
+  if (t.length >= 5) {
+    const r = rootOf(t);
+    if (r && !alts.has(r)) alts.set(r, 0.5);
   }
   return alts;
 }

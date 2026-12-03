@@ -23,12 +23,38 @@ export const norm = (s) =>
 
 const OPT_OUT = new Set(["הסר", "הסרה", "הסירו", "תסירו", "stop", "עצור", "הפסק", "unsubscribe"]);
 const OPT_IN = new Set(["הצטרף", "חזרה", "התחל", "start", "הצטרפות"]);
+// שלב 79: מילות תשובה בארבע שפות (עברית, ערבית, רוסית, אנגלית). ספרות 1/2/3 עובדות תמיד.
 const ANSWERS = {
-  yes: ["1", "כן", "מגיע", "מגיעה", "בא", "באה", "אגיע", "נגיע", "אישור", "מאשר", "מאשרת"],
-  no: ["2", "לא", "לא מגיע", "לא מגיעה", "לא אוכל", "לא אגיע", "לא נגיע", "מבטל", "מבטלת"],
-  maybe: ["3", "אולי", "לא בטוח", "לא בטוחה", "עוד לא יודע", "עוד לא יודעת"],
+  yes: ["1", "כן", "מגיע", "מגיעה", "בא", "באה", "אגיע", "נגיע", "אישור", "מאשר", "מאשרת", "מאשרים", "אישרתי", "אושר",
+    "نعم", "موافق", "موافقة", "да", "согласен", "согласна", "разрешаю", "yes", "ok", "okay", "approve", "approved"],
+  no: ["2", "לא", "לא מגיע", "לא מגיעה", "לא אוכל", "לא אגיע", "לא נגיע", "מבטל", "מבטלת",
+    "لا", "غير موافق", "нет", "не согласен", "не согласна", "no", "not approved"],
+  maybe: ["3", "אולי", "לא בטוח", "לא בטוחה", "עוד לא יודע", "עוד לא יודעת",
+    "ربما", "возможно", "может быть", "maybe", "not sure"],
 };
-const ACK = { yes: "תודה! רשמתי שאתם מגיעים ✅", no: "תודה על העדכון, רשמתי שלא תגיעו.", maybe: "רשמתי: אולי. עדכנו כשתדעו 🙂" };
+// אישור הגעה (rsvp) ובקשת אישור הורים (approval), בכל שפה
+const ACKS = {
+  rsvp: {
+    he: { yes: "תודה! רשמתי שאתם מגיעים ✅", no: "תודה על העדכון, רשמתי שלא תגיעו.", maybe: "רשמתי: אולי. עדכנו כשתדעו 🙂" },
+    ar: { yes: "شكراً! سجّلنا أنكم قادمون ✅", no: "شكراً على إبلاغنا، سجّلنا أنكم لن تحضروا.", maybe: "سجّلنا: ربما. أخبرونا عندما تعرفون 🙂" },
+    ru: { yes: "Спасибо! Записали, что вы придёте ✅", no: "Спасибо, что сообщили. Записали, что вы не придёте.", maybe: "Записали: возможно. Сообщите, когда решите 🙂" },
+    en: { yes: "Thank you! We've noted that you're coming ✅", no: "Thanks for letting us know. We've noted that you won't come.", maybe: "Noted: maybe. Let us know when you decide 🙂" },
+  },
+  approval: {
+    he: { yes: "תודה! רשמתי את אישורכם ✅", no: "תודה על העדכון, רשמתי שאין אישור.", maybe: "רשמתי שעוד לא החלטתם. נשמח לתשובה בהקדם 🙂" },
+    ar: { yes: "شكراً! سجّلنا موافقتكم ✅", no: "شكراً على إبلاغنا، سجّلنا عدم الموافقة.", maybe: "سجّلنا أنكم لم تقرّروا بعد. نرجو الرد قريباً 🙂" },
+    ru: { yes: "Спасибо! Записали ваше согласие ✅", no: "Спасибо, что сообщили. Записали, что согласия нет.", maybe: "Записали, что вы ещё не решили. Будем рады ответу 🙂" },
+    en: { yes: "Thank you! We've noted your approval ✅", no: "Thanks for letting us know. We've noted that there is no approval.", maybe: "Noted that you haven't decided yet. We'd appreciate an answer soon 🙂" },
+  },
+};
+/** שפת הטקסט לפי הכתב: ערבית, רוסית (קירילי), עברית, אנגלית (לטינית). ברירת מחדל: עברית. */
+export function scriptOf(...texts) {
+  const t = texts.filter(Boolean).join(" ");
+  const c = { ar: (t.match(/[؀-ۿ]/g) || []).length, ru: (t.match(/[Ѐ-ӿ]/g) || []).length, he: (t.match(/[א-ת]/g) || []).length, en: (t.match(/[A-Za-z]/g) || []).length };
+  const best = Object.entries(c).sort((x, y) => y[1] - x[1])[0];
+  return best[1] > 0 ? best[0] : "he";
+}
+const ackFor = (kind, lang, answer) => (ACKS[kind] ?? ACKS.rsvp)[lang]?.[answer] ?? ACKS.rsvp.he[answer];
 
 /** מזהה תשובת אישור הגעה: מספר/מילה בלבד, או תחילת משפט קצר. */
 export function parseRsvp(text) {
@@ -141,15 +167,16 @@ export function handleInbound(db, settings, msg, deps = {}) {
     const pending = repo.pendingRsvpJob(db, sender.id, new Date(nowMs - 4 * 86_400_000).toISOString());
     const ans = pending && parseRsvp(text);
     if (ans) {
-      repo.setRsvp(db, pending.eventKey, sender.id, ans);
+      repo.setRsvp(db, pending.eventKey, sender.id, ans, "chat");
       store("rsvp");
-      return { handled: "rsvp", answer: ans, replyJobId: reply(sender, ACK[ans]).id };
+      const kind = repo.eventByKey(db, pending.eventKey)?.kind ?? "rsvp";
+      return { handled: "rsvp", answer: ans, replyJobId: reply(sender, ackFor(kind, scriptOf(pending.body, text), ans)).id };
     }
     const keyed = parseRsvpKeyed(text);
     if (keyed && repo.eventByKey(db, keyed.key)) {
-      repo.setRsvp(db, keyed.key, sender.id, keyed.answer);
+      repo.setRsvp(db, keyed.key, sender.id, keyed.answer, "link");
       store("rsvp");
-      return { handled: "rsvp", answer: keyed.answer, replyJobId: reply(sender, ACK[keyed.answer]).id };
+      return { handled: "rsvp", answer: keyed.answer, replyJobId: reply(sender, ackFor(repo.eventByKey(db, keyed.key)?.kind ?? "rsvp", "he", keyed.answer)).id };
     }
   }
 

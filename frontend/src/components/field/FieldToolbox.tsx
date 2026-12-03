@@ -7,6 +7,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, api, errorMessage } from "@/lib/api";
 import { groupsForSize, parseNames, parseSse, rmsToLevel, smooth, splitGroups } from "@/lib/field";
+import { SPLIT_KEY, SPLIT_MAX, addSplit, splitText, whatsappUrl, type SavedSplit } from "@/lib/field78";
+import { useField78Optional, type AlertKind } from "../field78/Field78Provider";
+import { uid, useLocal } from "../field78/store";
 import { useAuth, useToast } from "../Providers";
 
 export interface TeamSnap {
@@ -164,14 +167,30 @@ function NoiseMeter() {
   );
 }
 
+const ALERT_KINDS: readonly string[] = ["incident", "all_clear", "headcount_mismatch", "departed"];
+
 const rnd = (): number => {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
   return a[0] / 4294967296;
 };
 
+const cleanSplits = (raw: unknown): SavedSplit[] =>
+  Array.isArray(raw)
+    ? raw
+        .filter(
+          (x): x is SavedSplit =>
+            !!x && typeof x.id === "string" && typeof x.at === "number" && typeof x.label === "string" && Array.isArray(x.groups) && x.groups.every((g: unknown) => Array.isArray(g) && g.every((n) => typeof n === "string")),
+        )
+        .slice(0, SPLIT_MAX)
+        .reduce<SavedSplit[]>((l, x) => addSplit(l, x), [])
+    : [];
+
 function GroupSplitter() {
   const toast = useToast();
+  const f78 = useField78Optional();
+  const [saved, setSaved] = useLocal<SavedSplit[]>(SPLIT_KEY, [], cleanSplits);
+  const [label, setLabel] = useState("");
   const [raw, setRaw] = useState("");
   const [count, setCount] = useState(20);
   const [by, setBy] = useState<"groups" | "size">("groups");
@@ -203,9 +222,34 @@ function GroupSplitter() {
     }
   };
 
+  const save = () => {
+    if (!out) return;
+    setSaved((l) => addSplit(l, { id: uid(), at: Date.now(), label: label || "חלוקה", groups: out }));
+    f78?.log("split", `נשמרה חלוקה לקבוצות (${out.length} קבוצות)`);
+    setLabel("");
+    toast("החלוקה נשמרה במכשיר הזה", { kind: "success" });
+  };
+  const share = async (text: string) => {
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ text });
+        f78?.log("split", "החלוקה שותפה עם הצוות");
+        return;
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("החלוקה הועתקה, אפשר להדביק בקבוצת הצוות", { kind: "success" });
+    } catch {
+      toast("לא הצלחתי לשתף. אפשר לסמן ולהעתיק ידנית", { kind: "error" });
+    }
+  };
+
   return (
     <div className="f69-body">
-      <p className="hint">החלוקה אקראית והוגנת: גדלי הקבוצות נבדלים לכל היותר באחד. השמות נשארים במכשיר הזה בלבד ולא נשמרים.</p>
+      <p className="hint">החלוקה אקראית והוגנת: גדלי הקבוצות נבדלים לכל היותר באחד. השמות נשארים במכשיר הזה ולא נשלחים לשרת שלנו. הם נשמרים רק אם תבחרו &quot;שמירה במכשיר&quot;, ואז רק בדפדפן הזה.</p>
       <label className="f69-field">
         <span>שמות (שורה לכל משתתף, לא חובה)</span>
         <textarea rows={4} value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="אם משאירים ריק, מחלקים מספרים" />
@@ -249,6 +293,51 @@ function GroupSplitter() {
         )}
       </div>
       {out && (
+        <>
+          <div className="f78-inline">
+            <label className="f69-field">
+              <span>שם החלוקה (לשמירה)</span>
+              <input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
+            </label>
+            <button type="button" className="btn field-btn" onClick={save}>
+              שמירה במכשיר
+            </button>
+          </div>
+          <div className="actions">
+            <button type="button" className="btn field-btn" onClick={() => void share(splitText(label, out))}>
+              שיתוף לצוות
+            </button>
+            <a className="btn field-btn" href={whatsappUrl(splitText(label, out))} target="_blank" rel="noopener noreferrer">
+              שליחה בוואטסאפ
+            </a>
+          </div>
+          <p className="hint">השיתוף נעשה דרך האפליקציה שתבחרו (וואטסאפ, הודעות וכדומה). השמות לא עוברים דרך השרת שלנו.</p>
+        </>
+      )}
+      {saved.length > 0 && (
+        <>
+          <h3 className="section-title">חלוקות שמורות במכשיר</h3>
+          <ul className="plain-list f78-rows" aria-label="חלוקות שמורות">
+            {saved.map((sv) => (
+              <li key={sv.id}>
+                <span>{sv.label}</span>
+                <span className="actions">
+                  <button type="button" className="btn btn-small" onClick={() => setOut(sv.groups)}>
+                    הצגה
+                  </button>
+                  <button type="button" className="btn btn-small" onClick={() => void share(splitText(sv.label, sv.groups))}>
+                    שיתוף
+                  </button>
+                  <button type="button" className="btn btn-small btn-danger" onClick={() => setSaved((l) => l.filter((x) => x.id !== sv.id))} aria-label={`מחיקת החלוקה ${sv.label}`}>
+                    מחיקה
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {out && (
         <ol className="f69-groups" aria-label="הקבוצות">
           {out.map((g, i) => (
             <li key={i}>
@@ -271,6 +360,10 @@ interface RoomState extends TeamSnap {
 function TeamSync({ activityId, snapshot, onRemote, onUnlock }: { activityId: number; snapshot: TeamSnap; onRemote: (s: TeamSnap) => void; onUnlock: () => void }) {
   const { token } = useAuth();
   const toast = useToast();
+  const f78 = useField78Optional();
+  const f78Ref = useRef(f78);
+  f78Ref.current = f78;
+  const setRoom78 = f78?.setRoom;
   const [phase, setPhase] = useState<"idle" | "connecting" | "live">("idle");
   const [code, setCode] = useState("");
   const [typed, setTyped] = useState("");
@@ -295,6 +388,12 @@ function TeamSync({ activityId, snapshot, onRemote, onUnlock }: { activityId: nu
   remoteRef.current = onRemote;
   const lastRemote = useRef<{ idx: number; running: boolean } | null>(null);
 
+  // שלב 78: מי שמחובר בפועל לחדר יכול לשדר התראת אירוע. בזמן חיבור מחדש אין חדר.
+  useEffect(() => {
+    setRoom78?.(phase === "live" && code ? { code, cid: cid.current } : null);
+  }, [phase, code, setRoom78]);
+  useEffect(() => () => setRoom78?.(null), [setRoom78]);
+
   const stop = useCallback(() => {
     abort.current?.abort();
     abort.current = null;
@@ -318,7 +417,7 @@ function TeamSync({ activityId, snapshot, onRemote, onUnlock }: { activityId: nu
       setCode(c);
       setPhase("connecting");
       const handle = (event: string, raw: string) => {
-        let d: { members?: number; state?: RoomState | null; activityId?: number; by?: string } & Partial<RoomState>;
+        let d: { members?: number; state?: RoomState | null; activityId?: number; by?: string; kind?: string; at?: number; alert?: { kind?: string; at?: number } } & Partial<RoomState>;
         try {
           d = JSON.parse(raw);
         } catch {
@@ -334,6 +433,9 @@ function TeamSync({ activityId, snapshot, onRemote, onUnlock }: { activityId: nu
           }
           setPhase("live");
           if (d.state) apply(d.state);
+          if (d.alert?.kind === "incident" && typeof d.alert.at === "number") f78Ref.current?.onIncoming({ kind: "incident", at: d.alert.at }, true);
+        } else if (event === "incident" && typeof d.at === "number" && ALERT_KINDS.includes(d.kind as AlertKind)) {
+          f78Ref.current?.onIncoming({ kind: d.kind as AlertKind, at: d.at });
         } else if (event === "state" && d.by !== cid.current && typeof d.idx === "number") {
           apply({ idx: d.idx, running: !!d.running, remaining: Number(d.remaining) || 0 });
         } else if (event === "closed") {

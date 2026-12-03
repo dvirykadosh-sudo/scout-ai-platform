@@ -9,7 +9,7 @@ let live = { bridgeId: null, state: "offline", qr: null, qrAt: 0, account: null,
 let groups = { at: 0, items: [] };
 
 /** מקבל פעימת חיים מהגשר. מחזיר את המצב שנשמר. */
-export function reportState(bridgeId, { state, qr, account, version }, now = Date.now()) {
+export function reportState(bridgeId, { state, qr, account, version, localBook }, now = Date.now()) {
   const st = STATES.has(state) ? state : "disconnected";
   const hasQr = st === "qr" && typeof qr === "string" && qr.length > 10 && qr.length <= 90_000;
   live = {
@@ -20,6 +20,7 @@ export function reportState(bridgeId, { state, qr, account, version }, now = Dat
     account: st === "connected" && account ? { hint: String(account.hint || "").slice(0, 12), name: String(account.name || "").slice(0, 40) } : null,
     version: version ? String(version).slice(0, 20) : null,
     seenAt: now,
+    localBook: Number.isInteger(localBook) && localBook >= 0 ? localBook : null,
   };
   return live;
 }
@@ -29,7 +30,7 @@ export function liveStatus(now = Date.now()) {
   const stale = !live.seenAt || now - live.seenAt > STALE_MS;
   const state = stale ? "offline" : live.state;
   const qrFresh = state === "qr" && live.qr && now - live.qrAt <= QR_TTL_MS;
-  return { state, bridgeId: live.bridgeId, qr: qrFresh ? live.qr : null, account: state === "connected" ? live.account : null, version: live.version, lastSeenMs: live.seenAt ? now - live.seenAt : null };
+  return { state, bridgeId: live.bridgeId, qr: qrFresh ? live.qr : null, account: state === "connected" ? live.account : null, version: live.version, localBook: live.localBook ?? null, lastSeenMs: live.seenAt ? now - live.seenAt : null };
 }
 
 export const bridgeIsUp = (now = Date.now()) => liveStatus(now).state === "connected";

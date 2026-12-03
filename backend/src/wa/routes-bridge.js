@@ -15,6 +15,7 @@ const heartbeat = z.object({
   qr: qrField.optional(),
   account: z.object({ hint: z.string().max(12).optional(), name: z.string().max(40).optional() }).optional(),
   version: z.string().max(20).optional(),
+  localBook: z.number().int().min(0).max(100_000).optional(), // שלב 79: כמה מספרים מקומיים יש בספר הטלפונים של הגשר (רק מספר, לא תוכן)
 });
 const result = z.object({ jobId: z.number().int(), ok: z.boolean(), error: z.string().max(300).optional(), permanent: z.boolean().optional() });
 const inbound = z.object({ id: z.string().max(120).optional(), from: z.string().max(60), isGroup: z.boolean().optional(), groupId: z.string().max(60).optional(), text: z.string().max(4000), name: z.string().max(60).optional() });

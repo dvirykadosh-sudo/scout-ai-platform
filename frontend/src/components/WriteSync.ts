@@ -11,6 +11,7 @@ import { mergeBlocks, mergeFields } from "@/lib/blockmerge";
 import { limitProblems, recoveryPlan, type LimitProblem, type LocalBuffer, type W75Snap } from "@/lib/write75";
 import { useToast } from "./Providers";
 import type { Doc, Snap, useHistory } from "./WriteParts";
+import { idbDel, idbGet, idbPut } from "@/lib/s85/idb";
 
 export type SyncStatus = "saved" | "saving" | "dirty" | "offline" | "error" | "conflict" | "limits";
 export type Recover = null | { kind: "restore"; snap: Snap } | { kind: "merge"; snap: Snap; conflicts: string[]; mineChanged: number } | { kind: "conflict"; mine: Snap; theirs: Snap };
@@ -69,6 +70,7 @@ export function useDocSync({ initial, token, h, team, getCid }: Opts) {
     } catch {
       /* אחסון חסום */
     }
+    void idbDel("drafts", bufKey(id));
   }, [id]);
 
   /** כותב את הנוסח שעוד לא הגיע לשרת למכשיר, יחד עם נקודת המוצא שלו */
@@ -80,6 +82,12 @@ export function useDocSync({ initial, token, h, team, getCid }: Opts) {
       localStorage.setItem(bufKey(id), JSON.stringify(b));
     } catch {
       /* אין מקום: השמירה בשרת עדיין פועלת */
+    }
+    // שלב 85: עותק גם ב-IndexedDB (יותר מקום, ושורד גם כשהאחסון המקומי מתמלא או נמחק)
+    try {
+      void idbPut("drafts", { key: bufKey(id), value: { rev: rev.current, snap: asW(hr.current.current.current), base: asW(baseRef.current.snap), at: Date.now() } });
+    } catch {
+      /* ignore */
     }
   }, [id]);
 
@@ -234,9 +242,29 @@ export function useDocSync({ initial, token, h, team, getCid }: Opts) {
 
   // נוסח שלא הגיע לשרת (סגירה פתאומית, נפילת חיבור או מסמך שהשתנה בינתיים)
   useEffect(() => {
+    // שלב 85: אם אין נוסח באחסון המקומי (נמחק, התמלא או קרס הדפדפן), מנסים את העותק ב-IndexedDB
+    const fromIdb = async () => {
+      const d = await idbGet<{ key: string; value: LocalBuffer }>("drafts", bufKey(id));
+      if (!d?.value) return;
+      try {
+        localStorage.setItem(bufKey(id), JSON.stringify(d.value));
+      } catch {
+        /* ignore */
+      }
+      const b = d.value;
+      if (!b.snap || !Array.isArray(b.snap.blocks) || typeof b.rev !== "number") return;
+      const plan = recoveryPlan(b, { rev: initial.rev, snap: asW(toSnap(initial)) }, { blocks: mergeBlocks, fields: mergeFields });
+      if (plan.kind === "none") void idbDel("drafts", bufKey(id));
+      else if (plan.kind === "restore") setRecover({ kind: "restore", snap: asSnap(plan.snap) });
+      else if (plan.kind === "merge") setRecover({ kind: "merge", snap: asSnap(plan.snap), conflicts: plan.conflicts, mineChanged: plan.mineChanged });
+      else setRecover({ kind: "conflict", mine: asSnap(plan.mine), theirs: asSnap(plan.theirs) });
+    };
     try {
       const raw = localStorage.getItem(bufKey(id));
-      if (!raw) return;
+      if (!raw) {
+        void fromIdb();
+        return;
+      }
       const b = JSON.parse(raw) as LocalBuffer;
       if (!b || !b.snap || !Array.isArray(b.snap.blocks) || typeof b.rev !== "number") {
         localStorage.removeItem(bufKey(id));

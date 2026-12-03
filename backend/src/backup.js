@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
+import { scrubSensitive } from "./field78-schema.js";
 
 export const BACKUP_NAME = /^scout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(-\d+)?\.db$/;
 
@@ -26,6 +27,8 @@ export function createBackup(db, dir, keep = config.backupKeep) {
   for (let i = 1; fs.existsSync(path.join(dir, name)); i++) name = `scout-${stamp}-${i}.db`;
   const file = path.join(dir, name);
   db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  // שלב 78: הצהרות הורים וקישורי מיקום זמניים לא נשמרים בגיבויים
+  scrubSensitive(file);
   // keep only the newest `keep` files
   for (const old of listBackups(dir).slice(Math.max(1, keep))) fs.rmSync(path.join(dir, old.name), { force: true });
   const st = fs.statSync(file);

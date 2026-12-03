@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { Insights } from "@/components/lux/Insights";
+import { Suspense } from "react";
+import { InsightsHub } from "@/components/ins81/InsightsHub";
 
-export const metadata: Metadata = { title: "תובנות ומגמות", description: "מפת חום, ערכים ומתודות: מה עשיתם השנה, במבט אחד." };
+export const metadata: Metadata = {
+  title: "תובנות ומגמות",
+  description: "דשבורד אישי לפי תקופה, תובנה שבועית, מה עובד, השוואה לשבט בלי שמות, יעדים חינוכיים, דוח חודשי לרכז וסיכום שנה.",
+};
 
 export default function InsightsPage() {
-  return <Insights />;
+  return (
+    <Suspense fallback={null}>
+      <InsightsHub />
+    </Suspense>
+  );
 }

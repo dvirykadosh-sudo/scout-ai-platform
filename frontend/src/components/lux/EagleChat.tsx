@@ -46,6 +46,11 @@ export interface Reply {
   source?: "local" | "ai";
   capped?: boolean;
   topic?: string;
+  /** שלב 84: מאיפה התשובה, תווית למצב בלי AI, וסימון שטקסט חשוד הוסר */
+  sources?: { kind: string; title: string; href: string | null }[];
+  label?: string;
+  guarded?: boolean;
+  cached?: boolean;
 }
 export interface Msg {
   id: number;
@@ -61,10 +66,18 @@ export interface Msg {
   capped?: boolean;
   understood?: string;
   error?: boolean;
+  sources?: Reply["sources"];
+  label?: string;
+  guarded?: boolean;
+  topic?: string;
+  /** השאלה שעליה ענתה ההודעה (לאגודל) */
+  q?: string;
+  vote?: 1 | -1;
 }
 interface Info {
   starters: string[];
   ai: boolean;
+  noAi?: boolean;
 }
 
 const FALLBACK_STARTERS = ["תכתוב לי פעולה על אחריות לכיתה ו' 45 דקות", "שאלות לדיון על כבוד הדדי", "משחק היכרות קצר בלי ציוד", "איך מפעילים מצב במה?", "יש לך פעולה על אחריות?"];
@@ -74,8 +87,38 @@ const MAX = 400;
 const safeHref = (h: string) => (/^\/(?!\/)[\w\-./?=&#%+]*$/.test(h) ? h : null);
 
 /** מצב השיחה. נשמר ב-Mascot כדי שלא יאבד כשסוגרים ופותחים את החלון או עוברים עמוד. */
+/** שלב 84: העדפות שיחה במכשיר (תשובה קצרה, בלי AI). אם האחסון חסום, ברירת מחדל */
+const PREF_KEY = "scout.maoz.prefs";
+const readPrefs = (): { short: boolean; local: boolean } => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PREF_KEY) ?? "{}");
+    return { short: !!v.short, local: !!v.local };
+  } catch {
+    return { short: false, local: false };
+  }
+};
+/** הפעולה שבעמוד (אם המדריך צופה בפעולה), כדי שמעוז יבין "כמה זמן זה לוקח?" */
+const pageActivity = (): number | undefined => {
+  if (typeof window === "undefined") return undefined;
+  const m = /^\/library\/(\d+)/.exec(window.location.pathname);
+  return m ? Number(m[1]) : undefined;
+};
+
 export function useEagleChat(token: string | null) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [prefs, setPrefsState] = useState(() => (typeof window === "undefined" ? { short: false, local: false } : readPrefs()));
+  const setPrefs = useCallback((p: { short: boolean; local: boolean }) => {
+    setPrefsState(p);
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify(p));
+    } catch {
+      /* אחסון חסום: ההעדפה נשמרת רק לשיחה הזו */
+    }
+  }, []);
+  const msgsRef = useRef<Msg[]>([]);
+  useEffect(() => {
+    msgsRef.current = msgs;
+  }, [msgs]);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<Info | null>(null);
   const id = useRef(0);
@@ -101,10 +144,17 @@ export function useEagleChat(token: string | null) {
       const ac = new AbortController();
       abort.current = ac;
       try {
-        const r = await api<Reply>("/api/lux/eagle/ask", { method: "POST", body: { q, ...dnaBody() }, token: token ?? undefined, signal: ac.signal });
+        // שלב 84: השאלות הקודמות בלבד (עד 10), אורך התשובה, מצב בלי AI והפעולה שבעמוד
+        const history = msgsRef.current
+          .filter((m) => m.role === "me")
+          .slice(-10)
+          .map((m) => ({ q: m.text }));
+        const page = pageActivity();
+        const body = { q, ...dnaBody(), length: prefs.short ? "short" : "long", ...(prefs.local ? { mode: "local" } : {}), ...(history.length ? { history } : {}), ...(page ? { page } : {}) };
+        const r = await api<Reply>("/api/lux/eagle/ask", { method: "POST", body, token: token ?? undefined, signal: ac.signal });
         setMsgs((m) => [
           ...m,
-          { id: ++id.current, role: "eagle", text: r.answer, items: r.items, actions: r.actions, note: r.note, links: r.links, cards: r.cards, suggestions: r.suggestions?.slice(0, 3), ai: r.source === "ai", capped: r.capped, understood: r.understood },
+          { id: ++id.current, role: "eagle", text: r.answer, items: r.items, actions: r.actions, note: r.note, links: r.links, cards: r.cards, suggestions: r.suggestions?.slice(0, 3), ai: r.source === "ai", capped: r.capped, understood: r.understood, sources: r.sources, label: r.label, guarded: r.guarded, topic: r.topic, q },
         ]);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -114,7 +164,21 @@ export function useEagleChat(token: string | null) {
         setBusy(false);
       }
     },
-    [busy, token],
+    [busy, token, prefs],
+  );
+
+  /** שלב 84: אגודל לתשובה. נשלח פעם אחת לכל הודעה (אפשר לשנות), והשרת לומד ממנו */
+  const vote = useCallback(
+    async (m: Msg, v: 1 | -1) => {
+      if (!m.q) return;
+      setMsgs((all) => all.map((x) => (x.id === m.id ? { ...x, vote: v } : x)));
+      try {
+        await api("/api/n84/feedback", { method: "POST", token: token ?? undefined, body: { q: m.q, topic: m.topic ?? "", source: m.ai ? "ai" : "local", vote: v } });
+      } catch {
+        /* אגודל הוא בונוס */
+      }
+    },
+    [token],
   );
 
   /** יצירת טיוטה בעורך מתוך תשובה. מחזיר את הכתובת של המסמך החדש, או null (וההודעה מוצגת בשיחה). */
@@ -152,13 +216,14 @@ export function useEagleChat(token: string | null) {
     }
   }, [token, reset]);
 
-  return { msgs, busy, info, ask, reset, loadInfo, createDraft };
+  return { msgs, busy, info, ask, reset, loadInfo, createDraft, vote, prefs, setPrefs };
 }
 
 export type EagleChatState = ReturnType<typeof useEagleChat>;
 
 export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChatState; loggedIn: boolean; onBack: () => void; onClose: () => void }) {
-  const { msgs, busy, info, ask, reset, loadInfo, createDraft } = chat;
+  const { msgs, busy, info, ask, reset, loadInfo, createDraft, vote, prefs, setPrefs } = chat;
+  const [proof, setProof] = useState(false);
   const router = useRouter();
   const [drafting, setDrafting] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
@@ -220,7 +285,10 @@ export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChat
         <button type="button" className="eg-link" onClick={onBack}>
           <span aria-hidden="true">→</span> חזרה
         </button>
-        <strong id="eg-title">שאלו את מעוז</strong>
+        <strong id="eg-title">{proof ? "תיקון ניסוח" : "שאלו את מעוז"}</strong>
+        <button type="button" className="eg-link" aria-pressed={proof} onClick={() => setProof(!proof)}>
+          {proof ? "חזרה לשיחה" : "תיקון ניסוח"}
+        </button>
         {msgs.length > 0 && (
           <button type="button" className="eg-link" onClick={reset}>
             שיחה חדשה
@@ -231,6 +299,20 @@ export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChat
         </button>
       </div>
 
+      {proof ? (
+        <Proofread />
+      ) : (
+      <>
+      <div className="eg-prefs" role="group" aria-label="העדפות תשובה">
+        <label className="eg-pref">
+          <input type="checkbox" checked={prefs.short} onChange={(e) => setPrefs({ ...prefs, short: e.target.checked })} />
+          תשובות קצרות
+        </label>
+        <label className="eg-pref">
+          <input type="checkbox" checked={prefs.local || !!info?.noAi} disabled={!!info?.noAi} onChange={(e) => setPrefs({ ...prefs, local: e.target.checked })} />
+          בלי AI (רק מהמאגר)
+        </label>
+      </div>
       <div ref={list} className="eg-list" role="log" aria-live="polite" aria-relevant="additions" aria-labelledby="eg-title" tabIndex={0}>
         {msgs.length === 0 && (
           <div className="eg-hello">
@@ -249,6 +331,7 @@ export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChat
             <span className="sr-only">{m.role === "me" ? "אתם: " : "מעוז: "}</span>
             <p className="eg-text">{m.text}</p>
             {m.understood && <p className="eg-note">הבנתי: «{m.understood}»</p>}
+            {m.guarded && <p className="eg-note">הסרתי מהשאלה משפט שנראה כמו הוראה למערכת, ועניתי על השאר.</p>}
             {m.items && m.items.length > 0 && (
               <>
                 <ol className="eg-items">
@@ -315,6 +398,36 @@ export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChat
                 })}
               </div>
             )}
+            {m.sources && m.sources.length > 0 && (
+              <p className="eg-sources">
+                <span>מקורות: </span>
+                {m.sources.map((src, i) => {
+                  const h = src.href ? safeHref(src.href) : null;
+                  return (
+                    <span key={i}>
+                      {i > 0 && " · "}
+                      {h ? <Link href={h}>{src.title}</Link> : src.title}
+                    </span>
+                  );
+                })}
+              </p>
+            )}
+            {m.role === "eagle" && m.label && <p className="eg-note eg-label">{m.label}</p>}
+            {m.role === "eagle" && m.q && !m.error && (
+              <div className="eg-votes" role="group" aria-label="האם התשובה עזרה?">
+                <button type="button" className="eg-vote" aria-pressed={m.vote === 1} aria-label="התשובה עזרה" onClick={() => void vote(m, 1)}>
+                  <span aria-hidden="true">👍</span>
+                </button>
+                <button type="button" className="eg-vote" aria-pressed={m.vote === -1} aria-label="התשובה לא עזרה" onClick={() => void vote(m, -1)}>
+                  <span aria-hidden="true">👎</span>
+                </button>
+                {m.vote && (
+                  <span className="eg-note" role="status">
+                    {m.vote === 1 ? "תודה!" : "תודה. השאלה תגיע לצוות כדי לשפר את התשובה."}
+                  </span>
+                )}
+              </div>
+            )}
             {m.suggestions && m.suggestions.length > 0 && m.id === msgs[msgs.length - 1]?.id && (
               <div className="eg-chips">
                 {m.suggestions.map((s) => (
@@ -356,7 +469,58 @@ export function EagleChat({ chat, loggedIn, onBack, onClose }: { chat: EagleChat
           שליחה
         </button>
       </form>
+      </>
+      )}
       <p className="eg-privacy">אל תכתבו שמות או פרטים מזהים של חניכים. השיחה לא נשמרת ונעלמת ברענון. שאלה שמעוז לא ידע לענות עליה נרשמת בלי שם ובלי פרטים אישיים, כדי שנוסיף תשובה.</p>
+    </div>
+  );
+}
+
+/** שלב 84: תיקון ניסוח בעברית (כתיב ופיסוק) בפעולה אחת. מקומי בשרת, בלי AI, והטקסט לא נשמר. */
+function Proofread() {
+  const [text, setText] = useState("");
+  const [out, setOut] = useState<{ text: string; changes: string[] } | null>(null);
+  const [err, setErr] = useState("");
+  const [copied, setCopied] = useState(false);
+  const run = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr("");
+    try {
+      setOut(await api<{ text: string; changes: string[] }>("/api/n84/proofread", { method: "POST", body: { text } }));
+    } catch (x) {
+      setErr(x instanceof ApiError ? x.message : "לא הצלחתי לתקן כרגע");
+    }
+  };
+  return (
+    <div className="eg-list eg-proof">
+      <form onSubmit={run} className="eg-proof-form">
+        <label htmlFor="eg-proof-in">הדביקו טקסט (עד 5,000 תווים)</label>
+        <textarea id="eg-proof-in" rows={5} value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} dir="auto" />
+        <button type="submit" className="btn btn-small btn-primary" disabled={text.trim().length < 2}>
+          תיקון כתיב ופיסוק
+        </button>
+      </form>
+      {err && (
+        <p className="eg-note" role="alert">
+          {err}
+        </p>
+      )}
+      {out && (
+        <div className="eg-proof-out" role="status">
+          <p className="eg-note">{out.changes.length ? `תוקן: ${out.changes.join(" · ")}` : "לא מצאתי מה לתקן."}</p>
+          <p className="eg-text eg-proof-text">{out.text}</p>
+          <button
+            type="button"
+            className="eg-chip"
+            onClick={() => {
+              void navigator.clipboard?.writeText(out.text).then(() => setCopied(true));
+              window.setTimeout(() => setCopied(false), 2000);
+            }}
+          >
+            {copied ? "הועתק" : "העתקת הטקסט המתוקן"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

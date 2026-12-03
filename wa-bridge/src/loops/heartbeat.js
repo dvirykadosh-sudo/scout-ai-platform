@@ -4,7 +4,7 @@ import { sleep } from "../humanize.js";
 
 /** ctx: { adapter, client, log, flags, signal, onAuthError } */
 export function startHeartbeat(ctx, { intervalMs = 5000, groupsEveryMs = 10 * 60_000 } = {}) {
-  const { adapter, client, log, flags, signal, onAuthError } = ctx;
+  const { adapter, client, log, flags, signal, onAuthError, phonebook } = ctx;
   let poke = () => {};
   let lastGroups = 0;
   let wasConnected = false;
@@ -12,7 +12,7 @@ export function startHeartbeat(ctx, { intervalMs = 5000, groupsEveryMs = 10 * 60
 
   async function beat() {
     const s = adapter.getState();
-    const body = { state: s.state, version: flags.version || "1.0.0", ...(s.state === "qr" && s.qr ? { qr: s.qr } : {}), ...(s.account ? { account: s.account } : {}) };
+    const body = { state: s.state, version: flags.version || "1.0.0", ...(s.state === "qr" && s.qr ? { qr: s.qr } : {}), ...(s.account ? { account: s.account } : {}), ...(phonebook ? { localBook: phonebook.size() } : {}) };
     const res = await client.heartbeat(body);
     const was = flags.sendingEnabled !== false;
     flags.sendingEnabled = res?.sendingEnabled !== false;

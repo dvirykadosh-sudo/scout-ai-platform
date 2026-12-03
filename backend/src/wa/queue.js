@@ -11,7 +11,7 @@ const iso = (ms) => new Date(ms).toISOString();
 const MAX_AGE_REPLY_PRIORITY = 2;
 
 /** מוסיף משימה לתור. מחזיר { ok, id } או { ok:false, reason } (למשל: הוסר מהרשימה, התור מלא, כפילות). */
-export function enqueue(db, settings, { contact, waId, name, body, runAtMs = Date.now(), source = "manual", ruleId, eventKey, eventTitle, expectsRsvp, dedupeKey, priority = 5, createdBy }) {
+export function enqueue(db, settings, { contact, waId, name, body, runAtMs = Date.now(), source = "manual", ruleId, eventKey, eventTitle, expectsRsvp, dedupeKey, priority = 5, createdBy, urgent = false }) {
   const text = cleanText(body);
   if (!text) return { ok: false, reason: "empty" };
   if (String(body).length > MAX_BODY) return { ok: false, reason: "too_long" };
@@ -19,8 +19,9 @@ export function enqueue(db, settings, { contact, waId, name, body, runAtMs = Dat
   if (!to) return { ok: false, reason: "no_recipient" };
   if (contact?.optedOut && source !== "bot-optout") return { ok: false, reason: "opted_out" };
   if (repo.queuedCount(db) >= settings.maxQueue) return { ok: false, reason: "queue_full" };
+  if (urgent && repo.urgentSince(db, iso(Date.now() - 86_400_000)) >= (settings.urgentPerDay ?? 10)) return { ok: false, reason: "urgent_cap" };
   try {
-    const id = repo.insertJob(db, { contactId: contact?.id, waId: to, contactName: contact?.name ?? name, body: text, runAt: iso(runAtMs), source, ruleId, eventKey, eventTitle, expectsRsvp, dedupeKey, priority, createdBy });
+    const id = repo.insertJob(db, { contactId: contact?.id, waId: to, contactName: contact?.name ?? name, body: text, runAt: iso(runAtMs), source, ruleId, eventKey, eventTitle, expectsRsvp, dedupeKey, priority: urgent ? 1 : priority, urgent, createdBy });
     return { ok: true, id };
   } catch (e) {
     if (/UNIQUE/i.test(String(e?.message)) && dedupeKey) return { ok: false, reason: "duplicate" };
@@ -40,7 +41,7 @@ export function enqueueMany(db, settings, contacts, render, opts) {
   }
   return { created, skipped };
 }
-const REASON_HE = { empty: "הודעה ריקה", too_long: "הודעה ארוכה מדי", no_recipient: "אין נמען", opted_out: "הוסר מהרשימה", queue_full: "התור מלא", duplicate: "כבר נשלחה" };
+const REASON_HE = { empty: "הודעה ריקה", too_long: "הודעה ארוכה מדי", no_recipient: "אין נמען", opted_out: "הוסר מהרשימה", queue_full: "התור מלא", duplicate: "כבר נשלחה", urgent_cap: "מכסת ההודעות הדחופות להיום מלאה" };
 
 /** מצב הקצב הנוכחי (מונים, השהיה, עצירה) לפי המסד. */
 function paceState(db, nowMs) {

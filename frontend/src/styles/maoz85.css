@@ -1,0 +1,65 @@
+/* שלב 85 – נייד, PWA ועבודה בלי קליטה. נשען על הטוקנים של האתר (כהה, בהיר, ניגודיות גבוהה, חיסכון, תנועה מופחתת). */
+
+/* אינדיקטור חיבור קבוע (מופיע רק כשיש מה לומר) */
+.s85-net { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60; margin-inline: auto; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--panel, #1b1433); color: var(--text); border: 2px solid var(--line); box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6); font-weight: 600; }
+.s85-net.is-offline { border-color: var(--focus, #facc15); }
+.s85-net.is-back { border-color: var(--ok, #16a34a); }
+.s85-dot { inline-size: 12px; block-size: 12px; border-radius: 50%; flex: none; background: var(--ok, #16a34a); }
+.s85-net.is-offline .s85-dot { background: var(--focus, #facc15); }
+.s85-net > span:nth-child(2) { flex: 1; min-width: 0; }
+.s85-net-link { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding-inline: 8px; color: inherit; }
+.s85-update { position: fixed; inset-inline: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 61; margin-inline: auto; max-width: 560px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--panel, #1b1433); color: var(--text); border: 2px solid var(--accent, #f97316); }
+.s85-update > span { flex: 1 1 160px; }
+html.hc .s85-net, html.hc .s85-update { background: #000; border-color: #ffeb00; }
+
+/* עמוד "במכשיר" ומצב שטח מהמכשיר */
+.s85-sec { display: grid; gap: 10px; }
+.s85-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.s85-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.s85-item-t { display: grid; min-width: 0; flex: 1 1 200px; }
+.s85-item-t strong { overflow-wrap: anywhere; }
+.s85-item-t small { color: var(--muted); }
+.s85-reader { display: grid; gap: 8px; border: 2px solid var(--accent, #f97316); }
+.s85-stages { padding-inline-start: 1.2em; display: grid; gap: 10px; }
+.s85-stages h3 { margin: 0; font-size: 1.05rem; }
+.s85-stages p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.s85-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.s85-check input { width: 22px; height: 22px; min-width: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
+.s85-copy { font-weight: 700; }
+.s85-fieldlist { max-width: 720px; margin-inline: auto; display: grid; gap: 12px; padding: 16px; }
+.s85-fieldlink { display: grid; gap: 2px; text-align: start; width: 100%; min-height: 56px; }
+.s85-fieldlink small { font-weight: 400; opacity: 0.9; }
+.s85-own { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ניווט אגודל: הדוק התחתון מעל אזור הבית של הטלפון, ואזורי מגע של 44 פיקסלים לפחות */
+.sh-dock { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  .sh-dock-btn { min-width: 48px; min-height: 48px; }
+  .btn, .btn-small, .a11y-btn, .eg-chip, .eg-open, .q80-tab { min-height: 44px; }
+  .field-steps button { min-height: 48px; }
+}
+@media (display-mode: standalone) {
+  body { padding-top: env(safe-area-inset-top, 0px); }
+}
+
+/* עמודי שטח: גלילה חלקה ובלי "קפיצה" של כל הדף בקצה (overscroll), כדי שהחלקה בין שלבים לא תרענן את הדף */
+.field-root { overscroll-behavior: none; touch-action: pan-y; }
+html:has(.field-root) { overscroll-behavior: none; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html:has(.field-root) { scroll-behavior: auto; } }
+html[data-motion="off"]:has(.field-root), html[data-motion="calm"]:has(.field-root) { scroll-behavior: auto; }
+
+/* מצב שמש חזקה: רקע לבן, טקסט שחור ועבה, בלי שקיפויות. נגד בוהק בשטח */
+html.s85-sun, html.s85-sun body, html.s85-sun .field-root { background: #fff !important; color: #000 !important; transition: none !important; }
+html.s85-sun .field-mode *, html.s85-sun .field-center * { color: #000 !important; }
+html.s85-sun .field-mode, html.s85-sun .field-main, html.s85-sun .field-content, html.s85-sun .field-steps button, html.s85-sun .field-top { background: #fff !important; color: #000 !important; border-color: #000 !important; text-shadow: none !important; box-shadow: none !important; }
+html.s85-sun .field-content { font-size: 1.25em; font-weight: 600; line-height: 1.7; }
+html.s85-sun .field-timer span { color: #000 !important; font-weight: 900; }
+html.s85-sun .field-steps li.current button, html.s85-sun .field-steps li.current button * { background: #000 !important; color: #fff !important; }
+html.s85-sun .btn, html.s85-sun .a11y-btn { background: #fff !important; color: #000 !important; border: 2px solid #000 !important; }
+html.s85-sun .btn-primary, html.s85-sun .btn-primary * { background: #000 !important; color: #fff !important; }
+html.s85-sun .a11y-btn[aria-pressed="true"], html.s85-sun .a11y-btn[aria-pressed="true"] * { background: #000 !important; color: #fff !important; }
+html.s85-sun * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* מצב קל: מכשירים חלשים (נדלק לבד לפי זיכרון, מעבד או רשת 2G). בלי זכוכית, בלי אנימציות חוזרות ובלי אפקטים של סמן */
+html.lite *, html.lite *::before, html.lite *::after { animation-iteration-count: 1 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.lite * { transition-duration: 0.08s !important; }

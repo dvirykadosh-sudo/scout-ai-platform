@@ -24,7 +24,7 @@ export function CursorGlow() {
       cur = null;
     };
     const onMove = (e: PointerEvent) => {
-      if (document.documentElement.classList.contains("saver") || document.documentElement.classList.contains("hc")) return;
+      if (document.documentElement.classList.contains("saver") || document.documentElement.classList.contains("hc") || document.documentElement.classList.contains("lite")) return;
       const el = (e.target as Element | null)?.closest?.(".lux .glass, .lux .lux-glow") as HTMLElement | null;
       if (el !== cur) {
         clear();

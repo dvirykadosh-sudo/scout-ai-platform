@@ -61,10 +61,10 @@ export const updateTemplate = (db, id, t) => run(db, "UPDATE wa_templates SET na
 export const deleteTemplate = (db, id) => run(db, "DELETE FROM wa_templates WHERE id = ?", id).changes;
 
 // ───────────── תור ההודעות ─────────────
-export const jobOut = (r) => r && { id: r.id, contactId: r.contact_id, waId: r.wa_id, contactName: r.contact_name, body: r.body, status: r.status, priority: r.priority, runAt: r.run_at, attempts: r.attempts, maxAttempts: r.max_attempts, error: r.error, source: r.source, ruleId: r.rule_id, eventKey: r.event_key, eventTitle: r.event_title, expectsRsvp: !!r.expects_rsvp, createdBy: r.created_by, createdAt: r.created_at, sentAt: r.sent_at };
+export const jobOut = (r) => r && { id: r.id, contactId: r.contact_id, waId: r.wa_id, contactName: r.contact_name, body: r.body, status: r.status, priority: r.priority, runAt: r.run_at, attempts: r.attempts, maxAttempts: r.max_attempts, error: r.error, source: r.source, ruleId: r.rule_id, eventKey: r.event_key, eventTitle: r.event_title, expectsRsvp: !!r.expects_rsvp, urgent: !!r.urgent, leaseUntil: r.lease_until ?? null, createdBy: r.created_by, createdAt: r.created_at, sentAt: r.sent_at };
 export function insertJob(db, j) {
-  return Number(run(db, "INSERT INTO wa_jobs (contact_id, wa_id, contact_name, body, status, priority, run_at, max_attempts, source, rule_id, event_key, event_title, expects_rsvp, dedupe_key, created_by, created_at) VALUES (?,?,?,?, 'queued', ?,?,?,?,?,?,?,?,?,?,?)",
-    j.contactId ?? null, j.waId, j.contactName ?? null, j.body, j.priority ?? 5, j.runAt, j.maxAttempts ?? 3, j.source ?? "manual", j.ruleId ?? null, j.eventKey ?? null, j.eventTitle ?? null, j.expectsRsvp ? 1 : 0, j.dedupeKey ?? null, j.createdBy ?? null, now()).lastInsertRowid);
+  return Number(run(db, "INSERT INTO wa_jobs (contact_id, wa_id, contact_name, body, status, priority, run_at, max_attempts, source, rule_id, event_key, event_title, expects_rsvp, dedupe_key, urgent, created_by, created_at) VALUES (?,?,?,?, 'queued', ?,?,?,?,?,?,?,?,?,?,?,?)",
+    j.contactId ?? null, j.waId, j.contactName ?? null, j.body, j.priority ?? 5, j.runAt, j.maxAttempts ?? 3, j.source ?? "manual", j.ruleId ?? null, j.eventKey ?? null, j.eventTitle ?? null, j.expectsRsvp ? 1 : 0, j.dedupeKey ?? null, j.urgent ? 1 : 0, j.createdBy ?? null, now()).lastInsertRowid);
 }
 export const getJob = (db, id) => jobOut(one(db, "SELECT * FROM wa_jobs WHERE id = ?", id));
 export function listJobs(db, { status, contactId, source, eventKey, limit = 100, offset = 0 } = {}) {
@@ -82,7 +82,8 @@ export const markSent = (db, id) => run(db, "UPDATE wa_jobs SET status = 'sent',
 export const markFailed = (db, id, error) => run(db, "UPDATE wa_jobs SET status = 'failed', lease_until = NULL, error = ? WHERE id = ?", String(error ?? "").slice(0, 300), id).changes;
 export const requeue = (db, id, runAtIso, error) => run(db, "UPDATE wa_jobs SET status = 'queued', lease_until = NULL, bridge_id = NULL, run_at = ?, error = ? WHERE id = ?", runAtIso, String(error ?? "").slice(0, 300), id).changes;
 export const expiredLeases = (db, nowIso) => all(db, "SELECT * FROM wa_jobs WHERE status = 'leased' AND lease_until < ?", nowIso).map(jobOut);
-export const cancelJob = (db, id) => run(db, "UPDATE wa_jobs SET status = 'cancelled', lease_until = NULL WHERE id = ? AND status IN ('queued','failed')", id).changes;
+// ביטול משחרר גם את מפתח ההגנה מכפילות (שלב 79): הודעה שבוטלה לא יצאה, ולכן מותר לשלוח את אותו טקסט שוב מיד
+export const cancelJob = (db, id) => run(db, "UPDATE wa_jobs SET status = 'cancelled', lease_until = NULL, dedupe_key = NULL WHERE id = ? AND status IN ('queued','failed')", id).changes;
 export const retryJob = (db, id, runAtIso) => run(db, "UPDATE wa_jobs SET status = 'queued', attempts = 0, error = NULL, run_at = ? WHERE id = ? AND status = 'failed'", runAtIso, id).changes;
 export const skipJob = (db, id, why) => run(db, "UPDATE wa_jobs SET status = 'skipped', error = ? WHERE id = ? AND status = 'queued'", why, id).changes;
 export const queuedCount = (db) => one(db, "SELECT COUNT(*) AS c FROM wa_jobs WHERE status IN ('queued','leased')").c;
@@ -95,6 +96,8 @@ export const contactLastSent = (db, contactId) => one(db, "SELECT MAX(sent_at) A
 /** כמה אנשים שונים קיבלו (או עומדים לקבל) בדיוק את אותו טקסט ב-10 הדקות האחרונות: סימן ל"ספאם". */
 export const sameBodyRecipients = (db, body, sinceIso) => one(db, "SELECT COUNT(DISTINCT wa_id) AS c FROM wa_jobs WHERE body = ? AND status IN ('sent','leased') AND COALESCE(sent_at, created_at) >= ?", body, sinceIso).c;
 export const pendingRsvpJob = (db, contactId, sinceIso) => jobOut(one(db, "SELECT * FROM wa_jobs WHERE contact_id = ? AND expects_rsvp = 1 AND status = 'sent' AND sent_at >= ? ORDER BY sent_at DESC LIMIT 1", contactId, sinceIso));
+/** כמה הודעות דחופות נוצרו מאז (לתקרה היומית). מבוטלות לא נספרות. */
+export const urgentSince = (db, sinceIso) => one(db, "SELECT COUNT(*) AS c FROM wa_jobs WHERE urgent = 1 AND status != 'cancelled' AND created_at >= ?", sinceIso).c;
 export const purgeJobs = (db, bodyBeforeIso, rowBeforeIso) => {
   run(db, "UPDATE wa_jobs SET body = NULL WHERE created_at < ? AND body IS NOT NULL AND status IN ('sent','failed','cancelled','skipped')", bodyBeforeIso);
   return run(db, "DELETE FROM wa_jobs WHERE created_at < ? AND status IN ('sent','failed','cancelled','skipped')", rowBeforeIso).changes;
@@ -131,27 +134,30 @@ export const touchRule = (db, id, iso) => run(db, "UPDATE wa_rules SET last_run_
 export const deleteRule = (db, id) => run(db, "DELETE FROM wa_rules WHERE id = ?", id).changes;
 
 // ───────────── אישורי הגעה ─────────────
-export const setRsvp = (db, eventKey, contactId, answer) => run(db, "INSERT INTO wa_rsvp (event_key, contact_id, answer, at) VALUES (?,?,?,?) ON CONFLICT(event_key, contact_id) DO UPDATE SET answer = excluded.answer, at = excluded.at", eventKey, contactId, answer, now());
+export const setRsvp = (db, eventKey, contactId, answer, via = "chat") => run(db, "INSERT INTO wa_rsvp (event_key, contact_id, answer, via, at) VALUES (?,?,?,?,?) ON CONFLICT(event_key, contact_id) DO UPDATE SET answer = excluded.answer, via = excluded.via, at = excluded.at", eventKey, contactId, answer, via, now());
+export const clearRsvp = (db, eventKey, contactId) => run(db, "DELETE FROM wa_rsvp WHERE event_key = ? AND contact_id = ?", eventKey, contactId).changes;
 /** סיכום לאירוע: לכל מי ששלחנו לו הודעת אישור (גם אם עוד לא ענה), ובנוסף מי שענה דרך קישור כרטיס ההזמנה. */
 export function rsvpSummary(db, eventKey) {
-  const rows = all(db, `SELECT c.id, c.name, c.battalion, r.answer, r.at FROM (SELECT DISTINCT contact_id FROM wa_jobs WHERE event_key = ? AND expects_rsvp = 1 AND status = 'sent') j
+  const rows = all(db, `SELECT c.id, c.name, c.battalion, r.answer, r.at, r.via FROM (SELECT DISTINCT contact_id FROM wa_jobs WHERE event_key = ? AND expects_rsvp = 1 AND status = 'sent') j
     JOIN wa_contacts c ON c.id = j.contact_id LEFT JOIN wa_rsvp r ON r.contact_id = c.id AND r.event_key = ? ORDER BY c.name`, eventKey, eventKey);
   const have = new Set(rows.map((r) => r.id));
-  const viaLink = all(db, "SELECT c.id, c.name, c.battalion, r.answer, r.at FROM wa_rsvp r JOIN wa_contacts c ON c.id = r.contact_id WHERE r.event_key = ? ORDER BY c.name", eventKey).filter((r) => !have.has(r.id));
+  const viaLink = all(db, "SELECT c.id, c.name, c.battalion, r.answer, r.at, r.via FROM wa_rsvp r JOIN wa_contacts c ON c.id = r.contact_id WHERE r.event_key = ? ORDER BY c.name", eventKey).filter((r) => !have.has(r.id));
   const list = [...rows, ...viaLink];
-  const out = { yes: 0, no: 0, maybe: 0, none: 0, people: list.map((r) => ({ id: r.id, name: r.name, battalion: r.battalion || "", answer: r.answer || null, at: r.at || null })) };
+  const out = { yes: 0, no: 0, maybe: 0, none: 0, people: list.map((r) => ({ id: r.id, name: r.name, battalion: r.battalion || "", answer: r.answer || null, at: r.at || null, via: r.via || null })) };
   for (const r of list) out[r.answer || "none"]++;
   return out;
 }
 export const rsvpEvents = (db) =>
-  all(db, `SELECT key, title, lastSent, sent FROM (
+  all(db, `SELECT t.key, t.title, t.lastSent, t.sent, COALESCE((SELECT kind FROM wa_events e WHERE e.key = t.key), 'rsvp') AS kind FROM (
     SELECT event_key AS key, MAX(event_title) AS title, MAX(sent_at) AS lastSent, COUNT(DISTINCT contact_id) AS sent FROM wa_jobs WHERE expects_rsvp = 1 AND event_key IS NOT NULL AND status = 'sent' GROUP BY event_key
     UNION ALL
     SELECT e.key, e.title, e.created_at AS lastSent, 0 AS sent FROM wa_events e WHERE e.key NOT IN (SELECT event_key FROM wa_jobs WHERE event_key IS NOT NULL AND expects_rsvp = 1 AND status = 'sent')
-  ) ORDER BY lastSent DESC LIMIT 30`);
+  ) t ORDER BY t.lastSent DESC LIMIT 30`);
 // שלב 71: אירוע שנוצר מכרטיס הזמנה
-export const createEvent = (db, key, title, by) => run(db, "INSERT INTO wa_events (key, title, created_by, created_at) VALUES (?,?,?,?)", key, title, by ?? null, now()).changes;
-export const eventByKey = (db, key) => one(db, "SELECT key, title FROM wa_events WHERE key = ?", key);
+export const createEvent = (db, key, title, by, kind = "rsvp") => run(db, "INSERT INTO wa_events (key, title, kind, created_by, created_at) VALUES (?,?,?,?,?)", key, title, kind, by ?? null, now()).changes;
+export const eventByKey = (db, key) => one(db, "SELECT key, title, kind FROM wa_events WHERE key = ?", key);
+/** מוחק אירוע בלי משימות (למשל שידור כפול שנחסם): כדי שלא יישאר אירוע ריק ברשימת אישורי ההגעה. */
+export const deleteEventIfUnused = (db, key) => run(db, "DELETE FROM wa_events WHERE key = ? AND NOT EXISTS (SELECT 1 FROM wa_jobs WHERE event_key = ?) AND NOT EXISTS (SELECT 1 FROM wa_rsvp WHERE event_key = ?)", key, key, key).changes;
 export const countEvents = (db) => one(db, "SELECT COUNT(*) AS c FROM wa_events").c;
 
 // ───────────── הודעות נכנסות ─────────────

@@ -21,6 +21,11 @@
       "type": "image/png"
     },
     {
+      "src": "/icon-384.png",
+      "sizes": "384x384",
+      "type": "image/png"
+    },
+    {
       "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
@@ -38,20 +43,9 @@
   },
   "shortcuts": [
     {
-      "name": "פעולה חדשה",
-      "short_name": "פעולה חדשה",
-      "url": "/write",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "יצירת פעולה מהירה",
+      "name": "פעולה מהירה",
       "short_name": "מהירה",
+      "description": "פעולה מוכנה לפי גיל וזמן פנוי",
       "url": "/quick",
       "icons": [
         {
@@ -62,9 +56,22 @@
       ]
     },
     {
-      "name": "מאגר הפעולות",
-      "short_name": "מאגר",
-      "url": "/library",
+      "name": "מצב שטח",
+      "short_name": "שטח",
+      "description": "פעולות ששמורות במכשיר, גם בלי קליטה",
+      "url": "/field",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "פעולה חדשה",
+      "short_name": "פעולה חדשה",
+      "url": "/write",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -84,6 +91,39 @@
           "type": "image/png"
         }
       ]
+    }
+  ],
+  "id": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "screenshots": [
+    {
+      "src": "/shots/home.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "יצירת פעולה חכמה"
+    },
+    {
+      "src": "/shots/library.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "מאגר הפעולות"
+    },
+    {
+      "src": "/shots/stage.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "מצב במה בשטח"
     }
   ]
 }

@@ -1241,7 +1241,8 @@ describe("סבב ו': חיפוש מתקדם, ארון, מצב מהיר, יומן
       { id: 8, activityId: null, title: "יום שלם", date: "2026-12-04", time: "", durationMin: null, groupLabel: "", note: "", remindDays: 0 },
       { id: 9, activityId: null, title: "ללא תזכורת", date: "2026-12-05", time: "", durationMin: null, groupLabel: "", note: "", remindDays: null },
     ], { origin: "https://x.example" });
-    assert.ok(ics.includes("DTSTART:20261203T183000") && ics.includes("DTEND:20261203T191500"));
+    // שלב 76: שעות נכתבות עם אזור הזמן של ישראל (ובלוק VTIMEZONE), כדי שיוצגו נכון גם בטלפון שנמצא באזור זמן אחר
+    assert.ok(ics.includes("DTSTART;TZID=Asia/Jerusalem:20261203T183000") && ics.includes("DTEND;TZID=Asia/Jerusalem:20261203T191500") && ics.includes("BEGIN:VTIMEZONE"));
     assert.ok(ics.includes("DTSTART;VALUE=DATE:20261204") && ics.includes("DTEND;VALUE=DATE:20261205"));
     assert.ok(ics.includes("TRIGGER:-P1D") && ics.includes("TRIGGER;RELATED=START:PT9H"));
     assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 2);

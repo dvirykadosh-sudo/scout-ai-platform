@@ -11,6 +11,7 @@ import { KIND_LABEL, adviceFor, forecast, geocode, kindOf, pickHour, ttlCache } 
 import { buildInsights, buildTribeWrapped, buildWrapped } from "./lux-insights.js";
 import { createPresence } from "./lux-presence.js";
 import { STARTERS, createEagle } from "./lux-eagle.js";
+import { createSmart } from "./n84-smart.js";
 import { aiDraft, findValue, localDraft } from "./maoz-draft.js";
 import { PERSONAS, SCENARIOS, aiTurn, distressNote, localTurn } from "./maoz-spar.js";
 import { config } from "./config.js";
@@ -252,21 +253,34 @@ export function registerLuxRoutes(app, { db, limiter, fail, requireUser, optiona
     logUnanswered: process.env.EAGLE_LOG_UNANSWERED !== "0",
   });
   app.locals.luxEagle = eagle; // שלב 69: נתיב הסריקה משתמש באותו נתב ובאותה מכסה יומית
+  // שלב 84: "מעוז חכם": הצינור מסביב לנשר (סלנג, פערים, הקשר מהעמוד, מטמון, אורך, מקורות, מצב בלי AI)
+  const smart = createSmart({ db, eagle, today: todayStr });
+  app.locals.n84Smart = smart;
   const eagleLim = limiter(60_000, 20);
-  const askSchema = z.object({ q: z.string().trim().min(2).max(400), dna: z.string().trim().max(60).optional() }).strict();
+  const askSchema = z
+    .object({
+      q: z.string().trim().min(2).max(400),
+      dna: z.string().trim().max(60).optional(),
+      // שלב 84: מצב בלי AI, אורך תשובה, תמצית שיחה (השאלות בלבד, עד 20) והפעולה שבעמוד
+      mode: z.enum(["auto", "local"]).optional(),
+      length: z.enum(["short", "long"]).optional(),
+      history: z.array(z.object({ q: z.string().max(400), a: z.string().max(600).optional() }).strict()).max(20).optional(),
+      page: z.number().int().min(1).max(1e9).optional(),
+    })
+    .strict();
   // שלב 70: "*" = כל הקבוצות; אחרת תווית קבוצה מיומן ההפעלות. רק למחובר, ורק כשיש מספיק הפעלות מדורגות.
   const dnaOf = (user, want) => (user && want ? dnaFor(db, user.id, want === "*" ? "" : want) : null);
   app.get("/api/lux/eagle/info", lim, (req, res) => {
     const user = optionalAuth(req);
     res.set("Cache-Control", "no-store");
-    res.json({ starters: STARTERS, ai: eagle.router.configured(), aiLeft: user && eagle.router.configured() ? eagle.aiLeft(user.id) : null, voice: true });
+    res.json({ starters: STARTERS, ai: eagle.router.configured() && !smart.noAi(), aiLeft: user && eagle.router.configured() ? eagle.aiLeft(user.id) : null, voice: true, noAi: smart.noAi() });
   });
   app.post("/api/lux/eagle/ask", eagleLim, async (req, res) => {
     const v = askSchema.safeParse(req.body ?? {});
     if (!v.success) return res.status(400).json(fail("BAD_REQUEST", "אפשר לשאול עד 400 תווים, ולפחות שתי אותיות"));
     res.set("Cache-Control", "no-store");
     const user = optionalAuth(req);
-    res.json(await eagle.ask({ question: v.data.q, user, dna: dnaOf(user, v.data.dna) }));
+    res.json(await smart.ask({ question: v.data.q, user, dna: dnaOf(user, v.data.dna), mode: v.data.mode, length: v.data.length, history: v.data.history, pageActivityId: v.data.page ?? null }));
   });
 
   // "צרו טיוטה בעורך": מעוז מכין מסמך חדש מתבנית "פעולה קלאסית" עם הכותרת, הגיל, הערך והזמן שהבנתם, ומחלק את הדקות בין השלבים.

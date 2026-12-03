@@ -6,6 +6,15 @@ import { audit, nowIso } from "./db.js";
 import { effectiveStaff, staffMayDo } from "./accounts.js";
 import { passwordProblems } from "./security.js";
 
+// שלב 82: שכבות של רכז שכבה (JSON). קלט פגום = אין שכבות.
+const gradesOf = (j) => {
+  try {
+    const v = JSON.parse(j || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+};
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
 // Compared against when the user doesn't exist, so timing doesn't reveal valid usernames.
@@ -92,14 +101,14 @@ function readToken(req) {
       const db = req.db;
       if (!db) out = p;
       else {
-        const u = db.prepare("SELECT id, username, role, staff_role, disabled, must_change_pw, expires_at FROM users WHERE id = ?").get(p.sub);
+        const u = db.prepare("SELECT id, username, role, staff_role, disabled, must_change_pw, expires_at, tribe_role, lead_grades_json FROM users WHERE id = ?").get(p.sub);
         let live = !!u && !u.disabled && !(u.expires_at && Date.parse(u.expires_at) < Date.now());
         if (live && p.sid) {
           const s = db.prepare("SELECT revoked_at, last_seen_at FROM auth_sessions WHERE id = ? AND user_id = ?").get(p.sid, p.sub);
           live = !!s && !s.revoked_at;
           if (live && Date.now() - new Date(s.last_seen_at).getTime() > 60_000) db.prepare("UPDATE auth_sessions SET last_seen_at = ? WHERE id = ?").run(nowIso(), p.sid);
         }
-        if (live) out = { sub: u.id, username: u.username, role: u.role, staff: effectiveStaff(u), mustChangePw: !!u.must_change_pw, sid: p.sid };
+        if (live) out = { sub: u.id, username: u.username, role: u.role, staff: effectiveStaff(u), mustChangePw: !!u.must_change_pw, sid: p.sid, tribeRole: u.tribe_role || "guide", grades: gradesOf(u.lead_grades_json) };
       }
     } catch {
       out = null;
@@ -119,7 +128,7 @@ export function requireUser({ allowMustChange = false } = {}) {
     if (p.mustChangePw && !allowMustChange) {
       return res.status(403).json({ error: { code: "MUST_CHANGE_PASSWORD", message: "יש להחליף סיסמה לפני המשך" } });
     }
-    req.user = { id: p.sub, username: p.username, role: p.role, staff: p.staff ?? (p.role === "ADMIN" ? "SUPER" : null), sid: p.sid };
+    req.user = { id: p.sub, username: p.username, role: p.role, staff: p.staff ?? (p.role === "ADMIN" ? "SUPER" : null), sid: p.sid, tribeRole: p.tribeRole ?? "guide", grades: p.grades ?? [] };
     next();
   };
 }
@@ -140,7 +149,7 @@ export function requireAdmin(opts = {}) {
 /** Signed-in user if a valid token was sent, otherwise null. Never rejects. */
 export function optionalAuth(req) {
   const p = readToken(req);
-  return p && !p.mustChangePw ? { id: p.sub, username: p.username, role: p.role } : null;
+  return p && !p.mustChangePw ? { id: p.sub, username: p.username, role: p.role, tribeRole: p.tribeRole ?? "guide" } : null;
 }
 
 export function optionalUser(req) {

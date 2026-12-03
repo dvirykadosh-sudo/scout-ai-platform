@@ -4,6 +4,8 @@
 const KEY = "scout.sound"; // "1" = צלילים פעילים
 const FIRE = "scout.sound.fire"; // "1" = מדורה ברקע
 const HAPTIC = "scout.haptics"; // "0" = כבוי
+const VOL = "scout.sound.vol"; // שלב 80: עוצמה 0 עד 100 (ברירת מחדל 70)
+const QUIET = "scout.sound.quiet"; // שלב 80: "1" = מצב שקט (רק צלילים רכים, בלי תקתוק וווש, ובעוצמה נמוכה)
 
 const read = (k: string): string | null => {
   try {
@@ -24,12 +26,21 @@ export interface SoundPrefs {
   on: boolean;
   fire: boolean;
   haptics: boolean;
+  /** 0 עד 100 */
+  volume: number;
+  quiet: boolean;
 }
-export const getSoundPrefs = (): SoundPrefs => ({ on: read(KEY) === "1", fire: read(FIRE) === "1", haptics: read(HAPTIC) !== "0" });
+const clampVol = (n: number): number => (Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 70);
+export const getSoundPrefs = (): SoundPrefs => {
+  const v = read(VOL);
+  return { on: read(KEY) === "1", fire: read(FIRE) === "1", haptics: read(HAPTIC) !== "0", volume: v === null ? 70 : clampVol(Number(v)), quiet: read(QUIET) === "1" };
+};
 export function setSoundPrefs(p: Partial<SoundPrefs>): SoundPrefs {
   if (p.on !== undefined) write(KEY, p.on ? "1" : "0");
   if (p.fire !== undefined) write(FIRE, p.fire ? "1" : "0");
   if (p.haptics !== undefined) write(HAPTIC, p.haptics ? "1" : "0");
+  if (p.volume !== undefined) write(VOL, String(clampVol(p.volume)));
+  if (p.quiet !== undefined) write(QUIET, p.quiet ? "1" : "0");
   const next = getSoundPrefs();
   if (!next.on) stopFire();
   if (typeof window !== "undefined") window.dispatchEvent(new Event("scout:sound"));
@@ -123,9 +134,14 @@ export function chime(high = false): void {
 
 type Wave = OscillatorType;
 /** צליל קצר אחד. מחזיר false כשהצלילים כבויים. */
-function note(freq: number, at: number, dur: number, type: Wave = "sine", vol = 0.2, slideTo?: number): boolean {
-  const c = getSoundPrefs().on && !saver() ? unlock() : null;
+function note(freq: number, at: number, dur: number, type: Wave = "sine", vol = 0.2, slideTo?: number, soft = false): boolean {
+  const prefs = getSoundPrefs();
+  // שלב 80: עוצמה כללית, ובמצב שקט רק צלילים רכים (soft) ובעוצמה של כשליש
+  if (prefs.quiet && !soft) return false;
+  const c = prefs.on && !saver() && prefs.volume > 0 ? unlock() : null;
   if (!c) return false;
+  vol = vol * (prefs.volume / 100) * (prefs.quiet ? 0.35 : 1);
+  if (vol < 0.0002) return false;
   try {
     const t = c.currentTime + at;
     const o = c.createOscillator();
@@ -148,11 +164,11 @@ function note(freq: number, at: number, dur: number, type: Wave = "sine", vol = 
 
 /** תשובה נכונה: עלייה עליזה של שלושה צלילים. */
 export function correct(): void {
-  [523, 659, 880].forEach((f, i) => note(f, i * 0.09, 0.28, "triangle", 0.22));
+  [523, 659, 880].forEach((f, i) => note(f, i * 0.09, 0.28, "triangle", 0.22, undefined, true));
 }
 /** תשובה שגויה: ירידה רכה (לא מבהילה ולא משפילה). */
 export function wrong(): void {
-  note(330, 0, 0.32, "sine", 0.2, 220);
+  note(330, 0, 0.32, "sine", 0.2, 220, true);
 }
 /** תקתוק של טיימר או של פלח בגלגל. step מזיז מעט את הגובה כדי שלא יישמע כמו מכונה. */
 export function tick(step = 0): void {
@@ -160,12 +176,21 @@ export function tick(step = 0): void {
 }
 /** עלייה בניקוד: קפיצה קטנה. */
 export function scoreUp(big = false): void {
-  note(big ? 698 : 587, 0, 0.12, "triangle", 0.2);
-  note(big ? 1047 : 880, 0.08, 0.2, "triangle", 0.2);
+  note(big ? 698 : 587, 0, 0.12, "triangle", 0.2, undefined, true);
+  note(big ? 1047 : 880, 0.08, 0.2, "triangle", 0.2, undefined, true);
 }
 /** תרועת סיום: פנפרה קצרה. */
 export function fanfare(): void {
   [392, 392, 392, 523, 659, 784].forEach((f, i) => note(f, i * (i < 3 ? 0.11 : 0.16) + (i > 2 ? 0.05 : 0), i === 5 ? 0.7 : 0.22, "triangle", 0.24));
+}
+/** שחקן חדש נכנס לחדר: צליל רך וקצר. */
+export function joined(): void {
+  note(660, 0, 0.12, "sine", 0.14, undefined, true);
+  note(880, 0.07, 0.16, "sine", 0.12, undefined, true);
+}
+/** ספירה לאחור לפני שאלה: צפצוף קצר, ובאחרון גבוה יותר. */
+export function countBeep(last = false): void {
+  note(last ? 880 : 520, 0, last ? 0.28 : 0.12, "sine", 0.18, undefined, true);
 }
 /** פתיחת גלגל או שאלה: "וווש" עולה. */
 export function whoosh(): void {

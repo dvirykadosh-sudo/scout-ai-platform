@@ -39,6 +39,12 @@ function splitClauses(text) {
 
 const groupsOf = (part) => GEAR_GROUPS.filter((g) => g.words.some((w) => part.includes(w))).map((g) => g.id);
 
+// שלב 77: עזרים לארון המלאי. קבוצה לפי טקסט חופשי, והאם טקסט הוא "חופשי" או "רשות"
+export const gearGroupsOf = (text) => groupsOf(stripMarks(text));
+export const guessGroup = (text) => gearGroupsOf(text)[0] ?? null;
+export const isFreeText = (text) => FREE.test(stripMarks(text));
+export const isOptionalText = (text) => OPTIONAL.test(stripMarks(text));
+
 /** פריטי הציוד של פעולה: [{ text, optional, free, alternatives: [[{ part, groups, free }]] }] */
 export function gearItems(equipment) {
   return splitClauses(equipment).map((clause) => {

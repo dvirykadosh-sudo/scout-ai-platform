@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/index.js",
     "setup": "node src/setup.js",
+    "phonebook": "node src/phonebook.js merge",
     "test": "node --test test/*.test.mjs"
   },
   "optionalDependencies": {

@@ -451,7 +451,8 @@ describe("29. Service Worker לא שומר תוכן אישי", () => {
     const cache = { put: async (r) => void puts.push(r.url), keys: async () => [], match: async () => undefined, delete: async () => true };
     const ctx = {
       self: { addEventListener: (t, f) => (handlers[t] = f), location: new URL("https://site.test/"), clients: { claim: async () => {} }, skipWaiting: () => {} },
-      caches: { open: async () => cache, keys: async () => ["pages-v2", "pages-v3"], delete: async (k) => void deleted.push(k) },
+      // שלב 85: הגרסה עלתה ל-v4 (מטמון "shell" לעמודים שנשמרים מראש), ולכן הבדיקה עוברת לשמות v3/v4
+      caches: { open: async () => cache, keys: async () => ["pages-v3", "pages-v4"], delete: async (k) => void deleted.push(k), match: async () => undefined },
       fetch: async () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } }),
       URL, Response, Request, Headers, console, Promise,
     };
@@ -486,13 +487,13 @@ describe("29. Service Worker לא שומר תוכן אישי", () => {
     let waited;
     m.handlers.activate({ waitUntil: (p) => (waited = p) });
     await waited;
-    assert.ok(m.deleted.includes("pages-v2"));
-    assert.ok(!m.deleted.includes("pages-v3"));
+    assert.ok(m.deleted.includes("pages-v3"));
+    assert.ok(!m.deleted.includes("pages-v4"));
     const m2 = mk();
     let w2;
     m2.handlers.message({ data: "clear-private", waitUntil: (p) => (w2 = p) });
     await w2;
-    assert.deepEqual(m2.deleted, ["pages-v3"]);
+    assert.deepEqual(m2.deleted, ["pages-v4"]);
   });
 });
 

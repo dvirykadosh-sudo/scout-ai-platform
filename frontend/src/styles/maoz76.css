@@ -1,0 +1,153 @@
+/* שלב 76: תכנון שנתי, יומן ושיבוץ. לשוניות, לוח חודשי עם גרירה, שנה, שבוע להדפסה ולנייד, תכנון, כלים והגדרות.
+   הצבע אף פעם לא נושא משמעות לבד: לכל מצב יש גם סימן או כתובית (⚠ ↻ 👥 ⚑ ✎ ◆ ✕). בניגודיות גבוהה (html.hc) הכול שחור-צהוב.
+   אין גלילה אופקית ב-390px: הלוח החודשי נגלל בתוך מעטפת משלו, השבוע והשנה נערמים לעמודה אחת. */
+
+/* ───────── לשוניות ───────── */
+.cal76-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.cal76-tabs .btn { min-height: 44px; }
+.cal76-tabs .btn[aria-pressed="true"] { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.cal76-stack { display: grid; gap: 16px; }
+.cal76-stack > .card { margin: 0; }
+
+/* ───────── לוח חודשי ───────── */
+.cal76-grid td { height: 108px; position: relative; transition: background-color 0.12s; }
+.cal76-grid td.cal76-drop { outline: 3px dashed var(--accent-2, var(--accent)); outline-offset: -3px; background: color-mix(in srgb, var(--accent-2, var(--accent)) 16%, transparent); }
+.cal76-grid td.cal76-blocked { background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--danger, #9f1239) 14%, transparent) 7px 9px); }
+.cal76-grid td.cal76-rest { background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cal76-grid .cal-event { cursor: grab; }
+.cal76-grid .cal-event:active { cursor: grabbing; }
+.cal76-grid .cal-event.cal76-assigned { cursor: pointer; border-style: dashed; background: transparent; }
+.cal76-tag { display: block; font-size: 0.68rem; line-height: 1.2; padding: 1px 4px; margin-top: 2px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line); }
+.cal76-hol { font-weight: 700; border-color: var(--accent); }
+.cal76-blk { border-style: dashed; border-color: var(--danger, #9f1239); }
+.cal76-team { border-color: var(--accent-2, var(--accent)); }
+.cal76-note { display: inline-block; opacity: 0.9; }
+.cal76-legend { margin: 8px 0 0; }
+.cal76-warnings ul { margin: 6px 0 0; padding-inline-start: 1.2em; }
+.cal76-warn { font-weight: 700; }
+.warn-text { color: var(--danger); font-weight: 700; }
+
+/* ───────── מגירת הספרייה (גרירה + חלופה נגישה) ───────── */
+.cal76-dock { margin-bottom: 14px; min-width: 0; max-width: 100%; }
+.cal76-dock > div { min-width: 0; max-width: 100%; }
+.cal76-dock-top { display: flex; gap: 8px 16px; align-items: end; flex-wrap: wrap; }
+.cal76-dock-top > .hint { flex: 1 1 16rem; margin: 0; }
+.cal76-dock-top > div { flex: 0 1 16rem; min-width: 0; }
+.cal76-dock .cal-head { margin-bottom: 4px; }
+.cal76-dock-list { position: relative; /* גם לטקסט sr-only שבתוכו: אחרת הוא בורח מהחיתוך ויוצר גלילה אופקית ב-RTL */ list-style: none; margin: 8px 0; padding: 0 0 6px; min-width: 0; max-width: 100%; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; }
+.cal76-dock-list li { flex: 0 0 min(15.5rem, 82%); scroll-snap-align: start; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); cursor: grab; min-width: 0; }
+.cal76-dock-list li .btn { grid-column: 1 / -1; justify-self: start; }
+.cal76-dock-list li.is-picked { outline: 3px solid var(--accent); outline-offset: 1px; }
+.cal76-dock-list li:active { cursor: grabbing; }
+.cal76-grip { font-size: 1.2rem; opacity: 0.7; flex: none; line-height: 1; }
+.cal76-dock-text { display: grid; min-width: 0; flex: 1; }
+.cal76-dock-text > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal76-dock-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+
+/* ───────── חלון יום, שיבוץ מדריכים, אישורי הגעה ───────── */
+.cal76-day { display: grid; gap: 12px; }
+.cal76-day h3 { margin: 6px 0 4px; font-size: 1.05rem; }
+.cal76-day-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 14rem; }
+.cal76-guides { margin-top: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; display: grid; gap: 8px; }
+.cal76-rsvp-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal76-rsvp-row .btn[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; font-weight: 800; }
+.cal76-rsvp { display: inline-block; font-size: 0.8rem; padding: 0 0.5rem; border: 1px solid currentColor; border-radius: 999px; font-weight: 700; }
+.cal76-rsvp-yes::before { content: "✓ "; }
+.cal76-rsvp-no::before { content: "✗ "; }
+.cal76-rsvp-maybe::before { content: "? "; }
+.cal76-rsvp-pending::before { content: "… "; }
+
+/* ───────── החלפת פעולה ───────── */
+.cal76-swap li { align-items: flex-start; }
+.cal76-swap-main { display: grid; gap: 3px; flex: 1 1 14rem; min-width: 0; }
+.cal76-reasons { margin: 2px 0 0; padding-inline-start: 1.2em; font-size: 0.9rem; }
+
+/* ───────── שנה ───────── */
+.cal76-year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 14px; margin: 10px 0; }
+.cal76-mini { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--field); min-width: 0; }
+.cal76-mini h3 { margin: 0 0 4px; font-size: 1rem; }
+.cal76-mini-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; text-align: center; }
+.cal76-mini-grid th { font-size: 0.72rem; font-weight: 600; opacity: 0.85; padding: 0; }
+.cal76-mini-grid td { padding: 0; }
+.cal76-ydot { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2rem; min-width: 1.5rem; padding: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; font-size: 0.8rem; line-height: 1; }
+button.cal76-ydot { cursor: pointer; border-color: var(--line); }
+button.cal76-ydot:hover { border-color: currentColor; }
+button.cal76-ydot:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 1px; }
+.cal76-ydot sup { font-size: 0.55rem; line-height: 1; margin-inline-start: 1px; }
+.cal76-ydot.lv-1 { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.cal76-ydot.lv-2 { background: color-mix(in srgb, var(--accent) 26%, transparent); border-width: 2px; }
+.cal76-ydot.lv-3 { background: color-mix(in srgb, var(--accent) 40%, transparent); border-width: 3px; font-weight: 800; }
+.cal76-ydot.is-rest { text-decoration: underline dotted; }
+.cal76-ydot.is-blocked { border-style: dashed; }
+.cal76-ydot.is-today { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; font-weight: 800; }
+.cal76-holidays { margin-top: 10px; }
+.cal76-holidays summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+
+/* ───────── שבוע: רשימה אנכית שנוחה בנייד ובהדפסה ───────── */
+.cal76-agenda { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.cal76-agenda-day { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--field); min-width: 0; break-inside: avoid; }
+.cal76-agenda-day.is-today { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+.cal76-agenda-day.is-blocked { border-style: dashed; }
+.cal76-agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cal76-agenda-head h3 { margin: 0; font-size: 1.05rem; }
+.cal76-agenda-list { margin: 6px 0 0; display: grid; gap: 8px; }
+.cal76-agenda-list > li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cal76-agenda-ev { display: grid; gap: 2px; min-width: 0; flex: 1 1 14rem; }
+.cal76-agenda-note { margin: 6px 0 0; font-size: 0.92rem; }
+.cal76-agenda-day .chip { margin-inline-end: 6px; }
+.cal76-share { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+
+/* ───────── קישורים ───────── */
+.cal76-link-made { margin-top: 10px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 12px; background: var(--field); }
+.cal76-url { width: 100%; max-width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.85rem; text-align: left; }
+.cal76-link-list { margin-top: 6px; }
+
+/* ───────── תכנון: תכנון לאחור וכיסוי ───────── */
+.cal76-plan { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.cal76-plan li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.cal76-plan li.is-main { border-width: 3px; font-weight: 700; }
+.cal76-cov { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.cal76-cov li { display: grid; gap: 3px; }
+.cal76-bar { width: 100%; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); background: var(--field); appearance: none; -webkit-appearance: none; accent-color: var(--accent); }
+.cal76-bar::-webkit-progress-bar { background: var(--field); }
+.cal76-bar::-webkit-progress-value { background: var(--accent); }
+.cal76-bar::-moz-progress-bar { background: var(--accent); }
+.cal76-drafts { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 12px; }
+.cal76-drafts textarea { width: 100%; box-sizing: border-box; min-height: 9rem; }
+
+/* ───────── עמוד המחליף (ציבורי, צפייה בלבד) ───────── */
+.sub76 { max-width: 46rem; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 12px; }
+.sub76 h1 { margin: 0; }
+.sub76-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* ───────── ניגודיות גבוהה וחיסכון ───────── */
+html.hc .cal76-grid td.cal76-blocked { background: repeating-linear-gradient(135deg, #000 0 7px, #332f00 7px 9px); }
+html.hc .cal76-grid td.cal76-drop { outline-color: #ffeb00; background: #332f00; }
+html.hc .cal76-grid td.cal76-rest { background: #000; border-width: 2px; }
+html.hc .cal76-tag { border-color: #ffeb00; border-width: 2px; }
+html.hc .cal76-mini, html.hc .cal76-agenda-day, html.hc .cal76-dock-list li, html.hc .cal76-plan li, html.hc .cal76-link-made, html.hc .cal76-share, html.hc .cal76-guides { border-color: #ffeb00; background: #000; }
+html.hc .cal76-ydot, html.hc .cal76-ydot.lv-1, html.hc .cal76-ydot.lv-2, html.hc .cal76-ydot.lv-3 { background: #000; }
+html.hc button.cal76-ydot { border-color: #ffeb00; }
+html.hc .cal76-bar, html.hc .cal76-bar::-webkit-progress-bar { background: #000; border-color: #ffeb00; }
+html.hc .cal76-bar::-webkit-progress-value { background: #ffeb00; }
+html.hc .cal76-bar::-moz-progress-bar { background: #ffeb00; }
+html.hc .warn-text { color: #fff; text-decoration: underline; }
+html.saver .cal76-grid td { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cal76-grid td { transition: none; } }
+
+/* ───────── מובייל (390px): בלי גלילה אופקית בדף ───────── */
+@media (max-width: 640px) {
+  .cal76-grid td { height: 84px; }
+  .cal76-tag { font-size: 0.62rem; }
+  .cal76-tabs .btn { flex: 1 1 28%; padding-inline: 8px; }
+  .cal76-year-grid { grid-template-columns: 1fr; }
+}
+
+/* ───────── הדפסה: השבוע בלבד, בלי כפתורים ───────── */
+@media print {
+  .cal76-tabs, .cal76-dock, .cal76-share, .cal76-legend, .cal76-warnings { display: none !important; }
+  .cal76-agenda-day { border: 1px solid #000; background: #fff; color: #000; }
+  .cal76-agenda-day * { color: #000 !important; }
+  .cal76-agenda { gap: 6px; }
+  .cal76-week .cal-head, .cal76-week .actions { display: none !important; }
+}

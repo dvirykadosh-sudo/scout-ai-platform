@@ -4,6 +4,9 @@
 // בלי שמות ובלי שום נתון אישי: רק קוד, מספר פעולה, מי פתח (מזהה פנימי), שלב, מצב טיימר וזמנים.
 import { randomInt } from "node:crypto";
 
+// שלב 78: התראות צוות בחדר. רק סוגים קבועים, בלי טקסט חופשי ובלי שמות, ורק בזיכרון (לא נשמרות במסד).
+export const ALERT_KINDS = ["incident", "all_clear", "headcount_mismatch", "departed"];
+
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // בלי 0/O/1/I/L שקל לבלבל ביניהם
 export const CODE_RE = /^[A-Z0-9]{6}$/;
 
@@ -212,7 +215,7 @@ export function createRooms({ now = Date.now, maxRooms = 300, maxClients = 12, t
       }
       room.clients.set(cid, res);
       persistTouch(room);
-      write(res, "hello", { activityId: room.activityId, state: stateNow(room), members: room.clients.size });
+      write(res, "hello", { activityId: room.activityId, state: stateNow(room), members: room.clients.size, ...(room.alert ? { alert: room.alert } : {}) });
       broadcast(room, "presence", {}, cid);
       return () => {
         if (room.clients.get(cid) === res) room.clients.delete(cid);
@@ -229,6 +232,21 @@ export function createRooms({ now = Date.now, maxRooms = 300, maxClients = 12, t
       room.touched = t;
       q?.state.run(s.idx, s.running ? 1 : 0, s.remaining, t, t, code);
       broadcast(room, "state", { idx: s.idx, running: !!s.running, remaining: s.remaining, by: cid }, cid);
+      return room.clients.size;
+    },
+    /**
+     * שלב 78: התראה לכל הצוות בחדר ("אירוע", "סיום אירוע", "ספירה לא תואמת", "יצאנו").
+     * "אירוע" נשאר דלוק עד "סיום אירוע", כך שמדריך שמצטרף באיחור רואה אותו. השולח לא מקבל הד.
+     * מחזיר false אם החדר/החיבור לא קיימים או שהסוג לא מוכר.
+     */
+    alert(code, cid, kind) {
+      const room = get(code);
+      if (!room || !room.clients.has(cid) || !ALERT_KINDS.includes(kind)) return false;
+      const at = now();
+      if (kind === "incident") room.alert = { kind, at };
+      else if (kind === "all_clear") room.alert = null;
+      room.touched = at;
+      broadcast(room, "incident", { kind, at }, cid);
       return room.clients.size;
     },
     close: closeRoom,

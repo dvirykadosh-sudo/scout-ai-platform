@@ -23,7 +23,9 @@ import { AGE_GROUPS } from "./shared/constants.js";
 import { KIND_IDS } from "./kinds.js";
 import { notify } from "./notify.js";
 import { config } from "./config.js";
-import { clashMap, clashesFor, clashText, cleanGear } from "./resources.js";
+import { clashMap, clashesFor, clashText, cleanGear, gearQtyZ, parseGearQty, qtyJson } from "./resources.js";
+import { MAX_EVENTS, assignedSoon, blockFor, icsRows, prefsOf } from "./cal76-db.js";
+import { wallTime } from "./cal76-core.js";
 
 const text = (max) => z.string().trim().max(max);
 const GEAR_IDS = GEAR_GROUPS.map((g) => g.id);
@@ -59,7 +61,11 @@ const scheduleBase = z.object({
   // שלב 71: חדר וציוד לבדיקת התנגשויות. force = לשבץ בכל זאת (אחרי שהמדריך אישר שהוא מתאם עם הצוות)
   room: text(60).optional(),
   gear: z.array(z.enum(GEAR_IDS)).max(GEAR_IDS.length).optional(),
+  // שלב 77: כמה יחידות מכל קבוצת ציוד (ברירת מחדל 1). נבדק מול מה שיש בארון השבט
+  gearQty: gearQtyZ.optional(),
   force: z.boolean().optional(),
+  // שלב 76: עקיפה מפורשת של תאריך חסום (חופשה, חג)
+  overrideBlock: z.boolean().optional(),
 });
 const scheduleCreate = scheduleBase.refine((v) => v.activityId || (v.title && v.title.length >= 2), { message: "בחרו פעולה מהמאגר או כתבו שם לאירוע", path: ["title"] });
 
@@ -137,7 +143,7 @@ export function registerOrganizerRoutes(app, { db, limiter, fail, requireUser, o
     const seen = new Set();
     const me = db.prepare("SELECT COALESCE(display_name, username) AS n FROM users WHERE id = ?").get(req.user.id)?.n || req.user.username;
     for (const c of clashes) {
-      if (c.mine) continue;
+      if (c.mine || !c.id) continue;
       const row = db.prepare("SELECT user_id FROM schedule WHERE id = ?").get(c.id);
       if (!row || seen.has(row.user_id)) continue;
       seen.add(row.user_id);
@@ -148,14 +154,17 @@ export function registerOrganizerRoutes(app, { db, limiter, fail, requireUser, o
   app.post("/api/me/schedule", requireUser(), limiter(15 * 60_000, 120), (req, res) => {
     const v = scheduleCreate.parse(req.body ?? {});
     if (v.activityId && !getActivity(db, v.activityId)) return notFound(res);
-    if (db.prepare("SELECT COUNT(*) AS c FROM schedule WHERE user_id = ?").get(req.user.id).c >= 500) return res.status(409).json(fail("LIMIT", "אפשר עד 500 אירועים ביומן. מחקו ישנים"));
+    if (db.prepare("SELECT COUNT(*) AS c FROM schedule WHERE user_id = ?").get(req.user.id).c >= MAX_EVENTS) return res.status(409).json(fail("LIMIT", `אפשר עד ${MAX_EVENTS} אירועים ביומן. מחקו ישנים`));
+    const blk = blockFor(db, req.user.id, v.date);
+    if (blk && !v.overrideBlock) return res.status(409).json({ ...fail("DATE_BLOCKED", `התאריך חסום: ${blk.label}. אפשר לשבץ בכל זאת באישור מפורש`), blocks: [blk] });
+    if (blk) audit(db, req.user.username, "schedule.override-block", { date: v.date, block: blk.id });
     const gear = cleanGear(v.gear);
     const dur = v.durationMin ?? (v.activityId ? getActivity(db, v.activityId)?.durationMin : null) ?? null;
-    const clashes = clashGate(req, res, { date: v.date, time: v.time || "", durationMin: dur, room: v.room, gear }, v.force);
+    const clashes = clashGate(req, res, { date: v.date, time: v.time || "", durationMin: dur, room: v.room, gear, gearQty: v.gearQty }, v.force);
     if (clashes === null) return;
     const r = db
-      .prepare("INSERT INTO schedule (user_id, activity_id, title, date, time, duration_min, group_label, note, remind_days, dismissed, created_at, room, gear_json) VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?)")
-      .run(req.user.id, v.activityId ?? null, v.title || null, v.date, v.time || null, v.durationMin ?? null, v.groupLabel || null, v.note || null, v.remindDays ?? null, nowIso(), v.room || null, gear.length ? JSON.stringify(gear) : null);
+      .prepare("INSERT INTO schedule (user_id, activity_id, title, date, time, duration_min, group_label, note, remind_days, dismissed, created_at, room, gear_json, gear_qty_json) VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?)")
+      .run(req.user.id, v.activityId ?? null, v.title || null, v.date, v.time || null, v.durationMin ?? null, v.groupLabel || null, v.note || null, v.remindDays ?? null, nowIso(), v.room || null, gear.length ? JSON.stringify(gear) : null, qtyJson(gear, v.gearQty));
     if (clashes.length) warnOthers(req, clashes, v.date, v.time);
     audit(db, req.user.username, "schedule.add", { id: Number(r.lastInsertRowid), date: v.date });
     res.status(201).json(scheduleRow(mySchedule(Number(r.lastInsertRowid), req.user.id)));
@@ -178,34 +187,55 @@ export function registerOrganizerRoutes(app, { db, limiter, fail, requireUser, o
       remind_days: p.remindDays !== undefined ? p.remindDays : cur.remind_days,
       room: p.room !== undefined ? p.room || null : cur.room ?? null,
       gear_json: p.gear !== undefined ? (cleanGear(p.gear).length ? JSON.stringify(cleanGear(p.gear)) : null) : cur.gear_json ?? null,
+      gear_qty_json: null,
     };
+    // כמויות: אם נשלחו או שרשימת הציוד השתנתה, מחשבים מחדש. אחרת נשארות כמו שהיו
+    next.gear_qty_json = p.gear !== undefined || p.gearQty !== undefined ? qtyJson(JSON.parse(next.gear_json || "[]"), p.gearQty ?? parseGearQty(cur.gear_qty_json)) : cur.gear_qty_json ?? null;
+    if (p.date !== undefined && p.date !== cur.date) {
+      const blk = blockFor(db, req.user.id, next.date);
+      if (blk && !p.overrideBlock) return res.status(409).json({ ...fail("DATE_BLOCKED", `התאריך חסום: ${blk.label}. אפשר להעביר בכל זאת באישור מפורש`), blocks: [blk] });
+      if (blk) audit(db, req.user.username, "schedule.override-block", { date: next.date, block: blk.id });
+    }
     // בודקים התנגשות רק כשמשהו שמשפיע עליה השתנה, כדי שעריכת הערה לא תיחסם בגלל שיבוץ ישן
-    const touched = ["activityId", "date", "time", "durationMin", "room", "gear"].some((k) => p[k] !== undefined);
+    const touched = ["activityId", "date", "time", "durationMin", "room", "gear", "gearQty"].some((k) => p[k] !== undefined);
     let clashes = [];
     if (touched) {
       const dur = next.duration_min ?? (next.activity_id ? getActivity(db, next.activity_id)?.durationMin : null) ?? null;
-      clashes = clashGate(req, res, { date: next.date, time: next.time || "", durationMin: dur, room: next.room, gear: JSON.parse(next.gear_json || "[]"), excludeId: id }, p.force);
+      clashes = clashGate(req, res, { date: next.date, time: next.time || "", durationMin: dur, room: next.room, gear: JSON.parse(next.gear_json || "[]"), gearQty: parseGearQty(next.gear_qty_json), excludeId: id }, p.force);
       if (clashes === null) return;
     }
     if (!next.activity_id && !(next.title && next.title.length >= 2)) return res.status(400).json(fail("VALIDATION", "בחרו פעולה מהמאגר או כתבו שם לאירוע"));
     // שינוי תאריך או תזכורת מחזיר את התזכורת לפעולה
     const reset = p.date !== undefined || p.remindDays !== undefined;
-    db.prepare("UPDATE schedule SET activity_id=?, title=?, date=?, time=?, duration_min=?, group_label=?, note=?, remind_days=?, room=?, gear_json=?, dismissed = CASE WHEN ? THEN 0 ELSE dismissed END WHERE id=? AND user_id=?").run(
-      next.activity_id ?? null, next.title, next.date, next.time, next.duration_min ?? null, next.group_label, next.note, next.remind_days ?? null, next.room, next.gear_json, reset ? 1 : 0, id, req.user.id,
+    db.prepare("UPDATE schedule SET activity_id=?, title=?, date=?, time=?, duration_min=?, group_label=?, note=?, remind_days=?, room=?, gear_json=?, gear_qty_json=?, dismissed = CASE WHEN ? THEN 0 ELSE dismissed END WHERE id=? AND user_id=?").run(
+      next.activity_id ?? null, next.title, next.date, next.time, next.duration_min ?? null, next.group_label, next.note, next.remind_days ?? null, next.room, next.gear_json, next.gear_qty_json, reset ? 1 : 0, id, req.user.id,
     );
     if (clashes.length) warnOthers(req, clashes, next.date, next.time);
     res.json(scheduleRow(mySchedule(id, req.user.id)));
   });
 
   app.delete("/api/me/schedule/:id", requireUser(), (req, res) => {
-    const r = db.prepare("DELETE FROM schedule WHERE id = ? AND user_id = ?").run(Number(req.params.id), req.user.id);
-    if (!r.changes) return notFound(res, "האירוע לא נמצא");
+    const cur = mySchedule(Number(req.params.id), req.user.id);
+    if (!cur) return notFound(res, "האירוע לא נמצא");
+    // שלב 76: מחיקת מופע בודד מסדרה נרשמת כחריג, כדי שהארכת הסדרה לא תחיה אותו מחדש
+    if (cur.series_id) {
+      const ser = db.prepare("SELECT id, skips_json FROM schedule_series WHERE id = ? AND user_id = ?").get(cur.series_id, req.user.id);
+      if (ser) {
+        const skips = new Set(JSON.parse(ser.skips_json || "[]"));
+        skips.add(cur.series_date || cur.date);
+        db.prepare("UPDATE schedule_series SET skips_json = ? WHERE id = ?").run(JSON.stringify([...skips].sort().slice(-200)), ser.id);
+      }
+    }
+    db.prepare("DELETE FROM schedule WHERE id = ? AND user_id = ?").run(cur.id, req.user.id);
     res.json({ ok: true });
   });
 
   app.get("/api/me/reminders", requireUser(), (req, res) => {
-    const today = isRealDate(String(req.query.today)) ? String(req.query.today) : israelToday();
-    res.json({ today, items: computeReminders(db, req.user.id, today) });
+    const real = israelToday();
+    const today = isRealDate(String(req.query.today)) ? String(req.query.today) : real;
+    // כשבודקים תאריך אחר (today=), גם השעה "עכשיו" זזה לאותו יום, כדי שהחישוב של 24 שעות יהיה עקבי
+    const nowMs = today === real ? Date.now() : wallTime(today, new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit" })).utcMs;
+    res.json({ today, items: [...computeReminders(db, req.user.id, today, nowMs), ...assignedSoon(db, req.user.id, today, nowMs)] });
   });
 
   app.post("/api/me/reminders/:id/dismiss", requireUser(), (req, res) => {
@@ -220,11 +250,11 @@ export function registerOrganizerRoutes(app, { db, limiter, fail, requireUser, o
 
   app.get("/api/me/schedule.ics", requireUser(), (req, res) => {
     const from = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-    const rows = db.prepare(`${SCHEDULE_SELECT} WHERE s.user_id = ? AND s.date >= ? ORDER BY s.date, s.time LIMIT 500`).all(req.user.id, from).map(scheduleRow);
+    const rows = icsRows(db, req.user.id, from);
     const origin = config.publicUrl || `${req.protocol}://${req.get("host")}`;
     res
       .set({ "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="shevet-maoz-schedule.ics"', "Cache-Control": "no-store" })
-      .send(buildIcs(rows, { origin }));
+      .send(buildIcs(rows, { origin, alarm24: prefsOf(db, req.user.id).remind24 }));
   });
 
   // ── 30. שיתוף עריכה ──

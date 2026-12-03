@@ -29,6 +29,8 @@ interface Analysis {
   participation: { who: string; count: number; share: number; avgWords: number; last: string | null; isMe: boolean }[];
   fading: { who: string; kind: "silent" | "drop"; was: number; now: number }[];
   openQuestions: { who: string; at: string | null; text: string }[];
+  /** שלב 79: שאלות שעוד לא נענו, כולל שאלות בלי סימן שאלה, דחופות, ושאלות שאדם אחר כבר ענה עליהן */
+  unanswered?: { open: { who: string; at: string | null; text: string; implicit: boolean; urgent: boolean; waitedHours: number | null }[]; answeredByOthers: { who: string; at: string | null; text: string; answeredBy: string }[]; total: number };
   faq?: { id: string; label: string; count: number; askers: number; sample: string; advice: string }[];
   topics?: { word: string; count: number }[];
   heat?: { level: string; count: number; events: { who: string; at: string | null; kind: string; text: string }[]; by: { who: string; score: number }[] };
@@ -441,7 +443,37 @@ function GroupResults({ a, showNames, real }: { a: Analysis; showNames: boolean;
           <tbody>{a.participation.slice(0, 15).map((p) => <tr key={p.who}><th scope="row">{p.isMe ? "אני" : showNames ? real(p.who) : p.who}</th><td>{p.count}</td><td><span className="ch-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, p.share)}%` }} /></span> {p.share}%</td><td>{p.avgWords}</td><td>{p.last ? p.last.slice(0, 10) : "-"}</td></tr>)}</tbody>
         </table>
       </section>
-      {a.openQuestions.length > 0 && <section className="card"><h3>שאלות שלא נענו על ידכם</h3><ul>{a.openQuestions.map((q, i) => <li key={i}>{showNames ? real(q.who) : q.who}{q.at ? `, ${q.at.replace("T", " ")}` : ""}: <q dir="auto">{q.text}</q></li>)}</ul></section>}
+      {a.unanswered ? (
+        (a.unanswered.open.length > 0 || a.unanswered.answeredByOthers.length > 0) && (
+          <section className="card" aria-label="שאלות שלא נענו">
+            {a.unanswered.open.length > 0 && (
+              <>
+                <h3>שאלות שעוד לא נענו ({a.unanswered.total})</h3>
+                <ul>
+                  {a.unanswered.open.map((q, i) => (
+                    <li key={i}>
+                      {q.urgent && <strong>דחוף · </strong>}
+                      {showNames ? real(q.who) : q.who}{q.at ? `, ${q.at.replace("T", " ")}` : ""}{q.waitedHours != null && q.waitedHours >= 1 ? ` (מחכה ${q.waitedHours < 48 ? `${q.waitedHours} שעות` : `${Math.round(q.waitedHours / 24)} ימים`})` : ""}: <q dir="auto">{q.text}</q>{q.implicit ? " (שאלה בלי סימן שאלה)" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {a.unanswered.answeredByOthers.length > 0 && (
+              <>
+                <h3>שאלות שמישהו אחר כבר ענה עליהן</h3>
+                <ul>
+                  {a.unanswered.answeredByOthers.map((q, i) => (
+                    <li key={i}>{showNames ? real(q.who) : q.who}: <q dir="auto">{q.text}</q> · ענה/תה {showNames ? real(q.answeredBy) : q.answeredBy}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )
+      ) : (
+        a.openQuestions.length > 0 && <section className="card"><h3>שאלות שלא נענו על ידכם</h3><ul>{a.openQuestions.map((q, i) => <li key={i}>{showNames ? real(q.who) : q.who}{q.at ? `, ${q.at.replace("T", " ")}` : ""}: <q dir="auto">{q.text}</q></li>)}</ul></section>
+      )}
       {a.faq && a.faq.length > 0 && <section className="card"><h3>שאלות שחוזרות</h3><ul>{a.faq.map((f) => <li key={f.id}><strong>{f.label}</strong>: {f.count} פעמים. <span className="hint">{f.advice}</span></li>)}</ul><p className="hint">בלשונית "הודעות לשכבה" אפשר להכין הודעה אחת שעונה על הכול.</p></section>}
       {a.topics && a.topics.length > 0 && <section className="card"><h3>על מה מדברים</h3><p>{a.topics.map((t) => `${t.word} (${t.count})`).join(" · ")}</p></section>}
       {a.heat && a.heat.level !== "none" && (

@@ -274,6 +274,28 @@ export function StatusBanners() {
       window.clearInterval(id);
     };
   }, []);
+  // שלב 82: הודעה מוקדמת על תחזוקה מתוזמנת (עד 72 שעות לפני)
+  const [notice, setNotice] = useState<{ state: string; startsAt?: string; endsAt?: string; message?: string } | null>(null);
+  useEffect(() => {
+    let stop = false;
+    const load = () =>
+      api<{ state: string; startsAt?: string; endsAt?: string; message?: string }>("/api/t82/maintenance-notice")
+        .then((n) => !stop && setNotice(n))
+        .catch(() => {});
+    void load();
+    const id = window.setInterval(load, 10 * 60 * 1000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, []);
+  const when = (s?: string) => (s ? new Date(s).toLocaleString("he-IL", { weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" }) : "");
+  if (!offline && !updated && !maint && notice?.state === "before")
+    return (
+      <div className="status-banner" role="status">
+        תחזוקה מתוזמנת: {when(notice.startsAt)} עד {when(notice.endsAt)}. בזמן הזה אפשר לקרוא, אבל לא לשמור.{notice.message ? ` ${notice.message}` : ""}
+      </div>
+    );
   if (!offline && !updated && !maint) return null;
   return (
     <div className="status-banner" role="status">
@@ -350,7 +372,7 @@ export function CompactToggle() {
 const PAGES: [string, string][] = [
   ["דף הבית", "/"], ["כתיבת פעולה משלי", "/write"], ["מאגר הפעולות", "/library"], ["עוזר הכתיבה", "/assistant"], ["פעולת חירום", "/quick"],
   ["תכנון תקופתי", "/plan"], ["ספריית המתודות", "/methods"], ["כלים ורעיונות", "/tools"], ["סיפורים", "/stories"], ["משחקי היכרות", "/icebreakers"],
-  ["אתגרים", "/challenges"], ["מה יש בארון", "/cupboard"], ["יומן ותזכורות", "/calendar"], ["לוח צוות", "/team"], ["מה חדש", "/whats-new"],
+  ["אתגרים", "/challenges"], ["חידונים ומשחק חי", "/quiz"], ["משחקים לפעולה", "/games"], ["מה יש בארון", "/cupboard"], ["יומן ותזכורות", "/calendar"], ["לוח צוות", "/team"], ["מה חדש", "/whats-new"],
   ["התקנה בטלפון", "/install"], ["עזרה", "/help"], ["החשבון שלי", "/account"], ["נגישות", "/accessibility"], ["לוח ניהול", "/admin"],
 ];
 export function CommandPalette() {

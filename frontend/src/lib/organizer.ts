@@ -51,21 +51,35 @@ export interface ScheduleItem {
   /** שלב 71: חדר וציוד משובצים, והתנגשויות עם מדריכים אחרים באותו שבט */
   room?: string;
   gear?: string[];
+  /** שלב 77: כמה יחידות מכל קבוצת ציוד (ברירת מחדל 1, נבדק מול מלאי ארון השבט) */
+  gearQty?: Record<string, number>;
   clashes?: Clash[];
+  /** שלב 76: פעולה חוזרת (סדרה שבועית) */
+  seriesId?: number | null;
+  seriesDate?: string | null;
 }
 
 /** התנגשות חדר או ציוד בין שני שיבוצים (אותו תאריך, שעות חופפות) */
 export interface Clash {
-  id: number;
+  /** null כשאין מדריך אחר: חסר ציוד בארון עצמו (kind "stock") */
+  id: number | null;
   mine: boolean;
   by: string;
   date: string;
   time: string;
   until: string;
-  kind: "room" | "gear";
+  kind: "room" | "gear" | "stock";
   what: string;
+  /** שלב 77: כשיש מלאי לקבוצה, הבדיקה לפי כמות. need = מה שצריך, have = מה שיש בארון, used = מה שכבר משובץ בחפיפה */
+  need?: number;
+  have?: number;
+  used?: number;
 }
-export const clashText = (c: Clash): string => `${c.kind === "room" ? "החדר" : "הציוד"} "${c.what}" כבר משובץ ${c.mine ? "אצלכם" : `אצל ${c.by}`} ב-${c.time}–${c.until}`;
+export const clashText = (c: Clash): string => {
+  if (c.kind === "stock") return `בארון יש רק ${c.have} מ"${c.what}" ואתם צריכים ${c.need}`;
+  if (c.kind === "gear" && c.have != null) return `הציוד "${c.what}": בארון יש ${c.have}, ${c.used} כבר משובצים ${c.mine ? "אצלכם" : `אצל ${c.by}`} ב-${c.time}–${c.until}, ואתם צריכים עוד ${c.need}`;
+  return `${c.kind === "room" ? "החדר" : "הציוד"} "${c.what}" כבר משובץ ${c.mine ? "אצלכם" : `אצל ${c.by}`} ב-${c.time}–${c.until}`;
+};
 
 export interface Reservation {
   id: number;
@@ -80,7 +94,10 @@ export interface Reservation {
 
 export interface Reminder {
   id: number;
-  type: "prep" | "log";
+  /** soon = "בעוד X שעות" (שלב 76, בהסכמה בהגדרות היומן) */
+  type: "prep" | "log" | "soon";
+  /** שלב 76: פעולה של מדריך אחר ששובצתם אליה. אין עליה "הוכן" */
+  assigned?: boolean;
   activityId: number | null;
   title: string;
   date: string;

@@ -3,13 +3,16 @@
 import { AuthError } from "../site-client.js";
 import { clamp, sleep } from "../humanize.js";
 import { hint } from "../log.js";
+import { isAlias } from "../phonebook.js";
 
 const TARGET = /^\d{5,25}(-\d{5,25})?@(c|g)\.us$/;
 
 /** בדיקה אחרונה לפני שליחה: יעד ונוסח תקינים. כשל כאן הוא סופי (לא מנסים שוב). */
-export function checkJob(job) {
+export function checkJob(job, phonebook) {
   if (!job || !Number.isInteger(job.id)) return "משימה לא תקינה";
-  if (!TARGET.test(String(job.to || ""))) return "יעד לא תקין";
+  const to = String(job.to || "");
+  if (isAlias(to)) { if (!phonebook?.resolve(to)) return "המספר המקומי לא נמצא בספר הטלפונים של הגשר (phonebook.json)"; }
+  else if (!TARGET.test(to)) return "יעד לא תקין";
   const t = String(job.text ?? "");
   if (!t.trim() || t.length > 4096) return "נוסח ריק או ארוך מדי";
   return null;
@@ -17,7 +20,7 @@ export function checkJob(job) {
 
 /** ctx: { adapter, client, outbox, log, flags, signal, onAuthError } */
 export function startOutbound(ctx, { idleMs = 3000 } = {}) {
-  const { adapter, client, outbox, log, flags, signal, onAuthError } = ctx;
+  const { adapter, client, outbox, log, flags, signal, onAuthError, phonebook } = ctx;
   let wakeNow = null;
   flags.onResume = () => wakeNow?.(); // האתר חזר לאפשר שליחה: לא מחכים לסיום ההמתנה
 
@@ -31,7 +34,7 @@ export function startOutbound(ctx, { idleMs = 3000 } = {}) {
     if (!r?.job) return clamp(r?.retryInMs ?? idleMs, 1000, 15_000) + Math.round(Math.random() * 400);
 
     const job = r.job;
-    const bad = checkJob(job);
+    const bad = checkJob(job, phonebook);
     if (bad) { outbox.begin(job.id); outbox.finish(job.id, { ok: false, error: bad, permanent: true }); await outbox.flush(client); return 200; }
     if (outbox.hasSent(job.id)) { // האתר החכיר שוב משימה שכבר נשלחה (הדיווח הקודם לא הגיע)
       outbox.begin(job.id); outbox.finish(job.id, { ok: true }); await outbox.flush(client); return 200;
@@ -39,7 +42,8 @@ export function startOutbound(ctx, { idleMs = 3000 } = {}) {
 
     outbox.begin(job.id);
     try {
-      await adapter.send(job.to, job.text, { typingMs: job.typingMs });
+      const target = isAlias(job.to) ? phonebook.resolve(job.to) : job.to; // המספר האמיתי נשאר כאן ולא חוזר לאתר
+      await adapter.send(target, job.text, { typingMs: job.typingMs });
       outbox.finish(job.id, { ok: true });
       log.info(`נשלחה משימה ${job.id} אל ${hint(job.to)}`);
     } catch (e) {

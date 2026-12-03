@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, errorMessage } from "@/lib/api";
+import { ApiError, api, errorMessage, storageGet, storageSet } from "@/lib/api";
+import { TIMER_KEY, makeSaved, restoreTimer } from "@/lib/field78";
 import type { Activity } from "@/lib/types";
 import { FieldToolbox, type TeamSnap } from "./field/FieldToolbox";
+import { Field78Provider } from "./field78/Field78Provider";
+import { Field78Panel } from "./field78/Field78Panel";
+import { IncidentButton, IncomingBanner } from "./field78/Incident";
+import { removeLocal, useHtmlClass } from "./field78/store";
+import { useWakeLock } from "./field78/useWakeLock";
 import { Walkie } from "./maoz/Walkie";
 import { useA11y } from "./Providers";
 import { Skeleton } from "./ui";
+import { saveActivity, savedActivity } from "@/lib/s85/offline";
 
 const fmt = (sec: number): string => {
   const a = Math.abs(sec);
@@ -20,7 +27,10 @@ const fmt = (sec: number): string => {
 type AudioCtor = typeof AudioContext;
 
 export function FieldMode() {
-  const { id } = useParams<{ id: string }>();
+  // שלב 85: גם /field?id=5 (העמוד שנשמר מראש במכשיר), כדי שמצב השטח ייפתח בלי קליטה לכל פעולה שמורה
+  const params = useParams<{ id?: string }>();
+  const sp = useSearchParams();
+  const id = params?.id ?? sp.get("id") ?? "";
   const { highContrast, largeText, toggleContrast, toggleLarge } = useA11y();
 
   const [a, setA] = useState<Activity | null>(null);
@@ -36,11 +46,14 @@ export function FieldMode() {
   const [big, setBig] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [walkie, setWalkie] = useState(false);
+  const [keepAwake, setKeepAwake] = useState(false);
+  const [red, toggleRed] = useHtmlClass("f78-red", "scout.f78.red", true);
+  const [saver, toggleSaver] = useHtmlClass("saver", "scout.saver", false);
 
   const endAt = useRef(0);
   const alarmed = useRef(false);
   const audio = useRef<AudioContext | null>(null);
-  const wake = useRef<WakeLockSentinel | null>(null);
+  const restored = useRef(false);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
 
@@ -51,13 +64,62 @@ export function FieldMode() {
         setA(d);
         setRemaining(d.stages[0].minutes * 60);
         setError("");
+        void saveActivity(d);
+        // שלב 78: הטיימר שורד רענון וסגירת דפדפן. מחזירים את המצב השמור רק פעם אחת, ורק לאותה פעולה.
+        if (!restored.current) {
+          restored.current = true;
+          const r = restoreTimer(storageGet(TIMER_KEY), { activityId: d.id, stages: d.stages.length, now: Date.now() });
+          if (r) {
+            setIdx(r.idx);
+            setRemaining(r.remaining);
+            endAt.current = Date.now() + r.remaining * 1000;
+            setRunning(r.running);
+            if (r.overdue) {
+              alarmed.current = true; // בלי צלצול: הזמן נגמר בזמן שהדף היה סגור
+              setTimeUp(true);
+              setAnnounce("הטיימר המשיך לרוץ בזמן שהדף היה סגור, והזמן לשלב הסתיים");
+            } else {
+              setAnnounce(`הטיימר שוחזר: שלב ${r.idx + 1}${r.running ? ", רץ" : ", מושהה"}`);
+            }
+          }
+        }
       })
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 404) setNotFound(true);
-        else setError(errorMessage(e));
+      .catch(async (e) => {
+        if (e instanceof ApiError && e.status === 404) return setNotFound(true);
+        // שלב 85: בלי קליטה, הגרסה ששמורה במכשיר
+        if (e instanceof ApiError && e.status === 0) {
+          const sv = await savedActivity(Number(id));
+          if (sv) {
+            setA(sv.activity);
+            setFromDevice(true);
+            setRemaining((r) => r || sv.activity.stages[0].minutes * 60);
+            setError("");
+            return;
+          }
+        }
+        setError(errorMessage(e));
       });
   }, [id]);
   useEffect(load, [load]);
+  const [fromDevice, setFromDevice] = useState(false);
+  const [sun, toggleSun] = useHtmlClass("s85-sun", "scout.s85.sun", true);
+  // החלקה בין שלבים: ימינה ושמאלה (בעברית: החלקה שמאלה = השלב הבא). רק תנועה אופקית ברורה, כדי לא להפריע לגלילה
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const st = touch.current;
+    touch.current = null;
+    if (!st || !a) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - st.x;
+    const dy = t.clientY - st.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st.t > 800) return;
+    if (dx < 0 && idx < a.stages.length - 1) goTo(idx + 1);
+    else if (dx > 0 && idx > 0) goTo(idx - 1);
+  };
 
   // ───────── sound / vibration ─────────
   const ensureAudio = () => {
@@ -119,29 +181,38 @@ export function FieldMode() {
     }
   }, [remaining, running, a, idx, alarm]);
 
-  // ───────── keep the screen on while running ─────────
+  // ───────── שלב 78: מסך דלוק (בזמן שהטיימר רץ, או לפי בקשה) עם סטטוס אמיתי ─────────
+  const wl = useWakeLock(running || keepAwake);
   useEffect(() => {
-    const acquire = async () => {
-      try {
-        if (running && "wakeLock" in navigator) wake.current = await navigator.wakeLock.request("screen");
-      } catch {
-        /* not allowed or unsupported */
-      }
+    setKeepAwake(storageGet("scout.f78.keepawake") === "1");
+  }, []);
+
+  // ───────── שלב 78: שמירת מצב הטיימר במכשיר, כדי ששורד רענון ───────────
+  const live = useRef({ a, idx, running, remaining });
+  live.current = { a, idx, running, remaining };
+  const persist = useCallback(() => {
+    const c = live.current;
+    if (!c.a || !restored.current) return;
+    const now = Date.now();
+    const rem = c.running ? (endAt.current - now) / 1000 : c.remaining;
+    storageSet(TIMER_KEY, JSON.stringify(makeSaved({ activityId: c.a.id, idx: c.idx, running: c.running, remaining: rem, now })));
+  }, []);
+  const pausedRem = running ? 0 : remaining;
+  useEffect(() => {
+    persist();
+  }, [a, idx, running, pausedRem, persist]);
+  useEffect(() => {
+    const onHide = () => persist();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") persist();
     };
-    const release = () => {
-      wake.current?.release().catch(() => {});
-      wake.current = null;
-    };
-    if (running) void acquire();
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && running) void acquire();
-    };
-    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      release();
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [running]);
+  }, [persist]);
 
   useEffect(() => {
     const onFs = () => setFullscreen(!!document.fullscreenElement);
@@ -311,7 +382,9 @@ export function FieldMode() {
   const pct = Math.min(100, Math.max(0, (1 - Math.max(0, remaining) / (stage.minutes * 60)) * 100));
 
   return (
+    <Field78Provider activityId={a.id} title={a.title} ring={alarm}>
     <div className={`field-mode ${timeUp ? "time-up" : ""} ${big ? "field-big" : ""}`}>
+      <IncomingBanner />
       <header className="field-top">
         <Link className="btn btn-small" href={`/library/${a.id}`}>
           יציאה ממצב שטח
@@ -333,7 +406,32 @@ export function FieldMode() {
           <button type="button" className="a11y-btn" aria-pressed={largeText} onClick={toggleLarge}>
             הגדלת טקסט
           </button>
+          <button type="button" className="a11y-btn" aria-pressed={red} onClick={toggleRed}>
+            מצב לילה אדום
+          </button>
+          <button type="button" className="a11y-btn" aria-pressed={sun} onClick={toggleSun}>
+            מצב שמש חזקה
+          </button>
+          <button type="button" className="a11y-btn" aria-pressed={saver} onClick={toggleSaver}>
+            חיסכון בנתונים
+          </button>
+          <button
+            type="button"
+            className="a11y-btn"
+            aria-pressed={keepAwake}
+            onClick={() => {
+              setKeepAwake(!keepAwake);
+              storageSet("scout.f78.keepawake", keepAwake ? "0" : "1");
+            }}
+          >
+            השארת המסך דלוק
+          </button>
         </div>
+        {(running || keepAwake) && (
+          <p className="hint" role="status">
+            {!wl.supported ? "הדפדפן הזה לא תומך בהשארת המסך דלוק. כבו נעילה אוטומטית בהגדרות המכשיר." : wl.held ? "המסך נשאר דלוק." : "המסך עשוי להינעל: הדפדפן לא אישר כרגע השארת מסך דלוק."}
+          </p>
+        )}
       </header>
 
       <nav aria-label="שלבי הפעולה">
@@ -354,7 +452,12 @@ export function FieldMode() {
         </ol>
       </nav>
 
-      <section className="field-main" aria-labelledby="field-stage">
+      {fromDevice && (
+        <p className="field-alert s85-copy" role="status">
+          אין קליטה: הפעולה נפתחה מהגרסה ששמורה במכשיר.
+        </p>
+      )}
+      <section className="field-main" aria-labelledby="field-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <h2 id="field-stage">
           שלב {idx + 1}: {stage.name}
         </h2>
@@ -388,7 +491,7 @@ export function FieldMode() {
             שלב קודם
           </button>
           {last ? (
-            <Link className="btn btn-primary field-btn" href={`/library/${a.id}#ratings`}>
+            <Link className="btn btn-primary field-btn" href={`/library/${a.id}#ratings`} onClick={() => removeLocal(TIMER_KEY)}>
               סיום ודירוג הפעולה
             </Link>
           ) : (
@@ -415,11 +518,14 @@ export function FieldMode() {
         )}
       </section>
 
+      <Field78Panel />
+
       <FieldToolbox activityId={a.id} snapshot={{ idx, running, remaining }} onRemote={applyRemote} onUnlock={ensureAudio} />
 
       <details className="field-keys">
         <summary>קיצורי מקלדת</summary>
         <p>רווח: התחלה והשהיה · N: שלב הבא · P: שלב קודם · R: הקראת השלב</p>
+        <p>בטלפון: החלקה שמאלה לשלב הבא, וימינה לשלב הקודם.</p>
       </details>
       <p className="field-foot">
         נותרו בפעולה כ-{leftMin} דקות מתוך {a.durationMin}
@@ -427,6 +533,8 @@ export function FieldMode() {
       <div className="sr-only" aria-live="polite">
         {announce}
       </div>
+      <IncidentButton />
     </div>
+    </Field78Provider>
   );
 }

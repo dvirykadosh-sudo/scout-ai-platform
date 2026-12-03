@@ -1,0 +1,101 @@
+/* שלב 81 – תובנות, דשבורדים ו-DNA הקבוצה.
+   נשען על הטוקנים של האתר (--text, --panel, --line, --accent), ולכן עובד בכהה, בהיר, ניגודיות גבוהה וחיסכון.
+   צבע לא נושא מידע לבד: לכל עמודה יש מספר, ולכל גרף טבלה חלופית. */
+
+.i81-stack { display: grid; gap: 16px; }
+.i81-panel { min-height: 200px; }
+.i81-tabs { margin-top: 8px; }
+.i81-card h2, .i81-card h3 { margin: 0 0 8px; }
+.i81-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.i81-linkbtn { background: none; border: 0; padding: 6px 2px; min-height: 32px; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.i81-explain { margin: 8px 0 0; font-size: 0.88rem; color: var(--muted); }
+.i81-note { margin: 6px 0; font-size: 0.9rem; color: var(--muted); }
+.i81-empty { color: var(--muted); margin: 4px 0; }
+.i81-err { color: var(--danger); font-weight: 700; }
+.i81-warn { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 0; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.i81-period-label { margin: 0; font-weight: 700; }
+.i81-scroll { overflow-x: auto; max-width: 100%; position: relative; }
+.i81-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* בחירת תקופה */
+.i81-period { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 0; }
+.i81-period legend { padding: 0 6px; font-weight: 700; }
+.i81-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.i81-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.i81-chip[aria-checked="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 700; }
+.i81-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.i81-range input, .i81-range select { width: auto; min-width: 140px; }
+.i81-compare-in { display: grid; gap: 4px; }
+.i81-tag { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; }
+
+/* מונים */
+.i81-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.i81-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; margin: 0; }
+.i81-stat-n { font-size: 1.7rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+.i81-stat-l { font-weight: 700; }
+.i81-why summary { cursor: pointer; font-size: 0.85rem; color: var(--link); min-height: 28px; }
+.i81-why p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+.i81-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+
+/* עמודות */
+.i81-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.i81-bars li { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; align-items: center; gap: 10px; }
+.i81-bar-label { overflow-wrap: anywhere; }
+.i81-bar-track { height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.i81-bar-fill { display: block; height: 100%; border-radius: 7px; }
+.i81-bar-n { font-weight: 700; white-space: nowrap; }
+.i81-bar-n small { font-weight: 400; color: var(--muted); }
+
+.i81-svg { display: block; direction: ltr; }
+.i81-svg-n { font-size: 13px; font-weight: 700; fill: var(--text); }
+.i81-svg-l { font-size: 11px; fill: var(--muted); }
+
+.i81-table { width: 100%; border-collapse: collapse; min-width: 300px; }
+.i81-table th, .i81-table td { padding: 7px 10px; text-align: start; border-bottom: 1px solid var(--line); }
+.i81-table thead th { font-weight: 700; }
+.i81-table tbody th { font-weight: 600; }
+
+/* מפת חום */
+.i81-heat { border-collapse: separate; border-spacing: 3px; font-size: 0.8rem; }
+.i81-heat th { font-weight: 600; color: var(--muted); padding: 0 4px; }
+.i81-heat td { width: 26px; height: 22px; text-align: center; border-radius: 5px; font-weight: 700; }
+.i81-h0 { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.i81-h1 { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.i81-h2 { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.i81-h3 { background: color-mix(in srgb, var(--accent) 70%, transparent); color: var(--on-accent); }
+.i81-h4 { background: var(--accent); color: var(--on-accent); }
+
+/* תובנות */
+.i81-insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.i81-insights li { margin: 0; border-inline-start: 6px solid var(--line); }
+.i81-good { border-inline-start-color: var(--ok) !important; }
+.i81-tip { border-inline-start-color: var(--link) !important; }
+.i81-warnbox { border-inline-start-color: var(--accent) !important; }
+.i81-tone { font-size: 0.8rem; font-weight: 800; text-transform: none; color: var(--muted); }
+.i81-ins-text { margin: 4px 0; font-size: 1.05rem; font-weight: 700; }
+
+/* יעדים */
+.i81-goals { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+.i81-goal { display: grid; gap: 6px; }
+.i81-meter { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.i81-meter span { display: block; height: 100%; background: var(--accent); }
+.i81-goal-form { display: grid; gap: 6px; max-width: 520px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.i81-report { display: grid; gap: 8px; margin-top: 12px; }
+
+/* ניגודיות גבוהה: גבולות ברורים בכל מקום */
+html.hc .i81-bar-fill, html.hc .i81-meter span, html.hc .i81-h4, html.hc .i81-h3 { background: #ffeb00 !important; color: #000; }
+html.hc .i81-h1, html.hc .i81-h2 { background: #555; color: #fff; }
+html.hc .i81-chip[aria-checked="true"] { background: #ffeb00; color: #000; }
+html.hc .i81-insights li { border: 2px solid #fff; }
+
+/* סיכום שנה */
+.i81-year { display: grid; gap: 16px; }
+@media print {
+  .i81-year .card { break-inside: avoid; box-shadow: none; border: 1px solid #999; background: #fff; color: #000; }
+  .i81-stat-n { color: #000; }
+  .i81-bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media (max-width: 520px) {
+  .i81-bars li { grid-template-columns: 1fr auto; }
+  .i81-bar-track { grid-column: 1 / -1; grid-row: 2; }
+}

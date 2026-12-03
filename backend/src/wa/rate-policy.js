@@ -22,6 +22,10 @@ export const DEFAULTS = Object.freeze({
   botEnabled: false,
   botGroups: false,
   maxQueue: 500,
+  weeklyDraft: false, // שלב 79: ליצור אוטומטית טיוטה להודעה השבועית להורים (לא נשלחת בלי אישור)
+  weeklyDraftDay: 4,
+  weeklyDraftHour: 9,
+  urgentPerDay: 10, // שלב 79: כמה הודעות "דחוף" מותר ליום (הודעה דחופה עוקפת השהיות)
 });
 
 const hm = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "שעה בפורמט HH:MM");
@@ -45,6 +49,10 @@ export const settingsSchema = z
     botEnabled: z.boolean(),
     botGroups: z.boolean(),
     maxQueue: z.number().int().min(10).max(1000),
+    urgentPerDay: z.number().int().min(0).max(30),
+    weeklyDraft: z.boolean(),
+    weeklyDraftDay: z.number().int().min(0).max(6),
+    weeklyDraftHour: z.number().int().min(0).max(23),
   })
   .partial()
   .refine((s) => s.minGapSec === undefined || s.maxGapSec === undefined || s.maxGapSec >= s.minGapSec, { message: "ההשהיה המרבית קטנה מהמינימלית", path: ["maxGapSec"] });
@@ -102,7 +110,7 @@ function untilQuietEnds(nowMs, s) {
 
 /**
  * ההחלטה המרכזית. state: { now, nextAllowedAt, breakerUntil, counts:{minute,hour,day}, firstSendAt }.
- * job: { priority }. תשובות לפונים (priority<=2) לא נחסמות בשעות שקט, אבל כן בשאר המגבלות.
+ * job: { priority, urgent }. תשובות לפונים (priority<=2) והודעות דחופות לא נחסמות בשעות שקט; דחוף גם עוקף את ההשהיה בין הודעות. שאר המגבלות חלות על כולם.
  * מחזיר { allowed, reason, retryInMs }.
  */
 export function decide(s, state, job = { priority: 5 }) {
@@ -112,7 +120,8 @@ export function decide(s, state, job = { priority: 5 }) {
   const reply = (job.priority ?? 5) <= 2;
   if (!reply && inQuietHours(now, s)) return { allowed: false, reason: "quiet", retryInMs: Math.min(untilQuietEnds(now, s), 300_000) };
   if (!reply && s.pauseShabbat && inShabbat(now)) return { allowed: false, reason: "shabbat", retryInMs: 300_000 };
-  if (state.nextAllowedAt && state.nextAllowedAt > now) return { allowed: false, reason: "gap", retryInMs: state.nextAllowedAt - now };
+  // הודעה דחופה (שלב 79) עוקפת את ההשהיה בין הודעות, אבל לא את מכסות הדקה/שעה/יום ולא את העצירה האוטומטית
+  if (!job.urgent && state.nextAllowedAt && state.nextAllowedAt > now) return { allowed: false, reason: "gap", retryInMs: state.nextAllowedAt - now };
   if (state.counts.minute >= s.maxPerMinute) return { allowed: false, reason: "minute", retryInMs: 15_000 };
   if (state.counts.hour >= s.maxPerHour) return { allowed: false, reason: "hour", retryInMs: 60_000 };
   if (state.counts.day >= dailyCap(s, state.firstSendAt, now)) return { allowed: false, reason: "day", retryInMs: 300_000 };
@@ -131,6 +140,7 @@ export const REASON_TEXT = {
   hour: "הגענו למכסת השעה",
   day: "הגענו למכסה היומית",
   cooldown: "ממתין להפסקה בין הודעות לאותו איש קשר",
+  urgent_cap: "הגעתם למכסת ההודעות הדחופות להיום",
   bridge: "אין גשר מחובר",
 };
 

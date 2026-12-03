@@ -39,6 +39,18 @@ import { registerV57Routes } from "./routes-v57.js";
 import { registerV69Routes } from "./routes-v69.js";
 import { registerLive70Routes } from "./routes-live70.js";
 import { registerWrite75Routes } from "./write75.js";
+import { registerCal76Routes } from "./routes-cal76.js";
+import { registerField78Routes } from "./routes-field78.js";
+import { registerQuiz80Routes } from "./routes-qz80.js";
+import { registerInsights81Routes } from "./routes-ins81.js";
+import { reqContext } from "./t82-quota.js";
+import { registerT82Routes } from "./routes-t82.js";
+import { recordFork, registerC83Routes } from "./routes-c83.js";
+import { registerN84Routes } from "./routes-n84.js";
+import { idempotencyMiddleware, registerS85Routes } from "./routes-s85.js";
+import { registerCupboardRoutes } from "./routes-cb77.js";
+import { registerCupboardRoutesB } from "./routes-cb77b.js";
+import { registerCal76bRoutes } from "./routes-cal76b.js";
 import { registerResourceRoutes } from "./routes-res71.js";
 import { registerLab74Routes } from "./routes-lab74.js";
 import { importReport } from "./lab74.js";
@@ -154,7 +166,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   });
   app.use((req, res, next) => (req.path.startsWith("/api") ? apiHelmet(req, res, next) : pageHelmet(req, res, next)));
   // CORS: only the configured site origin (same-origin calls need no CORS at all); no wildcard, no credentials
-  app.use(cors({ origin: config.webOrigin || false, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization"], maxAge: 600 }));
+  app.use(cors({ origin: config.webOrigin || false, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"], maxAge: 600 }));
   // שלב 58: גוף של עד 3MB נקרא רק אם נשלחה כותרת התחברות (האימות המלא נעשה בנתיב עצמו)
   app.use("/api/chat", (req, res, next) => {
     const h = req.headers.authorization || req.headers["x-maoz-ext"];
@@ -168,8 +180,11 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   // האימות מול מסד הנתונים (חיבורים מבוטלים, תפקידים) קורא את המסד דרך הבקשה
   app.use((req, res, next) => {
     req.db = db;
-    next();
+    // שלב 82: הקשר הבקשה (למכסות לפי תפקיד בנתב ה-AI ובשמירת פעולה)
+    reqContext.run({ req }, next);
   });
+  // שלב 85: שינוי מתור הלא מקוון (עם Idempotency-Key) מבוצע פעם אחת, גם אם נשלח שוב
+  app.use(idempotencyMiddleware({ db, fail, optionalAuth }));
 
   const limiter = (windowMs, limit) =>
     rateLimit({
@@ -201,7 +216,8 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   const apiReadLimit = whoLimiter(config.rate.read, config.rate.readAnon);
   const apiWriteLimit = whoLimiter(config.rate.write, config.rate.writeAnon);
   app.use("/api", (req, res, next) => {
-    if (req.path.startsWith("/health") || isInternal(req)) return next();
+    // שלב 80: כיתה שלמה יושבת על אותה כתובת רשת. נתיבי השחקנים (/qz80/play/) מוגבלים לפי חדר ושחקן בתוך הנתיב עצמו, ולא לפי כתובת.
+    if (req.path.startsWith("/health") || req.path.startsWith("/qz80/play/") || req.path.startsWith("/qz80/img/") || isInternal(req)) return next();
     return (["GET", "HEAD", "OPTIONS"].includes(req.method) ? apiReadLimit : apiWriteLimit)(req, res, next);
   });
 
@@ -533,6 +549,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
       ownerId: optionalAuth(req)?.id ?? null,
       status: newActivityStatus(db, optionalAuth(req)),
     });
+    recordFork(db, src.id, id, optionalAuth(req)?.id ?? null);
     audit(db, optionalUser(req), "activity.duplicate", { from: src.id, id });
     res.status(201).json(getActivity(db, id));
   });
@@ -758,15 +775,27 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   registerV57Routes(app, { db, limiter, fail, requireUser, audit, config });
   registerLuxRoutes(app, { db, limiter, fail, requireUser, optionalAuth });
   registerV69Routes(app, { db, limiter, fail, requireUser });
+  registerField78Routes(app, { db, limiter, fail, requireUser, requireAdmin });
+  registerQuiz80Routes(app, { db, limiter, fail, requireUser });
+  registerInsights81Routes(app, { db, limiter, fail, requireUser });
   registerLive70Routes(app, { db, limiter, fail, requireUser });
   registerWrite75Routes(app, { db, limiter, fail, requireUser });
   registerResourceRoutes(app, { db, limiter, fail, requireUser });
+  registerCal76Routes(app, { db, limiter, fail, requireUser });
+  registerCal76bRoutes(app, { db, limiter, fail, requireUser });
+  registerCupboardRoutes(app, { db, limiter, fail, requireUser });
+  registerCupboardRoutesB(app, { db, limiter, fail, requireUser });
   registerLab74Routes(app, { db, limiter, fail, requireUser, optionalAuth, canManage, forbidden, saveVersion });
   // שלב 58: מנוע הוואטסאפ (תור, תבניות, בוט, גשר מקומי). בבדיקות אין טיימרים.
-  registerWaRoutes(app, { db, limiter, fail, requireAdmin, audit, notifyAdmins, publicUrl: config.publicUrl }, { startScheduler: config.nodeEnv !== "test" });
+  registerWaRoutes(app, { db, limiter, fail, requireAdmin, audit, notifyAdmins, mailer, publicUrl: config.publicUrl }, { startScheduler: config.nodeEnv !== "test" });
   registerPilotRoutes(app, { db, mailer, config, limiter, fail, requireUser, requireAdmin, audit });
   registerOpsRoutes(app, { db, dbFile, config, mailer, fail, requireUser, requireAdmin, audit, limiter });
   registerWriteExportRoutes(app, { limiter, fail, requireUser, getLogo: () => logo, db, publicUrl: config.publicUrl });
+  // שלב 82: לפני נתיבי החשבונות, כדי ש-/api/admin/users/review לא ייתפס כ-/api/admin/users/:id
+  registerT82Routes(app, { db, limiter, fail, requireUser, requireAdmin });
+  registerC83Routes(app, { db, limiter, fail, requireUser, requireAdmin, optionalAuth });
+  registerN84Routes(app, { db, limiter, fail, requireAdmin, optionalAuth });
+  registerS85Routes(app, { db, limiter, fail, requireUser, requireAdmin, timers: process.env.NODE_ENV !== "test" });
   registerAccountRoutes(app, { db, mailer, limiter, fail, requireUser, requireAdmin });
   registerAccountV52Routes(app, { db, mailer, limiter, fail, requireUser, requireAdmin });
 
@@ -828,6 +857,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   app.use("/api", (req, res) => res.status(404).json(fail("NOT_FOUND", "הכתובת לא נמצאה")));
 
   app.use((err, req, res, next) => {
+    if (err?.code === "QUOTA") return res.status(429).json(fail("QUOTA", err.message));
     if (err instanceof ZodError) {
       const fields = {};
       for (const i of err.issues) (fields[i.path.join(".") || "_"] ||= []).push(i.message);

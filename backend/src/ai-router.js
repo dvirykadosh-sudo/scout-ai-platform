@@ -10,7 +10,9 @@
 //  • מגבלות רכות לכל ספק (בקשות לדקה וליום) שנמוכות מהשכבה החינמית, ומנגנון הפסקה אחרי 429 או תקלה, כדי לא "להישרף".
 //  • בדיקות: fetchImpl, now ו-limits ניתנים להחלפה.
 import { requireAiBudget } from "./ai-budget.js";
+import { takeAiQuotaFromContext } from "./t82-quota.js";
 import { config } from "./config.js";
+import { redactText } from "./privacy-scan.js";
 
 export const PROVIDER_IDS = ["gemini", "groq", "anthropic"];
 
@@ -35,8 +37,10 @@ export class AiUnavailable extends Error {
   }
 }
 
-/** מסתיר מיילים, טלפונים ומספרי זהות לפני שליחה לספק חיצוני */
+/** מסתיר מיילים, טלפונים ומספרי זהות לפני שליחה לספק חיצוני. שלב 84: גם כתובות מגורים, שמות משתמש ברשתות וקישורים (סריקת הפרטיות של שלב 74) */
 export const redact = (s) =>
+  redactText(redactBasic(s));
+const redactBasic = (s) =>
   String(s ?? "")
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[מייל]")
     .replace(/(?:\+?972|0)[\s-]?(?:\d[\s-]?){8,9}/g, "[טלפון]")
@@ -49,7 +53,7 @@ const splitModels = (m) =>
     .filter(Boolean);
 
 /** @returns {{ready:()=>boolean, configured:()=>boolean, status:()=>any[], chat:(opts:any)=>Promise<{text:string,provider:string,model:string}>}} */
-export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now, limits = {}, external = true } = {}) {
+export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now, limits = {}, external = true, retries = 1, backoffMs = 250, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const ids = (order && order.length ? order : PROVIDER_IDS).filter((id) => PROVIDER_IDS.includes(id));
   const st = {};
   // keys / models / external נקראים בכל קריאה (ולא נשמרים), כדי ששינוי הגדרה בזמן ריצה ובבדיקות יתקבל מיד
@@ -135,6 +139,23 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
     return { res, read: async () => (await res.json())?.content?.[0]?.text };
   }
   const CALL = { gemini: callGemini, groq: callGroq, anthropic: callAnthropic };
+  async function callWithRetry(id, p, model, opt) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const out = await CALL[id](p, model, opt);
+        if (attempt < retries && [500, 502, 503, 504].includes(out.res.status)) {
+          p.retries = (p.retries ?? 0) + 1;
+          await sleep(backoffMs * (attempt + 1));
+          continue;
+        }
+        return out;
+      } catch (e) {
+        if (attempt >= retries || e?.name === "TimeoutError") throw e;
+        p.retries = (p.retries ?? 0) + 1;
+        await sleep(backoffMs * (attempt + 1));
+      }
+    }
+  }
 
   return {
     /** יש לפחות ספק אחד שמוגדר ופעיל כרגע (לא בהפסקה ולא מוגבל) */
@@ -142,7 +163,7 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
     /** יש לפחות ספק אחד שמוגדר לו מפתח (גם אם כרגע בהפסקה) */
     configured: () => isOn() && ids.some((id) => !!st[id].key),
     status: () =>
-      ids.map((id) => ({ id, configured: !!st[id].key, model: st[id].models[0] || "", state: usableNow(id), usedToday: st[id].day === dayKey() ? st[id].used : 0 })),
+      ids.map((id) => ({ id, configured: !!st[id].key, model: st[id].models[0] || "", state: usableNow(id), usedToday: st[id].day === dayKey() ? st[id].used : 0, rpd: Number.isFinite(st[id].lim.rpd) ? st[id].lim.rpd : null, failures: st[id].failures })),
 
     /**
      * @param {{system:string,user:string,json?:boolean,maxTokens?:number,temperature?:number,timeoutMs?:number,only?:string[]}} o
@@ -154,6 +175,8 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
       // שלב 69: תמונה נשלחת רק ל-Gemini (Groq לא מקבל תמונות, ו-Anthropic בתשלום)
       if (o.image) pool = pool.filter((id) => id === "gemini");
       let lastErr = null;
+      // שלב 82: מכסת AI יומית לפי תפקיד. חריגה זורקת, והקוראים חוזרים למחולל המקומי
+      if (pool.length) takeAiQuotaFromContext();
       for (const id of pool) {
         if (usableNow(id) !== "ready") continue;
         const p = st[id];
@@ -167,7 +190,8 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
           p.stamps.push(now());
           p.used++;
           try {
-            const { res, read } = await CALL[id](p, model, opt);
+            // שלב 84: ניסיון חוזר אחד לאותו ספק בתקלה זמנית (5xx או רשת), עם המתנה קצרה, לפני מעבר לספק הבא
+            const { res, read } = await callWithRetry(id, p, model, opt);
             if (res.status === 404 && p.models.length > 1) continue; // דגם שלא קיים: הבא אחריו
             if (res.status === 429) {
               const ra = Number(res.headers?.get?.("retry-after"));

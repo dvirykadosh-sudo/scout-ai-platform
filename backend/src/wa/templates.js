@@ -18,6 +18,15 @@ const ALIAS = {
   הערה: "note",
   ימים_עד: "daysUntil",
   קישור: "link",
+  // שלב 79: משתנים להודעות להורים (נכתבים בכל שפה באותם שמות, והערך נכתב בשפת ההודעה)
+  שעה_חדשה: "newTime",
+  שעה_קודמת: "oldTime",
+  שעת_סיום: "endTime",
+  מקום_איסוף: "pickupPlace",
+  מה_להביא: "bring",
+  מחיר: "price",
+  עד_תאריך: "deadline",
+  סיבה: "reason",
 };
 
 /** מידע להצגה בממשק: שם מומלץ, הסבר ודוגמה. */
@@ -34,7 +43,19 @@ export const VARIABLES = [
   { name: "מקום", key: "place", help: "מקום המפגש", sample: "המועדון" },
   { name: "הערה", key: "note", help: "הערה חופשית", sample: "להביא תעודת זהות" },
   { name: "ימים_עד", key: "daysUntil", help: "כמה ימים עד האירוע", sample: "2" },
+  { name: "קישור", key: "link", help: "קישור לפרטים (אפשר לקצר בלי מעקב)", sample: "https://shevet-maoz-app.onrender.com/l/abc123" },
+  // שלב 79: הודעות להורים
+  { name: "שעה_חדשה", key: "newTime", help: "השעה החדשה (שינוי שעה)", sample: "18:00" },
+  { name: "שעה_קודמת", key: "oldTime", help: "השעה שהייתה (שינוי שעה)", sample: "17:30" },
+  { name: "שעת_סיום", key: "endTime", help: "שעת סיום או חזרה", sample: "19:00" },
+  { name: "מקום_איסוף", key: "pickupPlace", help: "איפה אוספים את הילדים", sample: "שער המועדון" },
+  { name: "מה_להביא", key: "bring", help: "ציוד שצריך להביא", sample: "בקבוק מים וכובע" },
+  { name: "מחיר", key: "price", help: "עלות להורים", sample: "60 ש\"ח" },
+  { name: "עד_תאריך", key: "deadline", help: "מועד אחרון לאישור", sample: "יום שלישי, 3.11" },
+  { name: "סיבה", key: "reason", help: "סיבה לביטול", sample: "מזג אוויר סוער" },
 ];
+/** מפתח פנימי לפי שם משתנה בעברית (למשל "שעה_חדשה" -> "newTime"). null אם לא מוכר. */
+export const aliasKey = (name) => ALIAS[String(name ?? "").trim().replace(/\s+/g, "_")] ?? null;
 const RX = /\{\{\s*([^{}|]{1,40}?)\s*(?:\|\s*([^{}]{0,80}?)\s*)?\}\}/g;
 
 /** מנקה טקסט לפני שליחה: בלי תווי בקרה, שורות מנורמלות, אורך מוגבל. */

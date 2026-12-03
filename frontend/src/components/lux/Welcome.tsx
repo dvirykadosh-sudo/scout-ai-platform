@@ -2,7 +2,6 @@
 
 // שלב 61 (רעיון 19): דף נחיתה ציבורי עם סיפור גלילה. צילומי המסך הם מהאתר עצמו, מנתוני דמו בלבד (בלי משתמשים אמיתיים).
 // הנשר מלווה את הגלילה. במצב תנועה רגועה הוא עומד במקום והכול מופיע מיד.
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { replayIntro } from "@/lib/lux/intro";
@@ -134,7 +133,12 @@ export function Welcome() {
               <i />
               <i />
             </div>
-            <Image unoptimized src={`/shots/${f.shot}.webp`} alt={f.alt} width={1280} height={800} loading={i === 0 ? "eager" : "lazy"} sizes="(max-width: 900px) 94vw, 620px" />
+            {/* שלב 85: AVIF ואז WebP, בשני גדלים (640 לטלפון, 1280 למסך רחב). הדפדפן בוחר את הקטן ביותר שמתאים */}
+            <picture>
+              <source type="image/avif" srcSet={`/shots/${f.shot}-640.avif 640w, /shots/${f.shot}.avif 1280w`} sizes="(max-width: 900px) 94vw, 620px" />
+              <source type="image/webp" srcSet={`/shots/${f.shot}-640.webp 640w, /shots/${f.shot}.webp 1280w`} sizes="(max-width: 900px) 94vw, 620px" />
+              <img src={`/shots/${f.shot}-640.webp`} alt={f.alt} width={1280} height={800} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+            </picture>
             <figcaption className="sr-only">{f.alt}</figcaption>
           </figure>
         </section>

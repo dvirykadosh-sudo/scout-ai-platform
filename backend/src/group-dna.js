@@ -108,12 +108,14 @@ export function listGroups(db, uid) {
 /** DNA של מדריך. group = "" -> כל ההפעלות; אחרת רק הפעלות עם אותה תווית קבוצה. null אם אין יומן בכלל. */
 export function dnaFor(db, uid, group = "", now = Date.now()) {
   const since = new Date(now - WINDOW_DAYS * DAY).toISOString().slice(0, 10);
+  // שלב 81: now יכול להיות בעבר (השוואת DNA לפני חודש), ולכן לא סופרים הפעלות אחרי now
+  const until = `${new Date(now).toISOString().slice(0, 10)}T23:59:59`;
   const g = clean(group).toLowerCase();
   const rows = db
     .prepare(
-      "SELECT r.group_label, r.engagement, r.timing, r.worked, r.change_next, a.energetic_mode, a.leading_value, a.methods_json FROM runs r JOIN activities a ON a.id = r.activity_id WHERE r.user_id = ? AND r.ran_on >= ? ORDER BY r.ran_on DESC, r.id DESC LIMIT 300",
+      "SELECT r.group_label, r.engagement, r.timing, r.worked, r.change_next, a.energetic_mode, a.leading_value, a.methods_json FROM runs r JOIN activities a ON a.id = r.activity_id WHERE r.user_id = ? AND r.ran_on >= ? AND r.ran_on <= ? ORDER BY r.ran_on DESC, r.id DESC LIMIT 300",
     )
-    .all(uid, since)
+    .all(uid, since, until)
     .filter((r) => !g || clean(r.group_label).toLowerCase() === g)
     .map((r) => ({
       engagement: r.engagement ?? null,
@@ -127,7 +129,7 @@ export function dnaFor(db, uid, group = "", now = Date.now()) {
   const dna = computeDna(rows);
   // משוב אנונימי של חניכים על הפעולות שהמדריך עצמו יצר (לא לפי קבוצה: אין בו תווית קבוצה). מוצג רק מ-5 משובים.
   if (!g) {
-    const k = db.prepare("SELECT COUNT(*) AS c, AVG(f.rating) AS a, SUM(CASE WHEN f.more = 'yes' THEN 1 ELSE 0 END) AS y FROM feedback f JOIN activities a ON a.id = f.activity_id WHERE a.owner_id = ? AND f.created_at >= ?").get(uid, `${since}T00:00:00`);
+    const k = db.prepare("SELECT COUNT(*) AS c, AVG(f.rating) AS a, SUM(CASE WHEN f.more = 'yes' THEN 1 ELSE 0 END) AS y FROM feedback f JOIN activities a ON a.id = f.activity_id WHERE a.owner_id = ? AND f.created_at >= ? AND f.created_at <= ?").get(uid, `${since}T00:00:00`, until);
     dna.kids = k.c >= 5 ? { count: k.c, avg: r1(k.a), wantMore: Math.round((k.y / k.c) * 100) } : null;
   } else dna.kids = null;
   return dna;

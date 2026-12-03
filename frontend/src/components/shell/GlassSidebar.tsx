@@ -64,6 +64,12 @@ export function GlassSidebar({ collapsed, onToggle, open, onClose }: Props) {
                       <Link href={i.href} prefetch={false} className="sh-item" aria-current={isActivePath(pathname, i.href) ? "page" : undefined} title={collapsed ? i.label : undefined} onClick={onClose}>
                         <Icon size={20} aria-hidden="true" />
                         <span className="sh-label">{i.label}</span>
+                        {i.badge === "whatsapp" && badges.waDown && (
+                          <>
+                            <span className="sh-dot-down" aria-hidden="true" />
+                            <span className="sh-only-sr"> (הגשר מנותק)</span>
+                          </>
+                        )}
                         {count > 0 && (
                           <>
                             <span className="sh-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span>

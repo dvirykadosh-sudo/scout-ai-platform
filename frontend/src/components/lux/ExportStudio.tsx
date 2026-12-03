@@ -11,6 +11,7 @@ import type { Activity } from "@/lib/types";
 import { useLogoUrl } from "../Chrome";
 import { PageTitle, Skeleton } from "../ui";
 import { InviteStory } from "./InviteStory";
+import { ThanksStory } from "./ThanksStory";
 import { PosterPanel } from "./Poster";
 import { useTabIndicator } from "../v21/useTabIndicator";
 
@@ -28,7 +29,7 @@ export function ExportStudio() {
   const wmSrc = logoSrc.includes("/api/logo") ? logoSrc : "/logo-maoz-640.v1.webp";
   const [a, setA] = useState<Activity | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"doc" | "cards" | "poster" | "story">("doc");
+  const [tab, setTab] = useState<"doc" | "cards" | "poster" | "story" | "thanks">("doc");
   const ti = useTabIndicator(tab);
   const [theme, setTheme] = useState<ThemeKey>("tribe");
   const [eco, setEco] = useState(false);
@@ -153,6 +154,7 @@ export function ExportStudio() {
                 ["cards", "כרטיסים"],
                 ["poster", "כרזה"],
                 ["story", "סטורי הזמנה"],
+                ["thanks", "סטורי תודה"],
               ] as const
             ).map(([k, l]) => (
               <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} className={`tab ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
@@ -248,6 +250,12 @@ export function ExportStudio() {
           {tab === "story" && (
             <div id="panel-story" role="tabpanel" aria-labelledby="tab-story" tabIndex={0}>
               <InviteStory a={a} color={color} logoSrc={logoSrc} />
+            </div>
+          )}
+
+          {tab === "thanks" && (
+            <div id="panel-thanks" role="tabpanel" aria-labelledby="tab-thanks" tabIndex={0}>
+              <ThanksStory a={a} color={color} logoSrc={logoSrc} />
             </div>
           )}
 

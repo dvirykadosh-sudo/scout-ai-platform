@@ -6,7 +6,7 @@ import { Save } from "lucide-react";
 import { waApi, type WaSettings as Settings } from "@/lib/wa-api";
 import { Alert, Check, Field, useAct } from "./wa-ui";
 
-type NumKey = "minGapSec" | "maxGapSec" | "perCharMs" | "maxPerMinute" | "maxPerHour" | "maxPerDay" | "perContactCooldownSec" | "breakerFails" | "breakerPauseMin" | "maxQueue";
+type NumKey = "minGapSec" | "maxGapSec" | "perCharMs" | "maxPerMinute" | "maxPerHour" | "maxPerDay" | "perContactCooldownSec" | "breakerFails" | "breakerPauseMin" | "maxQueue" | "urgentPerDay";
 
 const NUMS: { key: NumKey; label: string; min: number; max: number }[] = [
   { key: "minGapSec", label: "הפרש מינימלי בין הודעות (שניות)", min: 1, max: 600 },
@@ -19,6 +19,7 @@ const NUMS: { key: NumKey; label: string; min: number; max: number }[] = [
   { key: "breakerFails", label: "כשלונות רצופים עד עצירה אוטומטית", min: 1, max: 50 },
   { key: "breakerPauseMin", label: "משך העצירה האוטומטית (דקות)", min: 1, max: 1440 },
   { key: "maxQueue", label: "גודל תור מקסימלי", min: 10, max: 5000 },
+  { key: "urgentPerDay", label: "הודעות דחופות ביום (0 = בלי דחוף)", min: 0, max: 30 },
 ];
 
 export function WaSettings({ token, settings, onSaved }: { token: string; settings: Settings; onSaved: () => void }) {

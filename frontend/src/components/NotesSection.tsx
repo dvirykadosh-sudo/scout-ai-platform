@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, errorMessage, fmtDate } from "@/lib/api";
+import { sendOrQueue } from "@/lib/s85/offline";
 import { isAdminUser, useAuth, useToast } from "./Providers";
 import { Field } from "./ui";
 
@@ -48,9 +49,11 @@ export function NotesSection({ activityId, ownerId }: { activityId: number; owne
     e.preventDefault();
     setBusy(true);
     try {
-      await api(`/api/activities/${activityId}/notes`, { method: "POST", token, body: { body } });
+      // שלב 85: בלי קליטה ההערה נשמרת בתור במכשיר ונשלחת כשהקליטה חוזרת (פעם אחת בלבד)
+      const r = await sendOrQueue({ method: "POST", path: `/api/activities/${activityId}/notes`, body: { body }, token, label: `הערה: ${body.slice(0, 40)}` });
       setBody("");
-      load();
+      if (r && typeof r === "object" && "queued" in r) toast("אין קליטה: ההערה נשמרה במכשיר ותישלח כשהקליטה תחזור");
+      else load();
     } catch (err) {
       toast(errorMessage(err), { kind: "error" });
     }
@@ -58,8 +61,9 @@ export function NotesSection({ activityId, ownerId }: { activityId: number; owne
   };
   const remove = async (n: Note) => {
     try {
-      await api(`/api/notes/${n.id}`, { method: "DELETE", token });
-      load();
+      const r = await sendOrQueue({ method: "DELETE", path: `/api/notes/${n.id}`, token, label: "מחיקת הערה" });
+      if (r && typeof r === "object" && "queued" in r) toast("אין קליטה: המחיקה תתבצע כשהקליטה תחזור");
+      else load();
     } catch (err) {
       toast(errorMessage(err), { kind: "error" });
     }

@@ -10,11 +10,12 @@ import { farewell, startHeartbeat } from "./loops/heartbeat.js";
 import { startOutbound } from "./loops/outbound.js";
 import { startInbound } from "./loops/inbound.js";
 import { backoff, sleep } from "./humanize.js";
+import { createPhonebook } from "./phonebook.js";
 
 const STATE_HE = { starting: "מתחיל", qr: "ממתין לסריקת QR באתר", connected: "מחובר", disconnected: "מנותק", reconnecting: "מתחבר מחדש", conflict: "התנגשות (וואטסאפ ווב פתוח במקום אחר)" };
 
 /** בונה גשר. כל התלויות מוזרקות כדי שאפשר יהיה לבדוק עם מתאם מדמה ושרת אמיתי בזיכרון. */
-export function createBridge({ adapter, client, outbox, log, intervals = {} }) {
+export function createBridge({ adapter, client, outbox, log, intervals = {}, phonebook = null }) {
   const ctl = new AbortController();
   const flags = { sendingEnabled: true, version: "1.0.0" };
   const bridge = { fatal: null, finished: null };
@@ -27,7 +28,7 @@ export function createBridge({ adapter, client, outbox, log, intervals = {} }) {
     log.error("אסימון הגשר לא תקין או שבוטל. צרו אסימון חדש באתר והריצו שוב את setup-bridge.bat");
     queueMicrotask(() => stop()); // לא מחכים כאן: הלולאה שקראה לנו חלק ממה ש-stop ממתין לו
   };
-  const ctx = { adapter, client, outbox, log, flags, signal: ctl.signal, onAuthError };
+  const ctx = { adapter, client, outbox, log, flags, signal: ctl.signal, onAuthError, phonebook };
   const aborted = new Promise((r) => ctl.signal.addEventListener("abort", r, { once: true }));
 
   /** מפעיל את המתאם; אם נפל או נסגר, מפעיל מחדש עם המתנה גדלה (5 שניות עד 2 דקות) */
@@ -88,7 +89,9 @@ async function main() {
   process.on("uncaughtException", (e) => log.error(`שגיאה לא צפויה: ${e?.message || e}`));
 
   log.info(`גשר שבט מעוז מתחבר אל ${config.siteUrl} (מתאם: ${config.adapter}). לעצירה: Ctrl+C`);
-  const bridge = createBridge({ adapter, client, outbox: new Outbox(config.outboxFile), log }).start();
+  const phonebook = createPhonebook(config.phonebookFile, { localOnly: config.localNumbersOnly });
+  if (phonebook.size()) log.info(`ספר טלפונים מקומי: ${phonebook.size()} מספרים (נשארים במחשב הזה)`);
+  const bridge = createBridge({ adapter, client, outbox: new Outbox(config.outboxFile), log, phonebook }).start();
   for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.once(sig, () => { log.info("נסגר..."); bridge.stop(); });
   await bridge.finished;
   process.exit(bridge.fatal ? 2 : 0);

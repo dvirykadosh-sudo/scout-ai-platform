@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
+import { scrubSensitive } from "./field78-schema.js";
 
 /** מצב השמירה, להצגה בלוח האדמין ובבדיקת התקינות. */
 export const persistState = {
@@ -204,6 +205,7 @@ export function startPersist(db, dbFile, { env = process.env, fetchFn = fetch, l
     const tmp2 = `${tmp}.m`;
     try {
       db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+      scrubSensitive(tmp); // שלב 78: מידע רגיש על ילדים ומיקום לא יוצא מהשרת
       const raw = fs.readFileSync(tmp);
       // טביעת אצבע של הנתונים האמיתיים בלבד (בלי טבלאות הרעש)
       let meaning;

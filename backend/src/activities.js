@@ -1,4 +1,5 @@
 import { nowIso } from "./db.js";
+import { takeQuota } from "./t82-quota.js";
 import { gearLoad } from "./gear.js";
 import { notifyAdmins } from "./notify.js";
 import { scrubDeep } from "./guest-guard.js";
@@ -40,6 +41,8 @@ export function rowToActivity(r) {
 const n = (v) => (v === undefined ? null : v);
 
 export function insertActivity(db, input) {
+  // שלב 82: מכסה יומית של פעולות חדשות לפי תפקיד (לא חל על זרע ולא על אורחים)
+  if (input.ownerId != null && !input.isSeed) takeQuota(db, "create", input.ownerId);
   // שלב 63: פעולה שנוצרה בלי חשבון: בלי קישורים, מיילים וטלפונים בטקסט החופשי
   const a = input.ownerId == null && !input.isSeed ? scrubDeep(input) : input;
   const t = nowIso();

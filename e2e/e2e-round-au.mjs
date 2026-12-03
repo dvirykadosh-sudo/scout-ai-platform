@@ -162,6 +162,23 @@ const suite = async (first) => {
     await p.waitForSelector(".arn-opts");
     await c.close();
   });
+  await step("projector arena on a phone", async () => {
+    // נמצא בצילום מסך: במצב מקרן (.arn-projector) בטלפון לוח הניקוד נערם מעל ההגדרות, כי כלל המקרן גבר על כלל הטלפון
+    const { c, p } = await mk({ width: 390, height: 844 });
+    await p.goto(`${B}/projector/${act.id}`);
+    await p.waitForSelector(".prj-btn");
+    await p.keyboard.press("g");
+    await p.waitForSelector(".arn-projector");
+    await p.waitForSelector(".arn-projector .arn-board");
+    const g = await p.evaluate(() => {
+      const m = document.querySelector(".arn-projector .arn-main"), b = document.querySelector(".arn-projector .arn-board");
+      return m && b ? { mb: Math.round(m.getBoundingClientRect().bottom), bt: Math.round(b.getBoundingClientRect().top) } : null;
+    });
+    ok(!!g && g.mb <= g.bt, `במקרן בטלפון לוח הניקוד מתחת להגדרות ולא מעליהן (${g && g.mb}/${g && g.bt})`);
+    const o = await overflow(p, 390);
+    ok(o.sw <= o.cw, `המקרן בטלפון בלי גלילה אופקית (${o.sw}/${o.cw})`);
+    await c.close();
+  });
 
   /* ───── יומן: התראת התנגשות חיה והנעילה ───── */
   await step("calendar clash", async () => {

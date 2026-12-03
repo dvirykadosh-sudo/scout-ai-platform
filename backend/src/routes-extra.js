@@ -1,6 +1,7 @@
 // נקודות קצה לסבב ג': התאמות, נושאים, הערות, אוספים, אישור, משוב ותובנות.
 import { z } from "zod";
 import { adaptActivity, CONDITIONS } from "./adapt.js";
+import { recordFork } from "./routes-c83.js";
 import { notify } from "./notify.js";
 import { getActivity, insertActivity, rowToActivity } from "./activities.js";
 import { audit, nowIso } from "./db.js";
@@ -36,6 +37,7 @@ export function registerExtraRoutes(app, { db, limiter, fail, requireUser, requi
     const who = optionalAuth(req);
     const copy = adaptActivity(src, condition);
     const id = insertActivity(db, { ...src, ...copy, isSeed: false, ownerId: who?.id ?? null, status: newActivityStatus(db, who) });
+    recordFork(db, src.id, id, who?.id ?? null);
     audit(db, optionalUser(req), "activity.adapt", { from: src.id, id, condition });
     res.status(201).json(getActivity(db, id));
   });

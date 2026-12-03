@@ -40,7 +40,7 @@ export function cleanSiteUrl(raw) {
 export function loadConfig({ env = process.env, bridgeDir = process.cwd(), dataDirOverride } = {}) {
   const dataDir = dataDirOverride || env.DATA_DIR || defaultDataDir();
   const merged = { ...readEnvFile(path.join(bridgeDir, ".env")), ...readEnvFile(path.join(dataDir, ".env")) };
-  for (const k of ["SITE_URL", "BRIDGE_TOKEN", "ADAPTER", "SHOW_BROWSER", "CHROME_PATH", "LOG_LEVEL"]) if (env[k]) merged[k] = env[k];
+  for (const k of ["SITE_URL", "BRIDGE_TOKEN", "ADAPTER", "SHOW_BROWSER", "CHROME_PATH", "LOG_LEVEL", "LOCAL_NUMBERS_ONLY"]) if (env[k]) merged[k] = env[k];
 
   if (!merged.BRIDGE_TOKEN || !merged.SITE_URL) throw new ConfigError("חסרות הגדרות. הריצו את setup-bridge.bat");
   if (!TOKEN.test(merged.BRIDGE_TOKEN)) throw new ConfigError("BRIDGE_TOKEN לא תקין. הוא אמור להתחיל ב-wb_ ולהיות באורך 51 תווים. צרו אסימון חדש באתר");
@@ -57,5 +57,7 @@ export function loadConfig({ env = process.env, bridgeDir = process.cwd(), dataD
     dataDir,
     sessionDir: path.join(dataDir, "session"),
     outboxFile: path.join(dataDir, "outbox.json"),
+    phonebookFile: path.join(dataDir, "phonebook.json"), // שלב 79: ספר טלפונים מקומי (כינוי באתר -> מספר אמיתי כאן)
+    localNumbersOnly: String(merged.LOCAL_NUMBERS_ONLY || "false").toLowerCase() === "true", // לא לשלוח לאתר מספרים אמיתיים בהודעות נכנסות
   };
 }

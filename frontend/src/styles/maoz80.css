@@ -1,0 +1,282 @@
+/* שלב 80 – זירת משחק, חידונים ומקרן.
+   שני עולמות: (1) צד המדריך באתר, שנשען על הטוקנים של האתר (--text, --panel, --line, --accent) ולכן מתאים לכהה, בהיר וניגודיות גבוהה;
+   (2) צד המקרן והטלפון של החניכים (.q80-screen, .q80-player): ערכת צבעים סגורה, כהה, עם ניגודיות מחושבת (טקסט לבן על צבעי תשובה כהים, 4.5:1 ומעלה),
+   ובניגודיות גבוהה (html.hc או הכפתור במקרן) שחור-צהוב. צבע אף פעם לא נושא משמעות לבד: לכל תשובה יש צורה, אות וטקסט. */
+
+/* ───────────── כלליים ───────────── */
+.q80-row { display: flex; align-items: center; gap: 10px; }
+.q80-wrap { flex-wrap: wrap; }
+.q80-between { justify-content: space-between; }
+.q80-note { margin: 4px 0; font-size: 0.9rem; color: var(--muted); }
+.q80-link { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.q80-textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: inherit; resize: vertical; }
+.q80-check { display: flex; align-items: center; gap: 8px; margin: 6px 0; min-height: 32px; }
+/* כפתורי רדיו: הכלל הכללי של האתר מותח כל input (חוץ מתיבת סימון) לרוחב מלא, ולכן צריך להחזיר אותם לגודל רגיל */
+[class*="q80-"] input[type="radio"] { width: 22px; min-width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.q80-fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 10px 14px; }
+.q80-fieldset legend { padding: 0 6px; font-weight: 700; }
+.q80-opt-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.q80-opt-row input[type="text"], .q80-opt-row input:not([type]) { flex: 1; min-width: 0; }
+.q80-order-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; font-weight: 700; font-size: 0.9rem; flex: none; }
+.q80-form { display: grid; gap: 4px; }
+.q80-scroll { overflow-x: auto; max-width: 100%; }
+.q80-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.q80-table { width: 100%; border-collapse: collapse; min-width: 420px; }
+.q80-table th, .q80-table td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: top; }
+.q80-table th { font-weight: 700; }
+@media print { .no-print { display: none !important; } }
+
+/* ───────────── לשוניות ───────────── */
+.q80-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; border-bottom: 2px solid var(--line); }
+.q80-tab { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.q80-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.q80-panel { min-height: 160px; }
+
+/* ───────────── בנק שאלות ───────────── */
+.q80-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.q80-qlist { list-style: none; margin: 0; padding: 0; }
+.q80-qlist > li { margin-bottom: 10px; }
+.q80-qrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.q80-qbody { flex: 1; min-width: 200px; }
+.q80-qprompt { margin: 0; font-weight: 700; }
+.q80-thumb { max-width: 220px; max-height: 140px; border-radius: 10px; background: #fff; display: block; margin: 8px 0; object-fit: contain; }
+.q80-thumb-small { max-width: 72px; max-height: 56px; margin: 0; }
+.q80-img-edit { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.q80-import-res ul { margin: 6px 0; padding-inline-start: 22px; }
+.q80-sets { list-style: none; margin: 0; padding: 0; }
+.q80-sets li { margin: 6px 0; }
+
+/* ───────────── מסוף המדריך ───────────── */
+.q80-host { display: block; }
+.q80-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; justify-content: space-between; }
+.q80-h2 { margin: 0 0 4px; }
+.q80-status { margin: 0; font-weight: 700; }
+.q80-code-small { margin: 0; font-size: 1.5rem; }
+.q80-code-small strong { font-size: 2rem; letter-spacing: 0.12em; }
+.q80-actions { margin: 10px 0 4px; flex-wrap: wrap; }
+.q80-primary { min-height: 56px; font-size: 1.15rem; padding-inline: 28px; }
+.q80-live h3 { margin-top: 0; }
+.q80-dist { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.q80-dist li { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); }
+.q80-dist li[data-right="1"] { border-width: 3px; font-weight: 700; }
+.q80-passes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.q80-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.q80-players li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.q80-players .q80-nick { font-weight: 700; flex: 1; min-width: 80px; }
+.q80-fixed { position: fixed; inset: 0; z-index: 60; overflow: auto; background: #0f0a1e; }
+.q80-host-float { position: fixed; inset-block-end: 14px; inset-inline-start: 14px; z-index: 70; }
+.q80-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.q80-sum h2 { margin-top: 24px; }
+.q80-teamgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 10px 0; }
+.q80-teamcard { margin: 0; }
+.q80-teamcard h4 { margin: 0 0 6px; }
+.q80-teamcard ul { margin: 0; padding-inline-start: 20px; }
+
+/* ───────────── אופליין, כרטיסים, תוכנית, ספרייה ───────────── */
+.q80-prompt-offline { font-size: 1.7rem; font-weight: 800; margin: 10px 0; line-height: 1.3; }
+.q80-offline-opts { display: grid; gap: 8px; padding-inline-start: 28px; font-size: 1.2rem; }
+.q80-offline-opts li[data-right="1"] { font-weight: 800; border-inline-start: 6px solid currentColor; padding-inline-start: 8px; }
+.q80-offline-board { font-size: 1.2rem; display: grid; gap: 6px; padding-inline-start: 24px; }
+.q80-place { font-weight: 700; }
+.q80-reveal-offline { margin: 10px 0; }
+.q80-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.q80-gcard { border: 2px solid var(--text); border-radius: 12px; padding: 12px 14px; background: var(--panel); color: var(--text); min-height: 150px; break-inside: avoid; }
+.q80-gcard-n { margin: 0 0 6px; font-size: 0.8rem; color: var(--muted); }
+.q80-gcard-q { margin: 0 0 8px; font-weight: 800; font-size: 1.15rem; line-height: 1.35; }
+.q80-gcard-o { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.q80-gcard-hint { margin: 0; font-style: italic; }
+.q80-key { margin-top: 24px; }
+.q80-key li { margin: 4px 0; }
+.q80-plan-out h3 { margin-top: 18px; }
+.q80-stages { display: grid; gap: 10px; padding-inline-start: 22px; }
+.q80-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.q80-details { margin: 10px 0; }
+.q80-details summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.q80-lib { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.q80-lib li { margin: 0; }
+.q80-lib h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.q80-sheet { display: none; }
+@media print {
+  .q80-cards { grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .q80-gcard { border: 1px solid #000; background: #fff; color: #000; min-height: 56mm; padding: 5mm; }
+  .q80-gcard-n { color: #333; }
+  .q80-key { break-before: page; color: #000; }
+  body.q80-sheet-only .q80-nosheet,
+  body.q80-sheet-only .q80-plan > *:not(.q80-plan-out),
+  body.q80-sheet-only .q80-plan-out > *:not(.q80-sheet) { display: none !important; }
+  body.q80-sheet-only .q80-plan { border: 0; padding: 0; background: #fff; }
+  body.q80-sheet-only .q80-sheet { display: block; color: #000; background: #fff; font-size: 12pt; line-height: 1.45; }
+  body.q80-sheet-only .q80-sheet h2 { font-size: 20pt; margin: 0 0 2pt; }
+  body.q80-sheet-only .q80-sheet h3 { font-size: 13pt; margin: 8pt 0 2pt; }
+  body.q80-sheet-only .q80-sheet ul, body.q80-sheet-only .q80-sheet ol { margin: 0; padding-inline-start: 18pt; }
+  .q80-teamcard { break-inside: avoid; }
+}
+
+/* ───────────── גלגל מזל ───────────── */
+.q80-wheel { display: grid; grid-template-columns: minmax(220px, 360px) 1fr; gap: 24px; align-items: start; }
+.q80-wheel-box { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1; margin-inline: auto; }
+.q80-pointer { position: absolute; inset-block-start: -8px; inset-inline-start: 50%; transform: translateX(-50%); width: 0; height: 0; border-inline: 14px solid transparent; border-top: 30px solid var(--text); z-index: 2; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.q80-disc { width: 100%; height: 100%; display: block; will-change: transform; }
+.q80-wheel-side { display: grid; gap: 10px; align-content: start; }
+.q80-won { font-size: 1.4rem; margin: 0; min-height: 2em; }
+.q80-wheel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.q80-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 8px; border: 1px solid rgba(255, 255, 255, 0.7); vertical-align: middle; }
+.arn-panel .q80-wheel { --text: #f3f4f7; --field: rgba(255, 255, 255, 0.08); --line: rgba(255, 255, 255, 0.32); --muted: #cfd5e3; color: var(--text); }
+@media (max-width: 640px) { .q80-wheel { grid-template-columns: 1fr; } }
+
+/* ───────────── כפתורים של עולם המקרן/הטלפון (ערכה סגורה) ───────────── */
+.q80-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 2px solid #c4b5fd; background: #3b1d7a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.q80-btn:hover:not(:disabled) { background: #4c2a9a; }
+.q80-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.q80-btn[aria-pressed="true"] { background: #fde047; color: #1e1b4b; border-color: #fde047; }
+.q80-btn-small { min-height: 40px; padding: 0 12px; font-size: 0.95rem; }
+.q80-btn-main { min-height: 56px; font-size: 1.2rem; background: #6d28d9; border-color: #ddd6fe; width: 100%; }
+.q80-btn-main:hover:not(:disabled) { background: #7c3aed; }
+.q80-btn:focus-visible, .q80-opt:focus-visible, .q80-input:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+.q80-sound { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.q80-sound-vol { display: inline-flex; align-items: center; gap: 8px; }
+.q80-sound-compact { gap: 6px; }
+
+/* ───────────── מקרן ───────────── */
+.q80-screen { --s: var(--q80-scale, 1); min-height: 100vh; box-sizing: border-box; padding: clamp(14px, 3vw, 36px); background: #0f0a1e; color: #f5f3ff; font-size: calc(1.15rem * var(--s)); line-height: 1.5; }
+.q80-screen a { color: #ddd6fe; }
+.q80-screen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 18px; }
+.q80-title { margin: 0; font-size: calc(1.7rem * var(--s)); line-height: 1.2; }
+.q80-meta { margin: 0; color: #ddd6fe; font-weight: 700; }
+.q80-screen-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.q80-screen-main { display: block; }
+.q80-lobby { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.q80-lobby h2 { margin: 0; font-size: calc(2rem * var(--s)); }
+.q80-steps { margin: 0; line-height: 1.9; font-size: calc(1.3rem * var(--s)); }
+.q80-url { background: #1b1333; padding: 2px 10px; border-radius: 8px; border: 1px solid #7c6bb3; }
+.q80-code { margin: 0; padding: 0.05em 0.45em; border-radius: 18px; background: #fff; color: #1e1b4b; font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-weight: 900; font-size: calc(5.2rem * var(--s)); letter-spacing: 0.1em; line-height: 1.25; }
+.q80-qr { background: #fff; padding: 8px; border-radius: 14px; display: block; }
+.q80-qr-empty { background: #1b1333; }
+.q80-count { margin: 0; font-size: calc(1.5rem * var(--s)); font-weight: 700; }
+.q80-team-chips, .q80-nicks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.q80-team-chips li { padding: 6px 14px; border-radius: 10px; background: #1b1333; border: 2px solid #5b4b8a; border-inline-start-width: 8px; font-weight: 700; }
+.q80-nicks li { padding: 4px 14px; border-radius: 999px; background: #2a1d4d; border: 1px solid #7c6bb3; font-size: calc(1.2rem * var(--s)); }
+.q80-q { display: grid; gap: 14px; }
+.q80-lead { text-align: center; }
+.q80-lead p { margin: 0; font-size: calc(1.6rem * var(--s)); }
+.q80-lead strong { display: block; font-size: calc(8rem * var(--s)); line-height: 1.1; }
+.q80-timer { display: flex; align-items: center; gap: 16px; }
+.q80-timer strong { font-size: calc(3rem * var(--s)); min-width: 2ch; text-align: center; }
+.q80-bar { display: block; flex: 1; height: 20px; border-radius: 999px; background: #2a1d4d; border: 1px solid #7c6bb3; overflow: hidden; }
+.q80-bar i { display: block; height: 100%; background: #a3e635; transition: width 0.2s linear; }
+.q80-answered { margin: 0; font-size: calc(1.3rem * var(--s)); font-weight: 700; }
+.q80-prompt { margin: 0.2em 0; font-size: calc(2.3rem * var(--s)); line-height: 1.25; }
+.q80-img { max-width: 100%; max-height: 38vh; object-fit: contain; border-radius: 14px; background: #fff; justify-self: center; }
+.q80-hint { margin: 0; font-size: calc(1.3rem * var(--s)); color: #ddd6fe; }
+.q80-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.q80-options li { padding: 0.55em 1em; border-radius: 16px; border: 3px solid #7c6bb3; background: #1b1333; font-weight: 700; font-size: calc(1.5rem * var(--s)); line-height: 1.3; }
+.q80-options li[data-right="1"] { border-color: #4ade80; background: #052e16; color: #fff; box-shadow: 0 0 0 3px #4ade80; }
+.q80-options li[data-right="0"] { border-style: dashed; }
+ol.q80-options { list-style: decimal; grid-template-columns: 1fr; padding-inline-start: 2.4em; }
+ol.q80-options li { display: list-item; }
+.q80-big-answer { margin: 0; font-size: calc(3rem * var(--s)); }
+.q80-stat { margin: 0; font-size: calc(1.5rem * var(--s)); font-weight: 700; }
+.q80-explain { margin: 8px 0; padding: 0.6em 1em; border-inline-start: 8px solid var(--accent); background: var(--panel); color: var(--text); border-radius: 10px; border-top: 1px solid var(--line); border-inline-end: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.q80-screen .q80-explain, .q80-player .q80-explain { margin: 0; border: 0; border-inline-start: 8px solid #a78bfa; background: #1b1333; color: #f5f3ff; }
+.q80-screen .q80-explain { font-size: calc(1.3rem * var(--s)); }
+.q80-teams, .q80-board { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.q80-teams li { display: grid; grid-template-columns: 7ch minmax(8ch, 1.2fr) minmax(60px, 2fr) 6ch auto; gap: 12px; align-items: center; padding: 10px 14px; background: #1b1333; border-radius: 12px; border: 2px solid #5b4b8a; border-inline-start: 10px solid #5b4b8a; font-size: calc(1.3rem * var(--s)); }
+.q80-board li { display: grid; grid-template-columns: 8ch 1fr 7ch; gap: 12px; align-items: center; padding: 8px 14px; background: #1b1333; border-radius: 12px; border: 2px solid #5b4b8a; font-size: calc(1.3rem * var(--s)); }
+.q80-board li[data-me="1"] { border-color: #fde047; border-width: 3px; }
+.q80-pts { text-align: end; font-size: 1.15em; }
+.q80-nick { font-weight: 700; overflow-wrap: anywhere; }
+.q80-team-name { font-weight: 800; }
+.q80-end { display: grid; gap: 12px; }
+.q80-end h2 { margin: 0; font-size: calc(2.2rem * var(--s)); }
+.q80-center { display: grid; place-content: center; text-align: center; gap: 8px; }
+.q80-slow { position: fixed; inset-block-start: 8px; inset-inline: 8px; z-index: 80; margin: 0; padding: 6px 12px; border-radius: 8px; background: #7c2d12; color: #fff; text-align: center; }
+.q80-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ───────────── טלפון של החניך ───────────── */
+.field-root:has(.q80-player), .field-root:has(.q80-screen) { background: #0f0a1e; }
+.q80-player { box-sizing: border-box; min-height: 100vh; max-width: 560px; margin-inline: auto; padding: 14px 14px 28px; display: grid; align-content: start; gap: 12px; background: #0f0a1e; color: #f5f3ff; font-size: 1.05rem; line-height: 1.5; }
+.q80-player .q80-title { font-size: 1.5rem; }
+.q80-player .q80-meta { font-size: 0.95rem; }
+.q80-player-head, .q80-player-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.q80-card { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: #1b1333; border: 1px solid #5b4b8a; }
+.q80-card h2 { margin: 0; }
+.q80-label { font-weight: 700; }
+.q80-input { box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 14px; border-radius: 12px; border: 2px solid #a78bfa; background: #0f0a1e; color: #fff; font: inherit; font-size: 1.2rem; }
+.q80-code-input { text-align: center; letter-spacing: 0.3em; text-transform: uppercase; font-size: 1.9rem; font-weight: 800; }
+.q80-error { margin: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid #f87171; background: #450a0a; color: #fee2e2; }
+.q80-player .q80-fieldset { border-color: #5b4b8a; }
+.q80-radio { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 2px solid #5b4b8a; margin: 6px 0; }
+.q80-radio input { width: 22px; height: 22px; accent-color: #fde047; }
+.q80-opts { display: grid; gap: 12px; }
+.q80-opt { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 3px solid #fff; color: #fff; font: inherit; font-size: 1.25rem; font-weight: 800; text-align: start; cursor: pointer; background: #7c3aed; }
+.q80-opt[data-i="1"] { background: #0369a1; }
+.q80-opt[data-i="2"] { background: #b45309; }
+.q80-opt[data-i="3"] { background: #047857; }
+.q80-opt[data-i="4"] { background: #be123c; }
+.q80-opt-mark { flex: none; min-width: 3.2em; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); text-align: center; font-size: 1.1rem; }
+.q80-opt:disabled { opacity: 0.6; cursor: not-allowed; }
+.q80-opt:active:not(:disabled) { transform: scale(0.98); }
+.q80-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.q80-order li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 2px solid #7c6bb3; background: #0f0a1e; }
+.q80-order-text { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+.q80-order-right { margin: 0; padding-inline-start: 1.6em; display: grid; gap: 4px; font-weight: 700; }
+.q80-num { display: grid; gap: 10px; }
+.q80-sent, .q80-lead-small, .q80-timer-small { margin: 0; padding: 8px 12px; border-radius: 10px; background: #2a1d4d; border: 1px solid #7c6bb3; font-weight: 700; text-align: center; }
+.q80-prompt-small { margin: 4px 0; font-size: 1.4rem; line-height: 1.3; }
+.q80-verdict { padding: 14px; border-radius: 14px; border: 3px solid; font-size: 1.5rem; font-weight: 800; text-align: center; }
+.q80-verdict[data-ok="1"] { background: #052e16; border-color: #4ade80; color: #fff; }
+.q80-verdict[data-ok="0"] { background: #450a0a; border-color: #f87171; color: #fff; }
+.q80-pts-line { margin: 0; text-align: center; font-weight: 700; }
+.q80-right { margin: 0; font-weight: 700; }
+.q80-rate { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.q80-rate .q80-btn { padding: 0 4px; font-size: 0.85rem; min-height: 56px; text-align: center; line-height: 1.2; }
+.q80-player .q80-note, .q80-screen .q80-note { color: #ddd6fe; }
+.q80-player .q80-link, .q80-screen .q80-link { color: #ddd6fe; }
+
+/* ───────────── ניגודיות גבוהה: שחור-צהוב ───────────── */
+html.hc .q80-screen, html.hc .q80-player, .q80-screen[data-hc="1"], html.hc .field-root:has(.q80-player), html.hc .q80-fixed { background: #000; color: #ffeb00; }
+html.hc .q80-screen a, html.hc .q80-player a, .q80-screen[data-hc="1"] a { color: #ffeb00; }
+html.hc .q80-meta, .q80-screen[data-hc="1"] .q80-meta, html.hc .q80-hint, .q80-screen[data-hc="1"] .q80-hint, html.hc .q80-player .q80-note, html.hc .q80-screen .q80-note, .q80-screen[data-hc="1"] .q80-note { color: #ffeb00; }
+html.hc .q80-btn, .q80-screen[data-hc="1"] .q80-btn { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-btn[aria-pressed="true"], .q80-screen[data-hc="1"] .q80-btn[aria-pressed="true"] { background: #ffeb00; color: #000; }
+html.hc .q80-btn-main, .q80-screen[data-hc="1"] .q80-btn-main { background: #ffeb00; color: #000; }
+/* ריחוף: כללי הריחוף הרגילים חזקים יותר מכללי הניגודיות הגבוהה ולכן צריך לעקוף אותם במפורש */
+html.hc .q80-btn:hover:not(:disabled), .q80-screen[data-hc="1"] .q80-btn:hover:not(:disabled) { background: #ffeb00; color: #000; }
+html.hc .q80-btn-main:hover:not(:disabled), .q80-screen[data-hc="1"] .q80-btn-main:hover:not(:disabled) { background: #fff; color: #000; }
+html.hc .q80-card, html.hc .q80-order li, html.hc .q80-options li, html.hc .q80-teams li, html.hc .q80-board li, html.hc .q80-screen .q80-explain, html.hc .q80-player .q80-explain, html.hc .q80-team-chips li, html.hc .q80-nicks li, html.hc .q80-url, html.hc .q80-sent, html.hc .q80-lead-small, html.hc .q80-timer-small,
+.q80-screen[data-hc="1"] .q80-options li, .q80-screen[data-hc="1"] .q80-teams li, .q80-screen[data-hc="1"] .q80-board li, .q80-screen[data-hc="1"] .q80-explain, .q80-screen[data-hc="1"] .q80-team-chips li, .q80-screen[data-hc="1"] .q80-nicks li, .q80-screen[data-hc="1"] .q80-url { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-options li[data-right="1"], .q80-screen[data-hc="1"] .q80-options li[data-right="1"] { background: #ffeb00; color: #000; box-shadow: none; }
+html.hc .q80-bar, .q80-screen[data-hc="1"] .q80-bar { background: #000; border-color: #ffeb00; }
+html.hc .q80-bar i, .q80-screen[data-hc="1"] .q80-bar i { background: #ffeb00 !important; }
+html.hc .q80-code, .q80-screen[data-hc="1"] .q80-code { background: #ffeb00; color: #000; }
+html.hc .q80-opt { background: #000 !important; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-opt-mark { background: #ffeb00; color: #000; }
+html.hc .q80-input { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-error { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-verdict[data-ok] { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .q80-radio { border-color: #ffeb00; }
+html.hc .q80-tab { border-color: #ffeb00; }
+
+/* ───────────── חיסכון, הפחתת תנועה, לילה אדום, מסכים צרים ───────────── */
+html.saver .q80-bar i, html.saver .q80-opt, html.saver .q80-disc { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .q80-bar i, .q80-opt, .q80-disc { transition: none !important; }
+  .q80-opt:active:not(:disabled) { transform: none; }
+}
+html.f78-red .q80-screen, html.f78-red .q80-player, html.f78-red .field-root:has(.q80-player) { background: #000; color: #ff6b5b; }
+html.f78-red .q80-card, html.f78-red .q80-options li, html.f78-red .q80-teams li, html.f78-red .q80-board li, html.f78-red .q80-order li, html.f78-red .q80-screen .q80-explain, html.f78-red .q80-player .q80-explain { background: #140000; border-color: #7f1d1d; color: #ff6b5b; }
+html.f78-red .q80-btn, html.f78-red .q80-input { background: #140000; color: #ff6b5b; border-color: #b91c1c; }
+html.f78-red .q80-btn:hover:not(:disabled), html.f78-red .q80-btn-main:hover:not(:disabled) { background: #2a0000; color: #ff8a7a; }
+html.f78-red .q80-btn[aria-pressed="true"] { background: #3a0a06; color: #ff4d3d; border-color: #ff4d3d; text-decoration: underline; }
+html.f78-red .q80-opt { background: #1f0000 !important; color: #ff8a7a; border-color: #b91c1c; }
+html.f78-red .q80-code { background: #140000; color: #ff6b5b; border: 3px solid #b91c1c; }
+html.f78-red .q80-tab[aria-selected="true"] { background: #3a0a06; color: #ff4d3d; border: 2px solid #ff4d3d; }
+html.f78-red .q80-meta, html.f78-red .q80-note, html.f78-red .q80-hint { color: #ff8a7a; }
+@media (max-width: 640px) {
+  .q80-teams li { grid-template-columns: 5ch 1fr auto; }
+  .q80-teams li .q80-bar, .q80-teams li .q80-note { display: none; }
+  .q80-board li { grid-template-columns: 6ch 1fr 6ch; }
+  .q80-code { font-size: calc(3.4rem * var(--s)); }
+  .q80-qrow { align-items: flex-start; }
+  .q80-tab { padding: 0 10px; font-size: 0.95rem; }
+}

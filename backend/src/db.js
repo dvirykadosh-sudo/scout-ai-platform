@@ -3,6 +3,16 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { WA_SCHEMA } from "./wa/schema.js";
+import { WA79_SCHEMA, migrate79 } from "./wa/schema79.js";
+import { CAL76_SCHEMA } from "./cal76-schema.js";
+import { CB77_SCHEMA } from "./cb77-schema.js";
+import { F78_SCHEMA } from "./field78-schema.js";
+import { QZ80_SCHEMA } from "./qz80-schema.js";
+import { INS81_SCHEMA } from "./ins81-schema.js";
+import { T82_SCHEMA } from "./t82-schema.js";
+import { C83_SCHEMA } from "./c83-schema.js";
+import { N84_SCHEMA } from "./n84-schema.js";
+import { S85_SCHEMA } from "./s85-schema.js";
 import { config } from "./config.js";
 
 const SCHEMA = `
@@ -645,6 +655,8 @@ export function openDb(file = config.dbPath) {
   db.exec("PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
   db.exec(WA_SCHEMA); // שלב 58: מנוע הוואטסאפ
+  db.exec(WA79_SCHEMA); // שלב 79: וואטסאפ והורים
+  migrate79(db);
   migrate(db);
   // שלב 64: גרסת הסכמה (PRAGMA user_version). כשמוסיפים מיגרציה חדשה מעלים את המספר, וכך אפשר לראות באדמין באיזו גרסה המסד.
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
@@ -702,6 +714,40 @@ function migrate(db) {
   add("schedule", "room", "TEXT");
   add("schedule", "gear_json", "TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_schedule_date ON schedule(date)");
+  // שלב 76: חזרתיות (סדרה), שיבוץ מדריכים, חסימות, הערות ליום, קישורים, יעדי כיסוי וטיוטות להורים
+  add("schedule", "series_id", "INTEGER");
+  add("schedule", "series_date", "TEXT");
+  db.exec(CAL76_SCHEMA);
+  db.exec("CREATE INDEX IF NOT EXISTS idx_schedule_series ON schedule(series_id)");
+  // שלב 77: ארון ציוד עם כמויות. כמות לכל קבוצת ציוד באירוע ובסדרה (JSON: { קבוצה: כמות })
+  add("schedule", "gear_qty_json", "TEXT");
+  add("schedule_series", "gear_qty_json", "TEXT");
+  db.exec(CB77_SCHEMA);
+  // שלב 78: הצהרות הורים (נמחקות אוטומטית) וקישורי מיקום זמניים
+  db.exec(F78_SCHEMA);
+  // שלב 80: בנק שאלות, חדרי משחק (כינויים בלבד, נמחקים אחרי 30 יום) וליגות
+  db.exec(QZ80_SCHEMA);
+  // שלב 81: יעדים חינוכיים ודוחות חודשיים לרכז (טיוטה ואישור)
+  db.exec(INS81_SCHEMA);
+  // שלב 82: תפקיד בשבט ושכבות, השעיה זמנית, סקירת הרשאות; הזמנות עם תפקיד; הודעות עם יעד ותזמון
+  add("users", "tribe_role", "TEXT");
+  add("users", "lead_grades_json", "TEXT");
+  add("users", "suspended_until", "TEXT");
+  add("users", "suspend_reason", "TEXT");
+  add("users", "reviewed_at", "TEXT");
+  add("invites", "tribe_role", "TEXT");
+  add("invites", "grades_json", "TEXT");
+  add("announcements", "target", "TEXT");
+  add("announcements", "starts_at", "TEXT");
+  add("announcements", "ends_at", "TEXT");
+  db.exec(T82_SCHEMA);
+  // שלב 83: קהילה. מקור של פעולה מועתקת (שרשרת גרסאות), ומי לקח על עצמו בקשת נושא
+  add("activities", "forked_from", "INTEGER");
+  add("topic_requests", "claimed_by", "INTEGER");
+  add("topic_requests", "claimed_at", "TEXT");
+  db.exec(C83_SCHEMA);
+  db.exec(N84_SCHEMA);
+  db.exec(S85_SCHEMA);
   add("runs", "timing", "TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_activities_owner ON activities(owner_id)");
 }

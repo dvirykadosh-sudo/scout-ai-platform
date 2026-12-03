@@ -1,0 +1,33 @@
+/* שלב 84 – מעוז חכם: העדפות בשיחה, מקורות, אגודל, תיקון ניסוח, ומסך האדמין. נשען על משתני העיצוב (כהה, בהיר, ניגודיות, חיסכון). */
+.eg-prefs { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 4px 12px; border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.2)); font-size: 0.85rem; }
+.eg-pref { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.eg-pref input, .n84-check input { width: 20px; height: 20px; min-width: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--lx-a, var(--accent, #f97316)); }
+.eg-sources { margin: 8px 0 0; font-size: 0.82rem; overflow-wrap: anywhere; }
+.eg-sources a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.eg-label { font-style: italic; }
+.eg-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.eg-vote { min-width: 40px; min-height: 36px; border-radius: 999px; border: 1px solid var(--line, rgba(255, 255, 255, 0.3)); background: transparent; color: inherit; font-size: 1rem; cursor: pointer; }
+.eg-vote[aria-pressed="true"] { border-color: var(--lx-a, #f97316); background: color-mix(in srgb, var(--lx-a, #f97316) 22%, transparent); }
+.eg-vote:focus-visible, .eg-pref:focus-within { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; border-radius: 8px; }
+.eg-votes .eg-note { margin: 0; }
+.eg-proof { gap: 8px; }
+.eg-proof-form { display: grid; gap: 6px; }
+.eg-proof-form textarea { width: 100%; min-height: 110px; resize: vertical; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, rgba(255, 255, 255, 0.3)); background: transparent; color: inherit; font: inherit; }
+.eg-proof-form textarea:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 1px; }
+.eg-proof-out { display: grid; gap: 6px; justify-items: start; }
+.eg-proof-text { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line, rgba(255, 255, 255, 0.2)); width: 100%; box-sizing: border-box; }
+
+.n84-admin h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.n84-stats { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.n84-stats strong { font-size: 1.25rem; }
+.n84-warn { border-inline-start: 4px solid var(--danger, #dc2626); padding-inline-start: 10px; font-weight: 700; }
+.n84-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.n84-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.n84-row > span { overflow-wrap: anywhere; min-width: 0; flex: 1 1 200px; }
+.n84-form { flex-basis: 100%; display: grid; gap: 6px; max-width: 620px; padding: 10px; border: 1px dashed var(--line); border-radius: 12px; }
+.n84-check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.n84-eval { margin-top: 10px; }
+.n84-cats { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.n84-cats li.miss { font-weight: 700; }
+html.hc .eg-vote[aria-pressed="true"] { border-color: #ffeb00; }
+html.hc .n84-warn { border-color: #ffeb00; }

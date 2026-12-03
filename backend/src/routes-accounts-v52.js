@@ -1,4 +1,5 @@
 // שלב 52 (367–387): הזמנות והרשמה מבוקרת, ייבוא משתמשים, אבטחת חשבון אישית ובקרות מנהל.
+import { TRIBE_KEYS, cleanGrades } from "./t82-core.js";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { hashSecret } from "./accounts.js";
@@ -102,15 +103,18 @@ export function registerAccountV52Routes(app, { db, mailer, limiter, fail, requi
 
   // ── הזמנות ──
   app.get("/api/admin/security/invites", requireAdmin(), (_req, res) => {
-    const rows = db.prepare("SELECT id, label, hint, max_uses, uses, expires_at, created_by, created_at, revoked_at FROM invites ORDER BY id DESC LIMIT 100").all();
-    res.json(rows.map((r) => ({ id: r.id, label: r.label, hint: r.hint, maxUses: r.max_uses, uses: r.uses, expiresAt: r.expires_at, createdBy: r.created_by, createdAt: r.created_at, status: r.revoked_at ? "revoked" : Date.parse(r.expires_at) < Date.now() ? "expired" : r.uses >= r.max_uses ? "used" : "active" })));
+    const rows = db.prepare("SELECT id, label, hint, max_uses, uses, expires_at, created_by, created_at, revoked_at, tribe_role, grades_json FROM invites ORDER BY id DESC LIMIT 100").all();
+    res.json(rows.map((r) => ({ id: r.id, label: r.label, hint: r.hint, maxUses: r.max_uses, uses: r.uses, expiresAt: r.expires_at, createdBy: r.created_by, createdAt: r.created_at, tribeRole: r.tribe_role ?? "guide", grades: r.grades_json ? JSON.parse(r.grades_json) : [], status: r.revoked_at ? "revoked" : Date.parse(r.expires_at) < Date.now() ? "expired" : r.uses >= r.max_uses ? "used" : "active" })));
   });
   app.post("/api/admin/security/invites", requireAdmin(), limiter(60_000, 30), (req, res) => {
-    const v = z.object({ label: z.string().trim().min(2, "תנו שם להזמנה").max(60), maxUses: z.number().int().min(1).max(200).default(1), days: z.number().int().min(1).max(60).default(7) }).parse(req.body ?? {});
+    const v = z.object({ label: z.string().trim().min(2, "תנו שם להזמנה").max(60), maxUses: z.number().int().min(1).max(200).default(1), days: z.number().int().min(1).max(60).default(7), tribeRole: z.enum(TRIBE_KEYS).optional(), grades: z.array(z.string().max(4)).max(12).optional() }).parse(req.body ?? {});
+    // שלב 82: הזמנה לתפקיד רכז רק מאדמין ראשי או מנהל משתמשים
+    if (v.tribeRole && v.tribeRole !== "guide" && !["SUPER", "USERS"].includes(req.user.staff)) return res.status(403).json(fail("FORBIDDEN_ROLE", "הזמנה לתפקיד רכז רק מאדמין ראשי או מנהל משתמשים"));
     if (db.prepare("SELECT COUNT(*) AS c FROM invites WHERE revoked_at IS NULL AND uses < max_uses AND expires_at > ?").get(nowIso()).c >= 100) return res.status(409).json(fail("LIMIT", "יש יותר מדי הזמנות פעילות. בטלו ישנות"));
     const code = newInviteCode();
-    db.prepare("INSERT INTO invites (label, code_hash, hint, max_uses, expires_at, created_by, created_at) VALUES (?,?,?,?,?,?,?)").run(v.label, inviteHash(code), code.slice(-3), v.maxUses, new Date(Date.now() + v.days * 86400_000).toISOString(), req.user.username, nowIso());
-    audit(db, req.user.username, "invite.create", { label: v.label, maxUses: v.maxUses, days: v.days });
+    const grades = v.tribeRole === "grade_lead" ? cleanGrades(v.grades) : [];
+    db.prepare("INSERT INTO invites (label, code_hash, hint, max_uses, expires_at, created_by, created_at, tribe_role, grades_json) VALUES (?,?,?,?,?,?,?,?,?)").run(v.label, inviteHash(code), code.slice(-3), v.maxUses, new Date(Date.now() + v.days * 86400_000).toISOString(), req.user.username, nowIso(), v.tribeRole && v.tribeRole !== "guide" ? v.tribeRole : null, grades.length ? JSON.stringify(grades) : null);
+    audit(db, req.user.username, "invite.create", { label: v.label, maxUses: v.maxUses, days: v.days, tribeRole: v.tribeRole ?? "guide" });
     res.status(201).json({ code, note: "הקוד מוצג פעם אחת בלבד. שמרו או שלחו אותו עכשיו." });
   });
   app.delete("/api/admin/security/invites/:id", requireAdmin(), (req, res) => {

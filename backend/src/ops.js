@@ -7,11 +7,30 @@ import zlib from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
 import { persistHealthy, persistState, verifyRemoteBackup } from "./persist.js";
 import { sendWeeklyReportIfDue } from "./routes-pilot.js";
+import { cupboardSweep } from "./cb77-db.js";
+import { scrubSensitive } from "./field78-schema.js";
+import { purgeField78 } from "./field78-core.js";
+import { purgeQz80 } from "./qz80-db.js";
 
 export const getSet = (db, key, def = "") => db.prepare("SELECT value FROM settings WHERE key = ?").get(key)?.value ?? def;
 export const putSet = (db, key, value) => db.prepare("INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, String(value));
 
-export const maintenanceMessage = (db) => getSet(db, "maintenance", "");
+/** שלב 82: חלון תחזוקה מתוזמן מראש ({startsAt, endsAt, message}, JSON בהגדרות). בתוך החלון הוא פועל כמו מצב תחזוקה ידני. */
+export const scheduledMaintenance = (db) => {
+  try {
+    return JSON.parse(getSet(db, "t82.maintenance", "null"));
+  } catch {
+    return null;
+  }
+};
+export const maintenanceMessage = (db) => {
+  const manual = getSet(db, "maintenance", "");
+  if (manual) return manual;
+  const w = scheduledMaintenance(db);
+  const now = Date.now();
+  if (w?.startsAt && w?.endsAt && Date.parse(w.startsAt) <= now && Date.parse(w.endsAt) > now) return w.message || "האתר בתחזוקה מתוזמנת. אפשר לקרוא, ושמירה תחזור בקרוב";
+  return "";
+};
 
 /** במצב תחזוקה נחסמות רק פעולות כתיבה של גולשים. כניסה, ניהול ובדיקות תקינות נשארים פתוחים. */
 export function maintenanceGuard(db) {
@@ -66,6 +85,7 @@ function snapshotFile(db) {
   const tmp = path.join(os.tmpdir(), `scout-ops-${process.pid}-${Date.now()}.db`);
   try {
     db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+    scrubSensitive(tmp); // שלב 78: בלי הצהרות הורים ובלי קישורי מיקום
     return fs.readFileSync(tmp);
   } finally {
     fs.rmSync(tmp, { force: true });
@@ -125,6 +145,12 @@ export function startOps({ db, dbFile, config, mailer }) {
       if (bytes <= DB_WARN_BYTES) alerted.size = false;
       await mailBackupIfDue(db, mailer, config).catch(() => {});
       sendWeeklyReportIfDue(db, mailer, config);
+      // שלב 77: תוקף של ציוד והשאלות באיחור (התראה אחת לכל מקרה)
+      cupboardSweep(db);
+      // שלב 78: מחיקה אוטומטית של הצהרות הורים שפג תוקפן וקישורי מיקום שפגו
+      purgeField78(db);
+      // שלב 80: משחקים שננטשו נסגרים, וכינויי שחקנים ותשובות נמחקים 30 יום אחרי המשחק
+      purgeQz80(db);
     } catch {
       /* ops best effort */
     }

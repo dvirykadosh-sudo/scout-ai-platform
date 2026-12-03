@@ -8,6 +8,7 @@ import { aiBudgetState } from "./ai-budget.js";
 import { recentServerErrors } from "./server-errors.js";
 import { schemaVersion, SCHEMA_VERSION } from "./db.js";
 import { configWarnings } from "./config.js";
+import { scrubSensitive } from "./field78-schema.js";
 
 export const startedAt = new Date();
 
@@ -143,6 +144,7 @@ export function registerSystemRoutes(app, { db, dbFile, config, fail, requireAdm
     const tmp = path.join(os.tmpdir(), `scout-dl-${process.pid}-${Date.now()}.db`);
     try {
       db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+      scrubSensitive(tmp); // שלב 78: בלי הצהרות הורים ובלי קישורי מיקום
     } catch (e) {
       return res.status(500).json(fail("BACKUP", `יצירת הגיבוי נכשלה: ${e.message}`));
     }

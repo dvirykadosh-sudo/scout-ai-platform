@@ -5,13 +5,13 @@
 // ונמחקים כשסוגרים את הלשונית (sessionStorage). מומלץ לכתוב בגלגל שמות קבוצות או משימות, לא שמות חניכים.
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_TEAMS, TEAM_COLORS, WHEEL_TASKS, award, buildQuiz, landing, newTeams, parseCustom, pickWinner, rank, secureRandom, spinTarget, type Question, type Team } from "@/lib/arena";
+import { MAX_TEAMS, TEAM_COLORS, WHEEL_TASKS, award, buildQuiz, newTeams, parseCustom, rank, secureRandom, type Question, type Team } from "@/lib/arena";
+import { WheelPanel } from "../quiz80/WheelPanel";
 import { buzz, correct, fanfare, getSoundPrefs, scoreUp, setSoundPrefs, tick, unlock, whoosh, wrong } from "@/lib/lux/sound";
 import type { Activity } from "@/lib/types";
 
 const MARK = ["▲", "◆", "●", "■"];
 const LETTER = ["א", "ב", "ג", "ד"];
-const SPIN_MS = 4200;
 const store = {
   get<T>(k: string, d: T): T {
     try {
@@ -171,52 +171,7 @@ export function Arena({ activity, stageIndex, variant = "stage", onClose }: { ac
 
   /* ───── גלגל מזל ───── */
   const [wheelText, setWheelText] = useState(() => store.get<string>(`${KEY}.wheel`, activity.stages.map((s) => s.name).join("\n")));
-  const [drop, setDrop] = useState(false);
-  const [rot, setRot] = useState(0);
-  const [spinning, setSpinning] = useState(false);
-  const [won, setWon] = useState<string | null>(null);
-  const timers = useRef<number[]>([]);
-  const items = useMemo(() => wheelText.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 16), [wheelText]);
   useEffect(() => store.set(`${KEY}.wheel`, wheelText), [KEY, wheelText]);
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  const spin = () => {
-    if (spinning || items.length < 2) return;
-    unlock();
-    const n = items.length;
-    const winner = pickWinner(n);
-    const target = Math.ceil(rot / 360) * 360 + spinTarget(n, winner, 5, (secureRandom() - 0.5) * 0.6);
-    const total = target - rot;
-    const seg = 360 / n;
-    setWon(null);
-    setSpinning(true);
-    setRot(target);
-    whoosh();
-    const finish = () => {
-      const w = items[landing(target, n)];
-      setWon(w);
-      setSpinning(false);
-      fanfare();
-      buzz([40, 30, 120]);
-      setSay(`הגלגל נעצר על: ${w}`);
-      if (drop) setWheelText(items.filter((_, i) => i !== landing(target, n)).join("\n"));
-    };
-    if (reduced) {
-      tick();
-      finish();
-      return;
-    }
-    // תקתוקים בקצב שמאט: פלח אחרי פלח, לפי עקומת האטה
-    const crossings = Math.floor(total / seg);
-    const every = Math.max(1, Math.ceil(crossings / 60));
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-    for (let k = every; k <= crossings; k += every) {
-      const p = (k * seg) / total;
-      timers.current.push(window.setTimeout(() => tick(k), SPIN_MS * (1 - (1 - p) ** (1 / 3))));
-    }
-    timers.current.push(window.setTimeout(finish, SPIN_MS + 80));
-  };
 
   /* ───── מקלדת, פוקוס וסגירה ───── */
   useEffect(() => {
@@ -248,12 +203,12 @@ export function Arena({ activity, stageIndex, variant = "stage", onClose }: { ac
       if (mode === "quiz" && phase === "play") {
         if (e.key === " ") (e.preventDefault(), shown ? next() : reveal());
         else if (e.key === "ArrowLeft") (e.preventDefault(), next());
-      } else if (mode === "wheel" && e.key === " ") (e.preventDefault(), spin());
+      }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, phase, shown, next, reveal, onClose, spinning, items, rot, drop]);
+  }, [mode, phase, shown, next, reveal, onClose]);
 
   const addTeam = () => change((t) => (t.length >= MAX_TEAMS ? t : [...t, { id: `t${Date.now() % 1e6}`, name: `קבוצה ${t.length + 1}`, color: TEAM_COLORS[t.length % TEAM_COLORS.length], score: 0 }]));
   const dropTeam = (id: string) => change((t) => (t.length <= 2 ? t : t.filter((x) => x.id !== id)));
@@ -417,54 +372,19 @@ export function Arena({ activity, stageIndex, variant = "stage", onClose }: { ac
 
           {mode === "wheel" && (
             <section className="arn-panel arn-wheel" aria-label="גלגל מזל">
-              <div className="arn-wheel-box">
-                <div className="arn-pointer" aria-hidden="true" />
-                <svg viewBox="-110 -110 220 220" className="arn-disc" style={{ transform: `rotate(${rot}deg)`, transition: reduced || !spinning ? "none" : `transform ${SPIN_MS}ms cubic-bezier(.12,.7,.1,1)` }} role="img" aria-label={`גלגל עם ${items.length} אפשרויות`}>
-                  {items.map((label, i) => {
-                    const n = items.length;
-                    const a0 = ((i * 360) / n - 90) * (Math.PI / 180);
-                    const a1 = (((i + 1) * 360) / n - 90) * (Math.PI / 180);
-                    const big = 360 / n > 180 ? 1 : 0;
-                    const mid = (((i + 0.5) * 360) / n);
-                    return (
-                      <g key={label + i}>
-                        <path d={`M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 ${big} 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z`} fill={TEAM_COLORS[i % TEAM_COLORS.length]} stroke="#0a0714" strokeWidth="1.5" />
-                        <text transform={`rotate(${mid - 90}) translate(92 0)`} textAnchor="end" dominantBaseline="middle" fontSize={n > 10 ? 7 : 9} fontWeight="700" fill="#fff" direction="rtl">
-                          {label.length > 14 ? `${label.slice(0, 13)}…` : label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                  <circle r="9" fill="#0a0714" />
-                </svg>
-              </div>
-              <div className="arn-wheel-side">
-                <p className="arn-won" role="status" aria-live="polite">
-                  {spinning ? "מסתובב..." : won ? <>נבחר: <strong>{won}</strong></> : items.length < 2 ? "כתבו לפחות שתי אפשרויות" : "לחצו כדי לסובב"}
-                </p>
-                <button type="button" className="arn-btn arn-main-btn" onClick={spin} disabled={spinning || items.length < 2}>
-                  סיבוב
-                </button>
-                <div className="arn-row">
-                  <button type="button" className="arn-btn" onClick={() => setWheelText(activity.stages.map((s) => s.name).join("\n"))}>
-                    שלבי הפעולה
-                  </button>
-                  <button type="button" className="arn-btn" onClick={() => setWheelText(teams.map((t) => t.name).join("\n"))}>
-                    הקבוצות
-                  </button>
-                  <button type="button" className="arn-btn" onClick={() => setWheelText(WHEEL_TASKS.join("\n"))}>
-                    משימות
-                  </button>
-                </div>
-                <label>
-                  אפשרויות (שורה לכל אחת, עד 16)
-                  <textarea rows={5} value={wheelText} onChange={(e) => setWheelText(e.target.value)} />
-                </label>
-                <label className="arn-check">
-                  <input type="checkbox" checked={drop} onChange={(e) => setDrop(e.target.checked)} /> להסיר את הנבחר אחרי כל סיבוב
-                </label>
-                <p className="arn-hint">הרשימה נשמרת רק בדפדפן הזה ונמחקת כשסוגרים אותו. מומלץ לא לכתוב שמות חניכים אם המסך מוצג לכולם.</p>
-              </div>
+              <WheelPanel
+                text={wheelText}
+                onText={setWheelText}
+                reduced={reduced}
+                spaceSpins
+                onResult={(w) => setSay(`הגלגל נעצר על: ${w}`)}
+                presets={[
+                  { label: "שלבי הפעולה", text: activity.stages.map((st) => st.name).join("\n") },
+                  { label: "הקבוצות", text: teams.map((t) => t.name).join("\n") },
+                  { label: "משימות", text: WHEEL_TASKS.join("\n") },
+                ]}
+                hint="הרשימה נשמרת רק בדפדפן הזה ונמחקת כשסוגרים אותו. מומלץ לא לכתוב שמות חניכים אם המסך מוצג לכולם."
+              />
             </section>
           )}
         </main>

@@ -45,10 +45,11 @@ export function registerCommunityRoutes(app, { db, limiter, fail, requireUser, r
         `SELECT r.*, COALESCE(u.display_name, u.username) AS author,
                 (SELECT COUNT(*) FROM topic_votes v WHERE v.request_id = r.id) AS votes,
                 EXISTS(SELECT 1 FROM topic_votes v WHERE v.request_id = r.id AND v.user_id = ?) AS voted
-         FROM topic_requests r JOIN users u ON u.id = r.user_id WHERE r.status != 'DISMISSED' ORDER BY (r.status = 'OPEN') DESC, votes DESC, r.id DESC LIMIT 100`,
+         FROM topic_requests r JOIN users u ON u.id = r.user_id WHERE r.status != 'DISMISSED' ORDER BY (r.status IN ('OPEN', 'IN_PROGRESS')) DESC, votes DESC, r.id DESC LIMIT 100`,
       )
       .all(uid ?? 0)
-      .map((r) => ({ id: r.id, text: r.text, author: r.author, status: r.status, activityId: r.activity_id, votes: r.votes, voted: !!r.voted, createdAt: r.created_at }));
+      // שלב 83: בקשה שמדריך לקח על עצמו מסומנת "בטיפול" (IN_PROGRESS)
+      .map((r) => ({ id: r.id, text: r.text, author: r.author, status: r.status, activityId: r.activity_id, votes: r.votes, voted: !!r.voted, createdAt: r.created_at, claimed: !!r.claimed_by, claimedAt: r.claimed_at ?? null, mine: !!uid && r.claimed_by === uid }));
   app.get("/api/requests", (req, res) => res.json(requestRows(optionalAuth(req)?.id)));
   app.post("/api/requests", requireUser(), limiter(60 * 60_000, 10), (req, res) => {
     const { text } = reqSchema.parse(req.body ?? {});
@@ -58,7 +59,7 @@ export function registerCommunityRoutes(app, { db, limiter, fail, requireUser, r
     res.status(201).json({ id: Number(id) });
   });
   app.post("/api/requests/:id/vote", requireUser(), (req, res) => {
-    const r = db.prepare("SELECT id FROM topic_requests WHERE id = ? AND status = 'OPEN'").get(Number(req.params.id));
+    const r = db.prepare("SELECT id FROM topic_requests WHERE id = ? AND status IN ('OPEN', 'IN_PROGRESS')").get(Number(req.params.id));
     if (!r) return notFound(res, "הבקשה לא נמצאה");
     const had = db.prepare("SELECT 1 FROM topic_votes WHERE request_id = ? AND user_id = ?").get(r.id, req.user.id);
     if (had) db.prepare("DELETE FROM topic_votes WHERE request_id = ? AND user_id = ?").run(r.id, req.user.id);
@@ -108,22 +109,7 @@ export function registerCommunityRoutes(app, { db, limiter, fail, requireUser, r
     const into = getActivity(db, intoId);
     if (!from || !into) return notFound(res, "הפעולה לא נמצאה");
     if (from.id === into.id) return res.status(400).json(fail("BAD_REQUEST", "אי אפשר לאחד פעולה עם עצמה"));
-    const moved = {};
-    db.exec("BEGIN");
-    try {
-      for (const [t, col] of [["runs", "activity_id"], ["ratings", "activity_id"], ["activity_notes", "activity_id"], ["feedback", "activity_id"]]) {
-        moved[t] = db.prepare(`UPDATE ${t} SET ${col} = ? WHERE ${col} = ?`).run(into.id, from.id).changes;
-      }
-      db.prepare("INSERT OR IGNORE INTO collection_items (collection_id, activity_id, added_at) SELECT collection_id, ?, added_at FROM collection_items WHERE activity_id = ?").run(into.id, from.id);
-      db.prepare("DELETE FROM collection_items WHERE activity_id = ?").run(from.id);
-      db.prepare("INSERT OR IGNORE INTO activity_tags (user_id, activity_id, tag) SELECT user_id, ?, tag FROM activity_tags WHERE activity_id = ?").run(into.id, from.id);
-      db.prepare("DELETE FROM activity_tags WHERE activity_id = ?").run(from.id);
-      db.prepare("UPDATE activities SET status = 'ARCHIVED', updated_at = ? WHERE id = ?").run(nowIso(), from.id);
-      db.exec("COMMIT");
-    } catch (e) {
-      db.exec("ROLLBACK");
-      throw e;
-    }
+    const moved = mergeActivities(db, from, into);
     if (from.ownerId && from.ownerId !== into.ownerId) notify(db, from.ownerId, "merge", `הפעולה "${from.title}" אוחדה עם "${into.title}"`, `/library/${into.id}`);
     audit(db, req.user.username, "activity.merge", { from: from.id, into: into.id });
     res.json({ ok: true, moved, intoId: into.id });
@@ -131,11 +117,18 @@ export function registerCommunityRoutes(app, { db, limiter, fail, requireUser, r
 
   // ── 50. הודעות שבט ──
   app.get("/api/announcements", (req, res) => {
-    res.json(db.prepare("SELECT id, text, author, created_at AS createdAt FROM announcements WHERE active = 1 ORDER BY id DESC LIMIT 3").all());
+    // שלב 82: הודעה יכולה להיות מתוזמנת (מתי מתחילה ומתי נגמרת) ומיועדת לתפקיד. כאן רק הודעות לכולם; הודעות לתפקיד ב-/api/t82/announcements
+    const now = nowIso();
+    res.json(db.prepare("SELECT id, text, author, created_at AS createdAt FROM announcements WHERE active = 1 AND COALESCE(target, 'all') = 'all' AND (starts_at IS NULL OR starts_at <= ?) AND (ends_at IS NULL OR ends_at > ?) ORDER BY id DESC LIMIT 3").all(now, now));
   });
   app.post("/api/admin/announcements", requireAdmin(), (req, res) => {
-    const { text } = annSchema.parse(req.body ?? {});
-    const id = db.prepare("INSERT INTO announcements (text, author, created_at) VALUES (?,?,?)").run(text, req.user.username, nowIso()).lastInsertRowid;
+    const { text, target, startsAt, endsAt } = annSchema
+      .extend({ target: z.enum(["all", "guide", "grade_lead", "tribe_lead", "leads"]).optional(), startsAt: z.string().datetime({ offset: true }).optional(), endsAt: z.string().datetime({ offset: true }).optional() })
+      .parse(req.body ?? {});
+    if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) return res.status(400).json({ error: { code: "BAD_RANGE", message: "סיום ההודעה לפני ההתחלה" } });
+    const id = db
+      .prepare("INSERT INTO announcements (text, author, created_at, target, starts_at, ends_at) VALUES (?,?,?,?,?,?)")
+      .run(text, req.user.username, nowIso(), target && target !== "all" ? target : null, startsAt ? new Date(startsAt).toISOString() : null, endsAt ? new Date(endsAt).toISOString() : null).lastInsertRowid;
     audit(db, req.user.username, "announcement.add", { id: Number(id) });
     res.status(201).json({ id: Number(id) });
   });
@@ -144,4 +137,25 @@ export function registerCommunityRoutes(app, { db, limiter, fail, requireUser, r
     if (!r.changes) return notFound(res);
     res.json({ ok: true });
   });
+}
+
+/** איחוד פעולה כפולה לתוך פעולה אחרת (הרצות, דירוגים, הערות, משוב, אוספים ותגיות עוברים; הכפולה נגנזת). שלב 83 משתמש בזה גם מהצעות איחוד של מדריכים. */
+export function mergeActivities(db, from, into) {
+  const moved = {};
+  db.exec("BEGIN");
+  try {
+    for (const [t, col] of [["runs", "activity_id"], ["ratings", "activity_id"], ["activity_notes", "activity_id"], ["feedback", "activity_id"]]) {
+      moved[t] = db.prepare(`UPDATE ${t} SET ${col} = ? WHERE ${col} = ?`).run(into.id, from.id).changes;
+    }
+    db.prepare("INSERT OR IGNORE INTO collection_items (collection_id, activity_id, added_at) SELECT collection_id, ?, added_at FROM collection_items WHERE activity_id = ?").run(into.id, from.id);
+    db.prepare("DELETE FROM collection_items WHERE activity_id = ?").run(from.id);
+    db.prepare("INSERT OR IGNORE INTO activity_tags (user_id, activity_id, tag) SELECT user_id, ?, tag FROM activity_tags WHERE activity_id = ?").run(into.id, from.id);
+    db.prepare("DELETE FROM activity_tags WHERE activity_id = ?").run(from.id);
+    db.prepare("UPDATE activities SET status = 'ARCHIVED', updated_at = ? WHERE id = ?").run(nowIso(), from.id);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  return moved;
 }

@@ -27,6 +27,7 @@ import {
   sealSecret,
 } from "./accounts.js";
 import { config } from "./config.js";
+import { isSuspended, suspensionOver } from "./t82-core.js";
 import { consumeInvite, dailyCapReached, emailDomainOk, findInvite, isNewDevice, isReservedName, regSettings } from "./routes-accounts-v52.js";
 import { audit, auditHash, nowIso } from "./db.js";
 import { escapeHtml } from "./email.js";
@@ -213,7 +214,7 @@ export function registerAccountRoutes(app, { db, mailer, limiter, fail, requireU
     const { username: ident, password, captchaToken, captchaAnswer } = z.object({ username: text(120).min(1), password: z.string().min(1).max(200), captchaToken: optText(2000), captchaAnswer: optText(10) }).parse(req.body ?? {});
     if (failuresFromIp(db, req.ip) >= 20) return res.status(429).json(fail("LOCKED_IP", "יותר מדי ניסיונות כושלים מהרשת הזו. נסו שוב בעוד כמה דקות"));
     const key = `${ident.toLowerCase()}|${req.ip}`;
-    const user = findByIdentifier(db, ident);
+    let user = findByIdentifier(db, ident);
     const logIdent = identForLog(ident, user);
     const acctKey = user ? `acct|${user.id}` : null;
     const locked = checkLock(db, key) || (acctKey ? checkLock(db, acctKey) : 0);
@@ -231,6 +232,16 @@ export function registerAccountRoutes(app, { db, mailer, limiter, fail, requireU
     }
     const ok = await verifyPassword(password, user?.password_hash);
     if (user && ok && user.pending_approval) return res.status(403).json(fail("PENDING", "ההרשמה שלכם ממתינה לאישור מנהל השבט. נעדכן במייל כשתאושר"));
+    // שלב 82: השעיה זמנית. כשהתאריך עבר, החשבון חוזר לפעול בכניסה הבאה. בזמן ההשעיה, ורק עם סיסמה נכונה, מסבירים עד מתי
+    if (user && user.disabled && suspensionOver(user)) {
+      db.prepare("UPDATE users SET disabled = 0, suspended_until = NULL, suspend_reason = NULL WHERE id = ?").run(user.id);
+      audit(db, "system", "t82.unsuspend", { id: user.id, username: user.username, auto: true });
+      user = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id);
+    }
+    if (user && ok && user.disabled && isSuspended(user)) {
+      audit(db, user.username, "login.suspended", {});
+      return res.status(403).json(fail("SUSPENDED", `החשבון מושעה עד ${new Date(user.suspended_until).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" })}${user.suspend_reason ? `. סיבה: ${user.suspend_reason}` : ""}`));
+    }
     if (!user || !ok || user.disabled || (user.expires_at && Date.parse(user.expires_at) < Date.now())) {
       const n = registerFailure(db, key);
       if (acctKey) {
@@ -359,6 +370,8 @@ export function registerAccountRoutes(app, { db, mailer, limiter, fail, requireU
       .prepare("INSERT INTO users (username, password_hash, role, must_change_pw, created_at, display_name, email, phone, password_changed_at, terms_accepted_at, terms_version, pending_approval, disabled, invite_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(v.username, await hashPassword(v.password), "INSTRUCTOR", 0, nowIso(), v.displayName, email, phone, nowIso(), v.acceptTerms ? nowIso() : null, v.acceptTerms ? TERMS_VERSION : null, reg.approval && !invite ? 1 : 0, reg.approval && !invite ? 1 : 0, invite?.id ?? null);
     if (invite) consumeInvite(db, invite.id);
+    // שלב 82: הזמנה יכולה לקבוע מראש תפקיד בשבט ושכבות
+    if (invite?.tribe_role) db.prepare("UPDATE users SET tribe_role = ?, lead_grades_json = ? WHERE id = ?").run(invite.tribe_role, invite.grades_json ?? null, Number(r.lastInsertRowid));
     const user = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(r.lastInsertRowid));
     audit(db, user.username, "register", { email: !!email, phone: !!phone, invite: invite?.id ?? null, pending: !!user.pending_approval });
     if (user.pending_approval) {
@@ -687,12 +700,32 @@ export function registerAccountRoutes(app, { db, mailer, limiter, fail, requireU
     phoneVerified: !!r.phone_verified_at,
     totpEnabled: !!r.totp_enabled,
     activities: r.activities ?? 0,
+    // שלב 82
+    tribeRole: r.tribe_role || "guide",
+    grades: (() => {
+      try {
+        return JSON.parse(r.lead_grades_json || "[]");
+      } catch {
+        return [];
+      }
+    })(),
+    suspendedUntil: r.suspended_until || null,
+    suspendReason: r.suspend_reason || "",
+    reviewedAt: r.reviewed_at || null,
   });
   const USER_SQL = "SELECT u.*, (SELECT COUNT(*) FROM activities a WHERE a.owner_id = u.id AND a.status = 'PUBLISHED') AS activities FROM users u";
 
   app.get("/api/admin/users", requireAdmin(), (req, res) => {
     const q = z
-      .object({ q: optText(80), role: z.enum(["ADMIN", "INSTRUCTOR"]).optional(), status: z.enum(["active", "disabled"]).optional(), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(25) })
+      .object({
+        q: optText(80),
+        role: z.enum(["ADMIN", "INSTRUCTOR"]).optional(),
+        status: z.enum(["active", "disabled", "suspended"]).optional(),
+        tribeRole: z.enum(["guide", "grade_lead", "tribe_lead"]).optional(),
+        grade: optText(4),
+        page: z.coerce.number().int().min(1).default(1),
+        pageSize: z.coerce.number().int().min(1).max(100).default(25),
+      })
       .parse(req.query);
     const where = [];
     const args = [];
@@ -702,7 +735,11 @@ export function registerAccountRoutes(app, { db, mailer, limiter, fail, requireU
       args.push(like, like, like, `%${(normalizePhone(q.q) || q.q).replace(/[^\d+]/g, "")}%`);
     }
     if (q.role) (where.push("u.role = ?"), args.push(q.role));
-    if (q.status) where.push(q.status === "disabled" ? "u.disabled = 1" : "u.disabled = 0");
+    if (q.status === "suspended") (where.push("u.suspended_until IS NOT NULL AND u.suspended_until > ?"), args.push(nowIso()));
+    else if (q.status) where.push(q.status === "disabled" ? "u.disabled = 1" : "u.disabled = 0");
+    // שלב 82: סינון לפי תפקיד בשבט ולפי שכבה של רכז
+    if (q.tribeRole) (where.push("COALESCE(u.tribe_role, 'guide') = ? AND u.role = 'INSTRUCTOR'"), args.push(q.tribeRole));
+    if (q.grade) (where.push("COALESCE(u.lead_grades_json, '') LIKE ?"), args.push(`%"${q.grade.replace(/[%_"]/g, "")}%`));
     const w = where.length ? ` WHERE ${where.join(" AND ")}` : "";
     const total = db.prepare(`SELECT COUNT(*) AS c FROM users u${w}`).get(...args).c;
     const rows = db.prepare(`${USER_SQL}${w} ORDER BY u.id LIMIT ? OFFSET ?`).all(...args, q.pageSize, (q.page - 1) * q.pageSize);

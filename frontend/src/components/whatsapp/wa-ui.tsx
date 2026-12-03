@@ -83,3 +83,10 @@ export const fmtTime = (iso: string | null | undefined): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 };
+
+/** בייטים אקראיים (למפתח שליחה ולכינוי מקומי). בדפדפן מגיעים מ-crypto. */
+export const rnd = (n = 16): Uint8Array => {
+  const a = new Uint8Array(n);
+  globalThis.crypto.getRandomValues(a);
+  return a;
+};

@@ -7,6 +7,10 @@ import { loadSettings } from "./settings.js";
 import { hebrewDate, hmToMinutes, ilParts, ilToUtc, DAY_NAMES } from "./il-time.js";
 import { renderTemplate, valuesFor, validateTemplate } from "./templates.js";
 import { upcomingForUser, addDays } from "./site-data.js";
+import { runDay24 } from "../cal76-remind.js";
+import { createWeeklyDraft, weekStartFor } from "./weekly79.js";
+import { bridgeWatchTick } from "./parents79.js";
+import * as repo79 from "./repo79.js";
 
 const CATCHUP_MS = 3 * 3_600_000; // כלל שבועי שהוחמץ (השרת ישן) ירוץ עד 3 שעות באיחור, לא יותר
 const hhmm = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/);
@@ -79,19 +83,43 @@ export function runRules(db, nowMs = Date.now()) {
       repo.insertLog(db, { status: "rule_error", detail: `כלל "${rule.name}": ${e?.message ?? e}`, source: "rule" });
     }
   }
+  // שלב 76: תזכורת אישית 24 שעות לפני, למי שהדליק אותה ביומן (לא תלויה בכללים של האדמין)
+  try {
+    created += runDay24(db, settings, nowMs);
+  } catch (e) {
+    repo.insertLog(db, { status: "rule_error", detail: `תזכורת 24 שעות: ${e?.message ?? e}`, source: "rule" });
+  }
   return created;
 }
 
 /** פעימה אחת: ניקוי + כללים. */
-export function tick(db, nowMs = Date.now()) {
+/** שלב 79: ביום ובשעה שהוגדרו, יוצר טיוטה להודעה השבועית להורים. לא שולח כלום, רק מודיע שיש מה לאשר. */
+export function autoWeeklyDraft(db, settings, nowMs, notify) {
+  const p = ilParts(nowMs);
+  if (!settings.weeklyDraft || p.weekday !== settings.weeklyDraftDay || p.minutes < settings.weeklyDraftHour * 60) return null;
+  const ws = weekStartFor(nowMs);
+  if (repo.kvGet(db, "weekly_auto_done") === ws || repo79.draftByWeek(db, "weekly", ws)) return null;
+  const r = createWeeklyDraft(db, { weekStart: ws, auto: true, by: "system" });
+  if (!r.created) return null; // יומן ריק: לא יוצרים טיוטה ריקה, ובודקים שוב בפעימה הבאה באותו יום (אולי נוספו פעולות)
+  repo.kvSet(db, "weekly_auto_done", ws); // גם אם האדמין ימחק את הטיוטה, היא לא תחזור באותו שבוע
+  notify?.(db, "wa", "טיוטת ההודעה השבועית להורים מוכנה. היא לא נשלחת עד שתאשרו אותה.", "/whatsapp");
+  return r.draft.id;
+}
+
+export function tick(db, nowMs = Date.now(), { notify } = {}) {
   sweep(db, nowMs);
-  return runRules(db, nowMs);
+  const out = runRules(db, nowMs);
+  try {
+    autoWeeklyDraft(db, loadSettings(db), nowMs, notify);
+    bridgeWatchTick(db, nowMs, notify);
+  } catch (e) { console.error("wa scheduler (stage 79):", e?.message ?? e); }
+  return out;
 }
 
 /** מפעיל את הפעימות כל 30 שניות (לא מחזיק את התהליך חי). מחזיר פונקציית עצירה. */
-export function startWaScheduler(db, everyMs = 30_000) {
+export function startWaScheduler(db, everyMs = 30_000, deps = {}) {
   const timer = setInterval(() => {
-    try { tick(db); } catch (e) { console.error("wa scheduler:", e?.message ?? e); }
+    try { tick(db, Date.now(), deps); } catch (e) { console.error("wa scheduler:", e?.message ?? e); }
   }, everyMs);
   timer.unref?.();
   return () => clearInterval(timer);

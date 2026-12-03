@@ -7,7 +7,8 @@ import { ACTION_LABELS } from "@/lib/constants";
 import type { LogRow, SessionRow, Stats } from "@/lib/types";
 import { AdminAnnouncements } from "./CommunityParts";
 import { AdminWriteMetrics } from "./WriteFinal";
-import { AdminEagleGaps, AdminOps, AdminSystem } from "./SystemParts";
+import { AdminOps, AdminSystem } from "./SystemParts";
+import { AdminMaoz } from "./n84/AdminMaoz";
 import { AdminPilot } from "./PilotParts";
 import { AdminFlags, AdminReport, AdminStorage } from "./CareParts";
 import { AdminApproval, AdminBackups, AdminFeatured, AdminInsights, AdminLogo } from "./AdminExtras";
@@ -190,7 +191,7 @@ function Dashboard() {
               <AdminAnnouncements />
               <AdminWriteMetrics />
               <AdminFlags />
-              <AdminEagleGaps />
+              <AdminMaoz />
               <AdminApproval />
             </>
           )}

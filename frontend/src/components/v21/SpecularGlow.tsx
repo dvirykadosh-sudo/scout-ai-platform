@@ -28,7 +28,7 @@ export function SpecularGlow() {
         el.style.setProperty("--my", `${Math.round(py - r.top)}px`);
       }
     };
-    const blocked = () => calm.matches || root.classList.contains("hc") || root.classList.contains("saver");
+    const blocked = () => calm.matches || root.classList.contains("hc") || root.classList.contains("saver") || root.classList.contains("lite");
     // הכרטיס עצמו וכל הכרטיסים שמכילים אותו (צומת בתוך כרטיס הפיקוד), עד שלושה
     const chain = (t: EventTarget | null): HTMLElement[] => {
       const out: HTMLElement[] = [];

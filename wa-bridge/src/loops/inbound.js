@@ -7,7 +7,7 @@ const MAX_PER_MIN = 90; // הגנה מפני הצפה (למשל קבוצה ער�
 
 /** ctx: { adapter, client, log, signal, onAuthError } */
 export function startInbound(ctx) {
-  const { adapter, client, log, signal, onAuthError } = ctx;
+  const { adapter, client, log, signal, onAuthError, phonebook } = ctx;
   const seen = new Set();
   let windowStart = Date.now();
   let count = 0;
@@ -39,7 +39,7 @@ export function startInbound(ctx) {
     if (!m || m.fromMe || !m.text?.trim() || !m.from) return;
     if (duplicate(m.id)) return;
     if (overLimit()) return;
-    forward({ ...(m.id ? { id: m.id } : {}), from: m.from, isGroup: !!m.isGroup, ...(m.groupId ? { groupId: m.groupId } : {}), text: m.text.slice(0, 4000), ...(m.name ? { name: m.name } : {}) });
+    forward({ ...(m.id ? { id: m.id } : {}), from: phonebook ? phonebook.toWire(m.from) : m.from, isGroup: !!m.isGroup, ...(m.groupId ? { groupId: m.groupId } : {}), text: m.text.slice(0, 4000), ...(m.name ? { name: m.name } : {}) });
   };
 
   adapter.on("message", onMessage);

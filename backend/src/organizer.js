@@ -1,14 +1,15 @@
 // כלי ארגון למדריך: מצב מהיר, יומן ותזכורות, טקסט לוואטסאפ, טיפים למדריך חדש.
 import { rowToActivity } from "./activities.js";
 import { gearItems, gearLoad } from "./gear.js";
-import { parseGear } from "./resources.js";
+import { parseGear, parseGearQty } from "./resources.js";
 import { GRADES } from "./shared/constants.js";
 import { activitySummary } from "./content.js";
+import { wallTime } from "./cal76-core.js";
 
 // ───────────────────────── תאריכים ─────────────────────────
 
 /** התאריך הנוכחי בישראל, בפורמט YYYY-MM-DD. */
-export const israelToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+export const israelToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(now);
 
 export const isRealDate = (s) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -34,7 +35,7 @@ const gradeOf = (ageGroup) => {
 };
 
 /** כמה "רחוק" שכבת הגיל של הפעולה מהשכבה המבוקשת: 0 זהה, 1 אותה כיתה, 2 סמוכה, 3 רחוקה. */
-function ageTier(want, have) {
+export function ageTier(want, have) {
   if (!want) return 0;
   if (want === have) return 0;
   const gw = gradeOf(want);
@@ -128,23 +129,39 @@ export function scheduleRow(r) {
     createdAt: r.created_at,
     room: r.room || "",
     gear: parseGear(r.gear_json),
+    gearQty: parseGearQty(r.gear_qty_json),
+    seriesId: r.series_id ?? null,
+    seriesDate: r.series_date ?? null,
   };
 }
 
 export const SCHEDULE_SELECT = `SELECT s.*, a.title AS a_title, a.duration_min AS a_duration FROM schedule s LEFT JOIN activities a ON a.id = s.activity_id`;
 
-const prepGear = (equipment) => gearItems(equipment).filter((i) => !i.free && !i.optional).map((i) => i.text);
+export const prepGear = (equipment) => gearItems(equipment).filter((i) => !i.free && !i.optional).map((i) => i.text);
 
 /** תזכורות פעילות: הכנה לפעולה קרובה, ותיעוד של פעולה שכבר עברה. */
-export function computeReminders(db, userId, today = israelToday()) {
+export function computeReminders(db, userId, today = israelToday(), nowMs = Date.now()) {
   const rows = db
     .prepare(`${SCHEDULE_SELECT.replace("a.duration_min AS a_duration", "a.duration_min AS a_duration, a.equipment AS equipment")} WHERE s.user_id = ? AND s.dismissed < 2 AND s.date >= ? ORDER BY s.date, s.time`)
     .all(userId, addDays(today, -14));
   const out = [];
+  // שלב 76: תזכורת 24 שעות לפני (באתר), רק אם המדריך הדליק אותה בהגדרות. אירוע בלי שעה נחשב "מחר" ו"היום".
+  const pref = db.prepare("SELECT remind24 FROM cal_prefs WHERE user_id = ?").get(userId);
+  const soonOn = pref ? pref.remind24 === 1 : false;
   for (const r of rows) {
     const left = daysBetween(today, r.date);
     const title = r.a_title || r.title || "פעולה";
-    if (left >= 0 && r.dismissed === 0 && r.remind_days != null && left <= r.remind_days) {
+    const prep = left >= 0 && r.dismissed === 0 && r.remind_days != null && left <= r.remind_days;
+    if (!prep && soonOn && r.dismissed === 0) {
+      const hrs = r.time ? hoursUntil(r.date, r.time, nowMs) : null;
+      const soon = r.time ? hrs !== null && hrs >= 0 && hrs <= 24 : left === 0 || left === 1;
+      if (soon) {
+        const when = hrs !== null ? (hrs < 1 ? "בעוד פחות משעה" : `בעוד ${Math.floor(hrs)} שעות`) : left === 0 ? "היום" : "מחר";
+        out.push({ id: r.id, type: "soon", activityId: r.activity_id ?? null, title, date: r.date, time: r.time || "", daysLeft: left, gear: [], message: `${when}${r.time ? ` (${r.time})` : ""}: ${title}${r.group_label ? ` (${r.group_label})` : ""}.` });
+        continue;
+      }
+    }
+    if (prep) {
       const gear = r.equipment ? prepGear(r.equipment) : [];
       const when = left === 0 ? "היום" : left === 1 ? "מחר" : `בעוד ${left} ימים`;
       out.push({
@@ -178,6 +195,12 @@ export function computeReminders(db, userId, today = israelToday()) {
   return out;
 }
 
+/** כמה שעות (עשרוניות) מ-nowMs עד תחילת האירוע בשעון ישראל. null אם השעה לא תקינה. שלילי אם כבר התחיל. */
+function hoursUntil(date, time, nowMs) {
+  const w = wallTime(date, time);
+  return Number.isNaN(w.utcMs) ? null : (w.utcMs - nowMs) / 3_600_000;
+}
+
 // RFC 5545
 const icsEsc = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
@@ -207,24 +230,59 @@ const addMinutes = (date, time, mins) => {
   return d.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "T") + "00";
 };
 
-/** קובץ יומן (.ics) שנפתח בגוגל קלנדר, באאוטלוק ובטלפון, כולל התראה לפי ההגדרה של כל פעולה. */
-export function buildIcs(items, { origin = "", calendarName = "פעולות שבט מעוז" } = {}) {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Shevet Maoz//Activity Generator//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${icsEsc(calendarName)}`, "X-WR-TIMEZONE:Asia/Jerusalem"];
+/** אזור הזמן של ישראל לפי RFC 5545 (כללי מעבר הקיץ מ-2013: שישי שלפני יום ראשון האחרון של מרץ, ויום ראשון האחרון של אוקטובר). */
+export const VTIMEZONE_JERUSALEM = [
+  "BEGIN:VTIMEZONE",
+  "TZID:Asia/Jerusalem",
+  "X-LIC-LOCATION:Asia/Jerusalem",
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:+0200",
+  "TZOFFSETTO:+0300",
+  "TZNAME:IDT",
+  "DTSTART:20130329T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=FR;BYMONTHDAY=23,24,25,26,27,28,29",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:+0300",
+  "TZOFFSETTO:+0200",
+  "TZNAME:IST",
+  "DTSTART:20131027T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+const TZID = "Asia/Jerusalem";
+
+/**
+ * קובץ יומן (.ics) שנפתח בגוגל קלנדר, באאוטלוק ובטלפון, כולל התראה לפי ההגדרה של כל פעולה.
+ * שעות נכתבות עם TZID=Asia/Jerusalem ובלוק VTIMEZONE, כך ששעון הקיץ נכון גם במכשיר שנמצא באזור זמן אחר.
+ * מזהה האירוע (UID) קבוע לפי מספר השורה, כך שהזזת אירוע מעדכנת אותו ביומן ולא יוצרת כפילות.
+ * options.subscription: כותרות רענון לקישור מנוי. options.alarm24: התראה 24 שעות לפני כל אירוע עם שעה.
+ */
+export function buildIcs(items, { origin = "", calendarName = "פעולות שבט מעוז", now = new Date(), subscription = false, alarm24 = false } = {}) {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Shevet Maoz//Activity Generator//HE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${icsEsc(calendarName)}`, `X-WR-TIMEZONE:${TZID}`];
+  if (subscription) lines.push("REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H");
+  lines.push(...VTIMEZONE_JERUSALEM);
   for (const it of items) {
     const desc = [it.groupLabel && `קבוצה: ${it.groupLabel}`, it.note, it.activityId && origin ? `הפעולה באתר: ${origin}/library/${it.activityId}` : ""].filter(Boolean).join("\n");
-    lines.push("BEGIN:VEVENT", `UID:schedule-${it.id}-${compactDate(it.date)}@shevet-maoz`, `DTSTAMP:${stamp}Z`);
+    lines.push("BEGIN:VEVENT", `UID:schedule-${it.id}@shevet-maoz`, `DTSTAMP:${stamp}`);
     if (it.time) {
-      lines.push(`DTSTART:${compactDate(it.date)}T${it.time.replace(":", "")}00`, `DTEND:${addMinutes(it.date, it.time, it.durationMin || 60)}`);
+      lines.push(`DTSTART;TZID=${TZID}:${compactDate(it.date)}T${it.time.replace(":", "")}00`, `DTEND;TZID=${TZID}:${addMinutes(it.date, it.time, it.durationMin || 60)}`);
     } else {
-      lines.push(`DTSTART;VALUE=DATE:${compactDate(it.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(it.date, 1))}`);
+      lines.push(`DTSTART;VALUE=DATE:${compactDate(it.date)}`, `DTEND;VALUE=DATE:${compactDate(addDays(it.date, 1))}`, "TRANSP:TRANSPARENT");
     }
     lines.push(`SUMMARY:${icsEsc(it.title)}`);
+    if (it.room) lines.push(`LOCATION:${icsEsc(it.room)}`);
     if (desc) lines.push(`DESCRIPTION:${icsEsc(desc)}`);
+    lines.push("STATUS:CONFIRMED");
     if (it.remindDays != null) {
       // התראה ב-9 בבוקר, n ימים לפני. לאירוע עם שעה: אותה שעה, n ימים לפני
       const trigger = it.time ? (it.remindDays === 0 ? "-PT30M" : `-P${it.remindDays}D`) : it.remindDays === 0 ? "PT9H" : `-P${it.remindDays - 1}DT15H`;
       lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc("תזכורת: " + it.title)}`, `TRIGGER${it.time || it.remindDays !== 0 ? "" : ";RELATED=START"}:${trigger}`, "END:VALARM");
+    }
+    if (alarm24 && it.time && it.remindDays !== 1) {
+      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc("מחר: " + it.title)}`, "TRIGGER:-PT24H", "END:VALARM");
     }
     lines.push("END:VEVENT");
   }

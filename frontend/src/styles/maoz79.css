@@ -1,0 +1,135 @@
+/* שלב 79 – וואטסאפ והורים: תצוגת בועה, מונה אורך, ספריית תבניות, מדי מכסה, בועת התראת ניתוק.
+   נשען על הטוקנים של מרכז הוואטסאפ (--wa-*). בניגודיות גבוהה (html.hc) הכול שחור-צהוב כמו שאר המרכז. */
+
+/* תצוגת הודעה כמו בוואטסאפ */
+.wa79-phone { padding: 14px; border-radius: 18px; background: #efe7f8; background-image: radial-gradient(rgba(126, 34, 206, 0.09) 1.2px, transparent 1.2px); background-size: 16px 16px; }
+.wa79-msg { position: relative; max-width: min(100%, 440px); margin-inline-start: auto; padding: 9px 12px 22px; border-radius: 14px 14px 4px 14px; background: #e7ffdb; color: #111; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15); line-height: 1.55; overflow-wrap: anywhere; }
+.wa79-msg[dir="ltr"] { margin-inline-start: 0; margin-inline-end: auto; }
+.wa79-msg .wa79-line { display: block; min-height: 1.55em; }
+.wa79-msg code { font-family: ui-monospace, monospace; background: rgba(0, 0, 0, 0.07); padding: 0 4px; border-radius: 4px; }
+.wa79-msg .wa79-url { color: #0b57d0; text-decoration: underline; overflow-wrap: anywhere; }
+.wa79-msg time { position: absolute; inset-inline-end: 10px; inset-block-end: 4px; font-size: 0.72rem; color: #55606a; direction: ltr; }
+.wa79-msg .wa79-empty { margin: 0; color: #55606a; font-style: italic; }
+html.hc .wa79-phone { background: #000; border: 1px solid #ffeb00; }
+html.hc .wa79-msg { background: #000; color: #ffeb00; border: 1px solid #ffeb00; box-shadow: none; }
+html.hc .wa79-msg time, html.hc .wa79-msg .wa79-empty { color: #ffeb00; }
+html.hc .wa79-msg .wa79-url { color: #ffeb00; }
+html.hc .wa79-msg code { background: #333; }
+
+/* מונה אורך */
+.wa79-meter { margin-top: 8px; }
+.wa79-meter-bar { position: relative; height: 10px; border-radius: 999px; background: #e9d5ff; overflow: hidden; }
+.wa79-meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: #16a34a; transition: width 0.2s; }
+.wa79-meter[data-status="long"] .wa79-meter-fill { background: #d97706; }
+.wa79-meter[data-status="toolong"] .wa79-meter-fill, .wa79-meter[data-status="over"] .wa79-meter-fill { background: #dc2626; }
+.wa79-meter-ideal { position: absolute; inset-block: -2px; width: 2px; background: #581c87; }
+.wa79-meter-text { margin: 6px 0 0; font-size: 0.9rem; color: var(--wa-ink); font-weight: 700; }
+.wa79-meter[data-status="long"] .wa79-meter-text { color: var(--wa-warn); }
+.wa79-meter[data-status="toolong"] .wa79-meter-text, .wa79-meter[data-status="over"] .wa79-meter-text { color: var(--wa-bad); }
+.wa79-meter-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--wa-ink-2); }
+html.hc .wa79-meter-bar { background: #000; border: 1px solid #ffeb00; }
+html.hc .wa79-meter-fill, html.hc .wa79-meter-ideal { background: #ffeb00 !important; }
+html.hc .wa79-meter-text { color: #ffeb00 !important; }
+
+/* צ'יפים (שפה, סוג) */
+.wa79-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wa79-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #c4b5fd; background: #fff; color: var(--wa-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.wa79-chip[aria-pressed="true"] { background: var(--wa-btn); border-color: transparent; color: #fff; }
+.wa79-chip small { font-weight: 600; opacity: 0.85; }
+html.hc .wa79-chip { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .wa79-chip[aria-pressed="true"] { background: #ffeb00; color: #000; }
+.wa79-new { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: #fde68a; color: #78350f; font-size: 0.72rem; font-weight: 800; }
+html.hc .wa79-new { background: #ffeb00; color: #000; }
+.wa79-tag { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #f3e8ff; color: #581c87; font-size: 0.78rem; font-weight: 800; }
+.wa79-tag.ask { background: #fce7f3; color: #831843; }
+.wa79-tag.ok { background: #dcfce7; color: #14532d; }
+.wa79-tag.bad { background: #ffe4e6; color: #881337; }
+html.hc .wa79-tag { background: #000; color: #ffeb00; border: 1px solid #ffeb00; }
+
+/* ספרייה */
+.wa79-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.wa79-lib li { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 16px; background: #faf5ff; border: 1px solid var(--wa-line); }
+.wa79-lib li[data-picked="true"] { outline: 3px solid #9333ea; }
+.wa79-lib h4 { margin: 0; color: var(--wa-ink); font-size: 1rem; }
+html.hc .wa79-lib li { background: #000; }
+
+/* מדי מכסה */
+.wa79-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0; }
+.wa79-gauge { padding: 12px 14px; border-radius: 16px; background: #faf5ff; border: 1px solid var(--wa-line); }
+.wa79-gauge dt { font-size: 0.88rem; color: var(--wa-ink-2); font-weight: 700; }
+.wa79-gauge dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 800; color: var(--wa-ink); }
+.wa79-gauge dd small { font-size: 0.85rem; font-weight: 600; color: var(--wa-ink-2); }
+.wa79-gauge progress { width: 100%; height: 10px; margin-top: 6px; accent-color: #9333ea; }
+html.hc .wa79-gauge { background: #000; }
+html.hc .wa79-gauge progress { accent-color: #ffeb00; }
+
+/* פס מצטבר של תשובות */
+.wa79-stack { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: #e9d5ff; margin: 8px 0; }
+.wa79-stack > span { display: block; height: 100%; }
+.wa79-stack .yes { background: #16a34a; } .wa79-stack .maybe { background: #d97706; } .wa79-stack .no { background: #dc2626; } .wa79-stack .none { background: #a78bfa; }
+html.hc .wa79-stack { border: 1px solid #ffeb00; background: #000; }
+html.hc .wa79-stack > span { background: #ffeb00 !important; border-inline-end: 2px solid #000; }
+.wa79-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 0.88rem; color: var(--wa-ink); }
+.wa79-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; }
+
+/* צעדי טיוטה שבועית */
+.wa79-steps { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.wa79-steps li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #f3e8ff; color: #581c87; font-weight: 700; }
+.wa79-steps li[aria-current="step"] { background: var(--wa-btn); color: #fff; }
+.wa79-steps li[data-done="true"] { background: #dcfce7; color: #14532d; }
+html.hc .wa79-steps li { background: #000; color: #ffeb00; border: 1px solid #ffeb00; }
+html.hc .wa79-steps li[aria-current="step"] { background: #ffeb00; color: #000; }
+
+/* ניוזלטר */
+.wa79-mail { width: 100%; height: 320px; border: 1px solid var(--wa-line); border-radius: 14px; background: #fff; }
+.wa79-cands { max-height: 240px; overflow: auto; border: 1px solid var(--wa-line); border-radius: 14px; padding: 4px 10px; }
+
+/* התראת ניתוק גשר */
+.wa79-down { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 0; padding: 14px 18px; border-radius: 16px; background: #fff1f2; color: #881337; border: 2px solid #e11d48; font-weight: 700; }
+.wa79-down b { color: #881337; }
+html.hc .wa79-down { background: #000; color: #ffeb00; border-color: #ffeb00; }
+html.hc .wa79-down b { color: #ffeb00; }
+.sh-dot-down { flex: none; width: 10px; height: 10px; margin-inline-start: auto; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.sh-item .sh-dot-down + .sh-only-sr + .sh-badge { margin-inline-start: 6px; }
+.sh-sidebar[data-collapsed="true"] .sh-dot-down { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; margin: 0; }
+html.hc .sh-dot-down { background: #ffeb00; box-shadow: 0 0 0 2px #000; }
+
+/* רשימות קצרות */
+.wa79-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wa79-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 14px; background: #faf5ff; border: 1px solid var(--wa-line); color: var(--wa-ink); }
+.wa79-list li > .grow { flex: 1; min-width: 160px; }
+html.hc .wa79-list li { background: #000; }
+.wa79-ltr { direction: ltr; unicode-bidi: isolate; text-align: start; }
+
+/* כרטיס סטורי תודה */
+.f79-story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; align-items: start; }
+.f79-story-canvas { width: 100%; max-width: 288px; height: auto; aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.5); background: #1b1033; }
+
+@media (max-width: 640px) {
+  .wa79-gauges { grid-template-columns: 1fr; }
+  .wa79-lib { grid-template-columns: 1fr; }
+  .wa79-mail { height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa79-meter-fill { transition: none; }
+}
+
+/* ───── משטחים בהירים בתוך המעטפת הכהה ─────
+   בערכת הנושא הכהה --wa-ink בהיר (הטקסט יושב על משטח כהה שקוף), אבל לצ'יפים, לכרטיסי הספרייה, למדי המכסה, לכרטיסי התור ולכותרות הטבלה יש רקע בהיר קבוע.
+   לכן כל אחד מהם מקבל כאן גוון טקסט כהה קבוע, וצאצאיו (למשל .wa-muted) יורשים אותו. */
+.wa-job, .wa79-chip, .wa79-lib li, .wa79-gauge, .wa79-list li {
+  --wa-ink: #2a1450;
+  --wa-ink-2: #5d4a85;
+  --wa-warn: #92400e;
+  --wa-ok: #0b6b3a;
+  --wa-bad: #9f1239;
+  --wa-line: rgba(126, 34, 206, 0.2);
+  color: var(--wa-ink);
+}
+.wa-table thead th, .wa-table th { background: #f3e8ff; color: #581c87; }
+html.hc .wa-table thead th, html.hc .wa-table th { background: #000; color: #ffeb00; }
+html.hc .wa-job, html.hc .wa79-chip, html.hc .wa79-lib li, html.hc .wa79-gauge, html.hc .wa79-list li { --wa-ink: #ffeb00; --wa-ink-2: #ffeb00; --wa-warn: #ffeb00; --wa-ok: #ffeb00; --wa-bad: #fff; --wa-line: #ffeb00; }
+/* ".wa-card p" (צבע משני) היה חזק מ-".wa-alert" ולכן הודעת שגיאה בכרטיס יצאה בהירה על ורוד בהיר בערכת הנושא הכהה */
+.wa-card .wa-alert { color: #881337; }
+.wa-card .wa-alert.info { color: #3b0764; }
+html.hc .wa-card .wa-alert, html.hc .wa-card .wa-alert.info { color: #ffeb00; }

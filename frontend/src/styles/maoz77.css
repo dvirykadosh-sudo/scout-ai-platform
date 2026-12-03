@@ -1,0 +1,121 @@
+/* שלב 77: ארון ציוד ולוגיסטיקה. לשוניות, מלאי, כרטיס פריט, השאלות, קניות, אריזה, ערכות, תוויות A4, בדיקת שטח ודוחות.
+   הצבע אף פעם לא נושא משמעות לבד: לכל מצב יש גם כתובית (אזל, מלאי נמוך, באיחור, פגום). בניגודיות גבוהה (html.hc) הכול שחור-צהוב.
+   אין גלילה אופקית ב-390px: הכול נערם או עוטף, ודף התוויות מוקטן לרוחב המסך ביחידות cqw. */
+
+/* ───────── מבנה ולשוניות ───────── */
+.cb77-hub { display: grid; gap: 14px; min-width: 0; }
+.cb77-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.cb77-tabs .btn { min-height: 44px; }
+.cb77-tabs .btn[aria-pressed="true"] { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.cb77-stack { display: grid; gap: 16px; min-width: 0; }
+.cb77-stack > .card, .cb77-stack > section { margin: 0; min-width: 0; }
+.cb77-form { display: grid; gap: 10px; }
+.cb77-form > h3, .cb77-form > h2 { margin: 0; }
+.cb77-toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 8px; }
+.cb77-toolbar > .field { flex: 0 1 14rem; min-width: 0; }
+.cb77-toolbar > .cb77-search { flex: 1 1 16rem; }
+.cb77-fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; min-width: 0; display: grid; gap: 8px; }
+.cb77-fieldset legend { padding-inline: 6px; font-weight: 700; }
+.cb77-count { font-weight: 400; }
+
+/* ───────── סימנים (תמיד עם טקסט) ───────── */
+.chip.cb77-warn { border-color: var(--danger, #9f1239); border-width: 2px; font-weight: 700; color: var(--text); }
+.cb77-short { border-inline-start: 4px solid var(--danger, #9f1239); padding-inline-start: 8px; margin: 6px 0; }
+.cb77-struck { text-decoration: line-through; }
+
+/* ───────── תמונה ───────── */
+.cb77-photo { flex: none; border-radius: 10px; object-fit: cover; background: var(--field); border: 1px solid var(--line); display: block; }
+.cb77-photo-empty { display: inline-block; border-style: dashed; }
+.cb77-photo-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cb77-photo-row input[type="file"] { max-width: 100%; min-width: 0; }
+.cb77-video { width: 100%; max-height: 60vh; border-radius: 12px; background: #000; margin-bottom: 8px; }
+
+/* ───────── רשימת מלאי ───────── */
+.cb77-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.cb77-grid > li { display: block; padding: 0; border: 0; border-radius: 0; }
+.cb77-card { width: 100%; display: flex; gap: 10px; align-items: center; text-align: start; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; transition: border-color 0.12s; }
+.cb77-card:hover { border-color: var(--accent); }
+.cb77-card:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.cb77-card-body { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.cb77-card-body > strong { overflow-wrap: anywhere; }
+.cb77-chiprow { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ───────── כרטיס פריט ───────── */
+.cb77-detail { display: grid; gap: 14px; min-width: 0; }
+.cb77-detail .card { margin: 0; }
+.cb77-detail .chips { list-style: none; padding: 0; margin: 0 0 8px; }
+.cb77-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.cb77-head > div { flex: 1 1 12rem; min-width: 0; }
+.cb77-head p { margin: 4px 0; }
+.cb77-qr { margin: 0; text-align: center; }
+.cb77-qr img { background: #fff; padding: 4px; border-radius: 8px; display: block; margin-inline: auto; }
+.cb77-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: 8px; margin: 0; }
+.cb77-nums > div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; text-align: center; background: var(--field); }
+.cb77-nums dt { font-size: 0.85rem; }
+.cb77-nums dd { margin: 0; font-size: 1.5rem; font-weight: 800; }
+.cb77-two { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cb77-history li { flex-direction: column; align-items: flex-start; gap: 2px; }
+.cb77-danger-zone { justify-content: flex-start; }
+
+/* ───────── שורות (השאלות, ערכות, רשימות) ───────── */
+.cb77-rows > li { align-items: flex-start; }
+.cb77-loan { display: grid; gap: 2px; flex: 1 1 14rem; min-width: 0; }
+.cb77-done { border-style: dashed; }
+.cb77-return { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; width: 100%; }
+.cb77-return .field { flex: 1 1 8rem; min-width: 0; }
+.cb77-kit-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cb77-kit-head h2 { margin: 0; }
+.cb77-kit-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.cb77-kit-line > .field:first-child { flex: 2 1 12rem; min-width: 0; }
+.cb77-kit-line > .field:nth-child(2) { flex: 1 1 5rem; min-width: 0; }
+.cb77-pack > li, .cb77-pick > li { display: block; padding: 6px 10px; }
+.cb77-pick { max-height: 18rem; overflow: auto; }
+.cb77-preview { display: grid; gap: 8px; margin-top: 8px; }
+
+/* ───────── בדיקת שטח ───────── */
+.cb77-count-list > li { align-items: center; }
+.cb77-counted { border-inline-start: 4px solid var(--accent); }
+.cb77-count-name { display: grid; gap: 2px; flex: 1 1 12rem; min-width: 0; }
+.cb77-count-input { display: flex; gap: 6px; align-items: center; }
+.cb77-count-input input { width: 6.5rem; min-height: 44px; }
+
+/* ───────── דף תוויות: מוקטן למסך ביחידות cqw, 210 על 297 מ"מ בהדפסה ───────── */
+.cb77-sheets { display: grid; gap: 16px; justify-items: center; min-width: 0; }
+.cb77-sheet { container-type: inline-size; width: min(100%, 210mm); aspect-ratio: 210 / 297; background: #fff; color: #000; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 6px; box-shadow: 0 8px 30px -14px rgba(0, 0, 0, 0.6); overflow: hidden; page: cb77labels; }
+.cb77-label { display: flex; align-items: center; gap: 1.4cqw; padding: 0 1.6cqw; outline: 1px dashed #bbb; outline-offset: -1px; min-width: 0; overflow: hidden; color: #000; }
+.cb77-label-empty { outline-style: dotted; }
+.cb77-label-qr { flex: none; width: 13.6cqw; height: 13.6cqw; background: #fff; display: block; }
+.cb77-label-text { display: grid; gap: 0.4cqw; min-width: 0; font-size: 2.1cqw; line-height: 1.2; color: #000; }
+.cb77-label-text strong { font-size: 2.3cqw; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; color: #000; }
+.cb77-label-text span { overflow: hidden; text-overflow: ellipsis; color: #000; }
+.cb77-label-id { font-size: 1.7cqw; font-family: ui-monospace, monospace; }
+
+/* ───────── ניגודיות גבוהה וחיסכון ───────── */
+html.hc .cb77-card, html.hc .cb77-nums > div { background: #000; color: #ffd400; border: 2px solid #ffd400; }
+html.hc .cb77-card-body .hint { color: #ffd400; }
+html.hc .chip.cb77-warn { border-color: #ffd400; color: #ffd400; background: #000; }
+html.hc .cb77-short { border-inline-start-color: #ffd400; }
+html.hc .cb77-counted { border-inline-start-color: #ffd400; }
+html.hc .cb77-fieldset { border-color: #ffd400; }
+html.saver .cb77-card { transition: none; }
+
+/* ───────── נייד ───────── */
+@media (max-width: 640px) {
+  .cb77-tabs .btn { flex: 1 1 30%; padding-inline: 8px; }
+  .cb77-two { grid-template-columns: 1fr; }
+  .cb77-grid { grid-template-columns: 1fr; }
+  .cb77-toolbar > .field, .cb77-toolbar > .cb77-search { flex: 1 1 100%; }
+  .cb77-count-input { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .cb77-card { transition: none; } }
+
+/* ───────── הדפסה: רק דף התוויות כשמדפיסים תוויות, ורשימת אריזה כשמדפיסים אותה ───────── */
+@page cb77labels { size: A4; margin: 0; }
+@media print {
+  body.printing-labels main h1, body.printing-labels main .lead, body.printing-labels .cb77-tabs { display: none !important; }
+  body.printing-labels .cb77-sheets { display: block; }
+  .cb77-sheet { width: 210mm; height: 297mm; aspect-ratio: auto; border-radius: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .cb77-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .cb77-label { outline: none; }
+  .cb77-pack .check { color: #000; }
+}

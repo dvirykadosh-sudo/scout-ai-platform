@@ -2,11 +2,15 @@
 
 // שליחה: בחירת נמענים, תבנית או טקסט חופשי, משתנים, תצוגה מקדימה ותזמון.
 // שליחה לחניכים (קטינים) דורשת אישור מפורש, וכל שליחה עוברת שלב סיכום לפני שהיא נכנסת לתור.
-import { useMemo, useRef, useState } from "react";
-import { Eye, Send } from "lucide-react";
-import { waApi, type WaVariable } from "@/lib/wa-api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Eye, Send, Siren } from "lucide-react";
+import { LENGTH_TARGETS, newIdemKey } from "@/lib/wa79";
+import { waApi, type Audience, type DryRun, type WaVariable } from "@/lib/wa-api";
 import { ContactPicker } from "./ContactPicker";
-import { Alert, Check, Field, useAct, useLoad } from "./wa-ui";
+import { LengthMeter } from "./LengthMeter";
+import { DryRunCard } from "./Parents";
+import { WaBubble } from "./WaBubble";
+import { Alert, Check, Field, rnd, useAct, useLoad } from "./wa-ui";
 
 type Preview = { text: string; missing: string[]; unknown: string[] };
 
@@ -46,12 +50,23 @@ export function Composer({ token }: { token: string }) {
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [done, setDone] = useState("");
+  // שלב 79: דחוף, קיצור קישורים, הרצה יבשה ומפתח ייחודי לכל פעולת שליחה (לחיצה כפולה או ניסיון חוזר של הרשת לא ישלחו פעמיים)
+  const [urgent, setUrgent] = useState(false);
+  const [shorten, setShorten] = useState(false);
+  const [dry, setDry] = useState<DryRun | null>(null);
+  const [idem, setIdem] = useState(() => newIdemKey(rnd()));
 
   const all = contacts.data ?? [];
   const chosen = useMemo(() => all.filter((c) => ids.includes(c.id)), [all, ids]);
   const hasTrainees = chosen.some((c) => c.audience === "trainees");
   const whenMs = when ? new Date(when).getTime() : 0;
   const pastWhen = Boolean(when) && whenMs < Date.now() - 60_000;
+  // יעד האורך לפי הקהל המחמיר ביותר בין הנמענים
+  const audience: Audience = useMemo(() => {
+    const set = [...new Set(chosen.map((c) => c.audience))];
+    return set.length ? set.sort((a, b) => LENGTH_TARGETS[a].max - LENGTH_TARGETS[b].max)[0] : "other";
+  }, [chosen]);
+  useEffect(() => setIdem(newIdemKey(rnd())), [text, ids, when, rsvp, eventTitle, urgent, shorten]);
   const problem = ids.length === 0 ? "בחרו לפחות נמען אחד." : !text.trim() ? "כתבו את ההודעה." : pastWhen ? "מועד השליחה כבר עבר." : rsvp && !eventTitle.trim() ? "כתבו שם לאירוע כדי לאסוף אישורי הגעה." : "";
 
   const doPreview = async () => {
@@ -59,9 +74,15 @@ export function Composer({ token }: { token: string }) {
     if (r) setPreview({ text: r.text, missing: r.missing, unknown: r.validation.unknown });
   };
 
+  const next = async () => {
+    setDone("");
+    setConfirming(true);
+    setDry(await act(() => api.dryRun({ contactIds: ids, text, sameText: !/\{\{/.test(text), urgent })));
+  };
+
   const send = async () => {
     const r = await act(
-      () => api.broadcast({ contactIds: ids, template: text, whenIso: when ? new Date(when).toISOString() : undefined, rsvp: rsvp || undefined, eventTitle: rsvp ? eventTitle.trim() : undefined, confirmTrainees: hasTrainees ? trainees : undefined }),
+      () => api.broadcast({ contactIds: ids, template: text, whenIso: when ? new Date(when).toISOString() : undefined, rsvp: rsvp || undefined, eventTitle: rsvp ? eventTitle.trim() : undefined, confirmTrainees: hasTrainees ? trainees : undefined, urgent: urgent || undefined, shorten: shorten || undefined, idemKey: idem }),
       undefined,
     );
     if (!r) return;
@@ -75,8 +96,11 @@ export function Composer({ token }: { token: string }) {
     setWhen("");
     setRsvp(false);
     setEventTitle("");
+    setUrgent(false);
+    setDry(null);
     // הודעה קבועה בדף (ולא רק טוסט) כדי שאפשר יהיה לקרוא אותה בנחת
-    setDone(`נכנסו לתור ${n} הודעות${skipped ? `, ו-${skipped} דולגו (למשל מי שביקש להפסיק לקבל הודעות)` : ""}. תוכלו לעקוב אחריהן בלשונית "סקירה".`);
+    const dup = (r.skipped ?? []).filter((x) => /כבר נשלחה/.test(x.reason)).length;
+    setDone(n === 0 && dup ? "ההודעה הזו כבר נשלחה לכל הנמענים שבחרתם, ולכן לא נוספה שוב." : `נכנסו לתור ${n} הודעות${skipped ? `, ו-${skipped} דולגו (מי שביקש להפסיק לקבל הודעות, או שההודעה כבר נשלחה אליו)` : ""}. תוכלו לעקוב אחריהן בלשונית "סקירה".`);
   };
 
   return (
@@ -109,28 +133,34 @@ export function Composer({ token }: { token: string }) {
       </div>
       {rsvp && <Field label="שם האירוע לאישורי ההגעה">{(id) => <input id={id} value={eventTitle} maxLength={80} onChange={(e) => setEventTitle(e.target.value)} />}</Field>}
 
-      {preview && (
-        <div className="wa-bubble out" style={{ marginTop: 12 }} role="status" aria-label="תצוגה מקדימה">
-          {preview.text}
-          <small>תצוגה מקדימה לפי הנמען הראשון</small>
-          {preview.unknown.length > 0 && <small className="wa-bad" style={{ display: "block" }}>משתנים לא מוכרים: {preview.unknown.join(", ")}</small>}
-          {preview.missing.length > 0 && <small className="wa-bad" style={{ display: "block" }}>חסר מידע עבור: {preview.missing.join(", ")}</small>}
+      <div className="wa-grid2" style={{ marginTop: 12, alignItems: "start" }}>
+        <div>
+          <WaBubble text={preview?.text ?? text} label={preview ? "תצוגה מקדימה לפי הנמען הראשון" : "תצוגה מקדימה של ההודעה"} />
+          {preview && <p className="wa-muted" style={{ margin: "6px 0 0" }}>תצוגה מקדימה לפי הנמען הראשון</p>}
+          {preview && preview.unknown.length > 0 && <p className="wa-bad">משתנים לא מוכרים: {preview.unknown.join(", ")}</p>}
+          {preview && preview.missing.length > 0 && <p className="wa-bad">חסר מידע עבור: {preview.missing.join(", ")}</p>}
         </div>
-      )}
+        <LengthMeter text={preview?.text ?? text} audience={audience} />
+      </div>
+      <div className="wa-row" style={{ marginTop: 10 }}>
+        <Check checked={urgent} onChange={setUrgent}><Siren size={16} aria-hidden="true" style={{ verticalAlign: "-3px" }} /> <b>דחוף</b> (עוקף השהיות ושעות שקט, עם מכסה יומית)</Check>
+        <Check checked={shorten} onChange={setShorten}>לקצר קישורים בהודעה (בלי מעקב)</Check>
+      </div>
 
       {problem && <p className="wa-muted" style={{ marginTop: 10 }}>{problem}</p>}
 
       {!confirming ? (
         <div className="wa-row" style={{ marginTop: 12 }}>
           <button type="button" className="wa-btn soft" disabled={busy || !text.trim()} onClick={doPreview}><Eye size={18} aria-hidden="true" />תצוגה מקדימה</button>
-          <button type="button" className="wa-btn" disabled={busy || Boolean(problem)} onClick={() => { setDone(""); setConfirming(true); }}><Send size={18} aria-hidden="true" />המשך לשליחה</button>
+          <button type="button" className="wa-btn" disabled={busy || Boolean(problem)} onClick={next}><Send size={18} aria-hidden="true" />בדיקה לפני שליחה</button>
         </div>
       ) : (
         <div className="wa-confirm" role="group" aria-label="אישור שליחה" style={{ marginTop: 12 }}>
           <p style={{ margin: "0 0 8px", fontWeight: 800 }}>
-            תישלח הודעה ל-{ids.length} נמענים {when ? `בתאריך ${new Date(when).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}` : "מיד"}.
+            תישלח הודעה ל-{ids.length} נמענים{urgent ? " כהודעה דחופה" : ""} {when ? `בתאריך ${new Date(when).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}` : "מיד"}.
           </p>
           <p className="wa-muted" style={{ margin: "0 0 8px" }}>{chosen.slice(0, 6).map((c) => c.name).join(", ")}{chosen.length > 6 ? ` ועוד ${chosen.length - 6}` : ""}</p>
+          {dry && <DryRunCard dry={dry} />}
           {hasTrainees && (
             <Check checked={trainees} onChange={setTrainees}>
               <b>בין הנמענים יש חניכים (קטינים).</b> אני מאשר/ת ששליחה אליהם מתאימה לגילם, ואין בה מידע אישי או רגיש.
@@ -138,7 +168,7 @@ export function Composer({ token }: { token: string }) {
           )}
           <div className="wa-row" style={{ marginTop: 10 }}>
             <button type="button" className="wa-btn" disabled={busy || (hasTrainees && !trainees)} onClick={send}><Send size={18} aria-hidden="true" />אישור ושליחה לתור</button>
-            <button type="button" className="wa-btn soft" disabled={busy} onClick={() => setConfirming(false)}>חזרה לעריכה</button>
+            <button type="button" className="wa-btn soft" disabled={busy} onClick={() => { setConfirming(false); setDry(null); }}>חזרה לעריכה</button>
           </div>
         </div>
       )}
