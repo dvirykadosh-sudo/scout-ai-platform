@@ -1,5 +1,6 @@
 "use client";
 
+import { celebrate } from "@/lib/celebrate";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -359,6 +360,7 @@ export function Generator() {
       const a = await api<Activity>("/api/activities/import", { method: "POST", token, body: { input: buildBody(), text: pasted } });
       clearDraft();
       setResult(a);
+      celebrate();
     } catch (e) {
       toast(errorMessage(e), { kind: "error" });
     }
@@ -384,6 +386,7 @@ export function Generator() {
       storageSet(REMEMBER_KEY, JSON.stringify({ tribe: form.tribe, battalion: form.battalion, instructor: form.instructor, role: form.role }));
       clearDraft();
       setResult(a);
+      celebrate();
     } catch (e) {
       if (e instanceof ApiError && e.fields) {
         const next: Errors = {};
@@ -443,6 +446,7 @@ export function Generator() {
       const a = await api<Activity>("/api/activities/emergency", { method: "POST", token, body });
       clearDraft();
       setResult(a);
+      celebrate();
     } catch (err) {
       toast(errorMessage(err), { kind: "error" });
     }

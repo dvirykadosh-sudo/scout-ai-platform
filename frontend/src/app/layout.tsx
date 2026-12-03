@@ -1,4 +1,5 @@
 import LiveBackdrop from "@/components/LiveBackdrop";
+import DesignFX from "@/components/DesignFX";
 import type { Metadata, Viewport } from "next";
 import "@fontsource/heebo/hebrew-400.css";
 import "@fontsource/heebo/latin-400.css";
@@ -50,6 +51,7 @@ import "../styles/maoz86.css";
 import "../styles/system87.css";
 import "../styles/perf89.css";
 import "../styles/learn96.css";
+import "../styles/upgrade127.css";
 import { Providers } from "@/components/Providers";
 import { EagleIntroGate } from "@/components/lux/EagleIntroGate";
 import { A11yHelpers } from "@/components/a86/A11yHelpers";
@@ -101,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           <LiveBackdrop />
+          <DesignFX />
           <PwaSupport />
           <A11yHelpers />
           <EagleIntroGate />

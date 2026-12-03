@@ -1,0 +1,285 @@
+/* שלב 127: 100 שדרוגי עיצוב. U001-U018 ב-DesignFX.tsx (JS), U019-U100 כאן (CSS). */
+
+/* U001 פס התקדמות גלילה */
+.fx-progress { position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 4000; pointer-events: none; transform-origin: 100% 50%; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, var(--pal-glow), #38bdf8, #a764ff); box-shadow: 0 0 12px color-mix(in srgb, var(--pal-glow) 70%, transparent); }
+html[dir="ltr"] .fx-progress { transform-origin: 0 50%; }
+/* U002 זרקור שעוקב אחרי הסמן (מחשב בלבד) */
+.fx-spot { position: fixed; top: 0; left: 0; width: 520px; height: 520px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.4s; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pal-glow) 12%, transparent), transparent 62%); will-change: transform; }
+.fx-spot.is-on { opacity: 0.9; }
+/* U003 אדוות בלחיצה */
+.btn, .chip-btn, .tabs button, .a11y-btn { position: relative; overflow: hidden; }
+.fx-ripple { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 65%); transform: scale(0); animation: fx-rip 0.62s ease-out forwards; }
+@keyframes fx-rip { to { transform: scale(1); opacity: 0; } }
+/* U004 כפתור חזרה למעלה */
+.fx-top { position: fixed; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); inset-inline-start: 16px; z-index: 900; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: var(--text); background: var(--glass, var(--panel)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--glow-shadow); cursor: pointer; opacity: 0; transform: translateY(14px) scale(0.85); pointer-events: none; transition: opacity 0.3s, transform 0.3s, box-shadow 0.2s; }
+.fx-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.fx-top:hover { box-shadow: 0 0 22px color-mix(in srgb, var(--pal-glow) 60%, transparent); }
+/* U005 חשיפה בגלילה: דעיכה וטשטוש מעל מנגנון ה-reveal הקיים */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; filter: blur(5px); transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.55s ease, filter 0.55s ease; }
+  .reveal.reveal-in { opacity: 1; filter: none; }
+}
+/* U008 קונפטי וניצנוצים (קנבס זמני) */
+.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3500; pointer-events: none; }
+/* U010 פרלקסה לאורורה לפי גלילה */
+.live-aurora-a { translate: 0 calc(var(--sy, 0) * -1px); }
+.live-aurora-b { translate: 0 calc(var(--sy, 0) * 0.8px); }
+/* U011 האורורה משתנה לפי שעות היום */
+html[data-tod="morning"] .live-aurora-a { background: radial-gradient(circle, rgba(253, 224, 71, 0.7), transparent 66%); }
+html[data-tod="morning"] .live-aurora-b { background: radial-gradient(circle, rgba(251, 146, 160, 0.55), transparent 66%); }
+html[data-tod="noon"] .live-aurora-a { background: radial-gradient(circle, rgba(56, 189, 248, 0.65), transparent 66%); }
+html[data-tod="noon"] .live-aurora-b { background: radial-gradient(circle, rgba(52, 211, 153, 0.5), transparent 66%); }
+html[data-tod="evening"] .live-aurora-a { background: radial-gradient(circle, rgba(251, 113, 60, 0.7), transparent 66%); }
+html[data-tod="evening"] .live-aurora-b { background: radial-gradient(circle, rgba(217, 70, 239, 0.5), transparent 66%); }
+/* U013 כותרת האתר בגלילה */
+html[data-scrolled="1"] .site-header { box-shadow: 0 8px 28px -14px rgba(0, 0, 0, 0.55); }
+/* U016 מצב קשת (קוד קונמי) */
+html.rainbow .live-bg { animation: fx-rainbow 4s linear infinite; }
+@keyframes fx-rainbow { to { filter: hue-rotate(360deg); } }
+/* U017 מעבר חלק בין ערכות נושא */
+html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after { transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease !important; }
+
+/* ───── טיפוגרפיה ───── */
+/* U019 צבע בחירת טקסט */
+::selection { background: color-mix(in srgb, var(--pal-glow) 55%, transparent); color: inherit; }
+/* U020 שבירת שורות מאוזנת */
+h1, h2, h3, .card-title, .section-title { text-wrap: balance; }
+p, li, .lead { text-wrap: pretty; }
+/* U021 כותרת עמוד בגרדיאנט */
+.page-title h1 { background: linear-gradient(100deg, var(--text) 30%, var(--accent) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+html.hc .page-title h1 { background: none; -webkit-text-fill-color: currentColor; color: inherit; }
+/* U022 משפט פתיחה גדול ונעים יותר */
+.page-title .lead { font-size: 1.08rem; line-height: 1.75; }
+/* U023 ספרות ברוחב אחיד */
+.stat-tiles, .score-n, .bar-num, .meter-name, .week-table, .plan-table { font-variant-numeric: tabular-nums; }
+/* U024 קו תחתון נע לקישורי תוכן */
+.prose a, .md a, .lead a, .site-footer a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 2px no-repeat; transition: background-size 0.3s; }
+.prose a:hover, .md a:hover, .lead a:hover, .site-footer a:hover { background-size: 100% 2px; }
+/* U025 קישורי תחתית */
+.footer-links a, .footer-links .link-btn { transition: color 0.2s, transform 0.2s; }
+.footer-links a:hover, .footer-links .link-btn:hover { transform: translateY(-1px); }
+/* U026 מקשים */
+kbd { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 7px; background: var(--field); font: 600 0.85em/1.5 inherit; }
+/* U027 הדגשה */
+mark { padding: 0 4px; border-radius: 5px; color: inherit; background: color-mix(in srgb, var(--pal-glow) 38%, transparent); }
+/* U028 קו מפריד בגרדיאנט */
+hr { border: 0; height: 1px; margin: 22px 0; background: linear-gradient(90deg, transparent, var(--line), transparent); }
+/* U029 ציטוט */
+.md blockquote, .prose blockquote { margin: 14px 0; padding: 10px 16px; border-inline-start: 4px solid var(--accent); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* U030 סמני רשימה צבעוניים */
+.md li::marker, .prose li::marker, .facts li::marker { color: var(--accent); font-weight: 700; }
+/* U031 קוד בתוך טקסט */
+.md code, .prose code { padding: 1px 7px; border-radius: 7px; background: var(--field); border: 1px solid var(--line); font-size: 0.92em; }
+/* U032 פתיחה וסגירה (details) עם חץ מסתובב */
+details > summary { cursor: pointer; list-style: none; transition: color 0.2s; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "◂"; display: inline-block; margin-inline-end: 8px; color: var(--accent); transition: transform 0.25s; }
+details[open] > summary::before { transform: rotate(-90deg); }
+
+/* ───── גלילה ───── */
+/* U033 פס גלילה דק ובצבע הפלטה */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--pal-glow) 60%, transparent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--pal-glow) 55%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--pal-glow); background-clip: padding-box; border: 2px solid transparent; }
+/* U034 קפיצה לעוגן לא נבלעת מתחת לכותרת */
+html { scroll-padding-top: 84px; }
+/* U035 גלילה בתוך חלונות לא גוררת את העמוד */
+.modal-content, dialog.modal, .cmdk { overscroll-behavior: contain; }
+
+/* ───── כפתורים ───── */
+/* U036 לחיצה מורגשת */
+.btn { transition: box-shadow 0.2s, transform 0.15s, background-color 0.2s, filter 0.2s; }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.975); }
+/* U037 ברק שעובר על כפתור ראשי */
+.btn-primary::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%); transform: translateX(120%); pointer-events: none; }
+.btn-primary:hover:not(:disabled)::before { transform: translateX(-120%); transition: transform 0.7s ease; }
+/* U038 הבהרה וזוהר בריחוף */
+.btn-primary:hover:not(:disabled) { filter: brightness(1.07) saturate(1.1); box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--pal-glow) 80%, transparent); }
+/* U039 כפתור ראשי נושם בעדינות (רק בגיבור הבית) */
+.night-form .btn-primary { animation: fx-breathe 3.4s ease-in-out infinite; }
+@keyframes fx-breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pal-glow) 18%, transparent), 0 10px 28px -8px color-mix(in srgb, var(--pal-glow) 60%, transparent); } }
+/* U040 כפתור אייקון */
+.icon-btn { transition: transform 0.2s, background-color 0.2s, border-color 0.2s; }
+.icon-btn:hover { transform: scale(1.1) rotate(-6deg); border-color: var(--accent); }
+/* U041 צ'יפ לחיץ */
+.chip-btn { transition: transform 0.18s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.chip-btn:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+/* U042 לשוניות */
+.tabs button { transition: background-color 0.2s, box-shadow 0.25s, transform 0.15s; }
+.tabs button[aria-pressed="true"] { box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--pal-glow) 80%, transparent); }
+/* U043 כפתורי נגישות */
+.a11y-btn { transition: background-color 0.2s, transform 0.15s; }
+.a11y-btn:hover { transform: translateY(-1px); }
+/* U044 כפתור קישור */
+.link-btn { transition: color 0.2s, opacity 0.2s; }
+.link-btn:hover { color: var(--accent); }
+/* U045 כפתור מחיקה בזוהר אדום */
+.btn-danger:hover:not(:disabled) { box-shadow: 0 8px 24px -8px rgba(255, 90, 130, 0.7); }
+/* U046 טבעת מיקוד מקלדת נושמת */
+html.kbd :focus-visible { animation: fx-focus 1.6s ease-in-out infinite; }
+@keyframes fx-focus { 50% { outline-color: color-mix(in srgb, var(--focus) 55%, transparent); } }
+
+/* ───── כרטיסים ───── */
+/* U047 כרטיס עם מעבר חלק */
+.card { position: relative; transition: border-color 0.25s, box-shadow 0.3s; }
+.card:hover { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+/* U048 זוהר שעוקב אחרי הסמן בתוך כרטיסים */
+.card::after, .activity-card::after, .method-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s; background: radial-gradient(300px circle at var(--cx, 50%) var(--cy, 50%), color-mix(in srgb, var(--pal-glow) 14%, transparent), transparent 62%); }
+.card:hover::after, .activity-card:hover::after, .method-card:hover::after { opacity: 1; }
+.activity-card, .method-card { position: relative; }
+/* U049 כרטיס פעולה מודגש בריחוף */
+.activity-card:hover { border-color: var(--accent); }
+/* U050 כרטיסים באותה שורה נחשפים בהפרש קטן */
+.reveal:nth-child(2n) { transition-delay: 0.06s; }
+.reveal:nth-child(3n) { transition-delay: 0.12s; }
+/* U051 כותרת כרטיס עם פס צבע */
+.card-title::after { content: ""; display: block; width: 30px; height: 3px; margin-top: 6px; border-radius: 3px; background: var(--btn-bg); transition: width 0.3s; }
+.card:hover .card-title::after, .activity-card:hover .card-title::after { width: 56px; }
+/* U052 צל צבעוני רך בכרטיסים בהירים */
+html.light .card { box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--pal-wb) 50%, transparent); }
+/* U053 טבלאות: פסים ושורת ריחוף */
+.table-wrap tbody tr { transition: background-color 0.15s; }
+.table-wrap tbody tr:nth-child(even) { background: color-mix(in srgb, var(--text) 3.5%, transparent); }
+.table-wrap tbody tr:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+/* U054 כותרות טבלה */
+.table-wrap th { background: color-mix(in srgb, var(--accent) 9%, transparent); font-weight: 700; }
+/* U055 חלק בפעולה */
+.part-card { transition: transform 0.2s, border-color 0.2s, box-shadow 0.25s; }
+.part-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--accent) 80%, transparent); }
+/* U056 אריח סרטון */
+.video-tile { transition: transform 0.2s, border-color 0.2s, box-shadow 0.25s; }
+.video-tile:hover { box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--accent) 90%, transparent); }
+/* U057 כרטיס מחקר עם פס צד */
+.research { border-inline-start: 4px solid var(--accent); }
+/* U058 תגיות */
+.tag-list li, .tags span, .tags li { transition: transform 0.15s, background-color 0.2s; }
+.tag-list li:hover, .tags span:hover, .tags li:hover { transform: translateY(-1px); }
+/* U059 אריחי נתונים */
+.stat-tiles > *, .stat-grid > * { transition: transform 0.2s, box-shadow 0.25s; }
+.stat-tiles > *:hover, .stat-grid > *:hover { transform: translateY(-3px); box-shadow: var(--glow-shadow); }
+/* U060 עטיפת טבלה גוללת עם פינות עגולות */
+.table-wrap { border-radius: 14px; }
+
+/* ───── טפסים ───── */
+/* U061 שדה בפוקוס */
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); outline: none; }
+input:not([type="checkbox"]), select, textarea { transition: border-color 0.2s, box-shadow 0.25s, background-color 0.2s; }
+/* U062 שדה בריחוף */
+input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+/* U063 חץ מותאם לתפריט נפתח */
+select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-inline-end: 38px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1.5l6 6 6-6' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"); background-repeat: no-repeat; background-position: left 14px center; background-size: 14px 9px; }
+/* U064 תיבת סימון קופצת */
+input[type="checkbox"]:checked { animation: fx-pop 0.3s ease; }
+@keyframes fx-pop { 40% { transform: scale(1.25); } }
+/* U065 מחוון */
+input[type="range"] { min-height: 28px; padding: 0; accent-color: var(--accent); cursor: pointer; }
+/* U066 מציין מקום דועך בפוקוס */
+input::placeholder, textarea::placeholder { transition: opacity 0.2s; }
+input:focus::placeholder, textarea:focus::placeholder { opacity: 0.35; }
+/* U067 רטט עדין לשדה שגוי */
+input[aria-invalid="true"] { animation: fx-shake 0.38s ease; }
+@keyframes fx-shake { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
+/* U068 תווית נצבעת כשהשדה בפוקוס */
+label { transition: color 0.2s; }
+label:has(input:focus, select:focus, textarea:focus) { color: var(--accent); }
+/* U069 כפתור בחירת קובץ */
+input[type="file"]::file-selector-button { margin-inline-end: 12px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--btn-bg); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+/* U070 מילוי אוטומטי שלא שובר את הצבעים */
+input:-webkit-autofill { -webkit-text-fill-color: var(--text); box-shadow: 0 0 0 40px var(--field) inset; caret-color: var(--text); }
+
+/* ───── ניווט ───── */
+/* U071 קו תחתון נע בניווט */
+.nav a { position: relative; }
+.nav a::after { content: ""; position: absolute; inset-inline: 14px; bottom: 4px; height: 2px; border-radius: 2px; background: var(--btn-bg); transform: scaleX(0); transition: transform 0.3s; }
+.nav a:hover::after, .nav a[aria-current="page"]::after { transform: scaleX(1); }
+/* U072 הדף הנוכחי זוהר */
+.nav a[aria-current="page"] { text-shadow: 0 0 14px color-mix(in srgb, var(--pal-glow) 70%, transparent); }
+/* U073 הגדלה בריחוף בשורת הקיצורים */
+.sh-dock-btn { transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), background-color 0.2s, box-shadow 0.25s; }
+.sh-dock-btn:hover { transform: translateY(-6px) scale(1.14); }
+.sh-dock-btn:active { transform: scale(0.96); }
+/* U074 זוהר לקיצור הפעיל */
+.sh-dock-btn[aria-current="page"] { box-shadow: 0 6px 20px -4px color-mix(in srgb, var(--pal-glow) 80%, transparent); }
+/* U075 כותרת האתר מטשטשת בגלילה */
+html[data-scrolled="1"] .site-header { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.site-header { transition: box-shadow 0.3s; }
+/* U076 קישור דילוג */
+.skip-link:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 40%, transparent), 0 12px 30px rgba(0, 0, 0, 0.4); border-radius: 12px; }
+/* U077 לוגו חי */
+.brand-link { transition: transform 0.25s, filter 0.25s; }
+.brand-link:hover { transform: translateY(-2px); filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--pal-glow) 55%, transparent)); }
+/* U078 קו צבעוני בראש התחתית */
+.site-footer { position: relative; }
+.site-footer::before { content: ""; position: absolute; top: 0; inset-inline: 8%; height: 1px; background: linear-gradient(90deg, transparent, var(--pal-glow), #38bdf8, transparent); opacity: 0.7; }
+/* U079 סרגל נגישות */
+.a11y-bar { transition: opacity 0.25s; }
+.a11y-bar:not(:hover):not(:focus-within) { opacity: 0.88; }
+
+/* ───── משוב ומצבים ───── */
+/* U080 הודעה קופצת נכנסת בקפיצה */
+.toast { animation: fx-toast 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes fx-toast { from { opacity: 0; transform: translateY(24px) scale(0.92); } }
+/* U081 הודעת הצלחה בזוהר */
+.toast-success { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 24px -6px var(--ok); }
+/* U082 שלד טעינה מנצנץ */
+.skeleton-line { background: linear-gradient(100deg, var(--field) 30%, color-mix(in srgb, var(--text) 14%, var(--field)) 50%, var(--field) 70%) 100% 0 / 220% 100%; animation: fx-skel 1.4s linear infinite; }
+@keyframes fx-skel { to { background-position: -120% 0; } }
+/* U083 פסי התקדמות עם ברק נע */
+.bar-fill, .meter-bar > span, .assist-progress > span { position: relative; overflow: hidden; }
+.bar-fill::after, .meter-bar > span::after, .assist-progress > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%); transform: translateX(120%); animation: fx-bar 2.6s ease-in-out infinite; }
+@keyframes fx-bar { to { transform: translateX(-120%); } }
+/* U084 טבעת ציון זוהרת */
+.score-ring { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--pal-glow) 45%, transparent)); }
+/* U085 הודעת שגיאה עם פס צד */
+.error-box { border-inline-start: 5px solid var(--danger); }
+/* U086 חלון קופץ נפתח בקפיצה עדינה */
+dialog.modal[open] { animation: fx-modal 0.35s cubic-bezier(0.2, 1.1, 0.4, 1); }
+dialog.modal::backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+@keyframes fx-modal { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
+/* U087 חיפוש מהיר */
+.cmdk-back { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fx-fade 0.2s ease; }
+.cmdk { animation: fx-modal 0.3s cubic-bezier(0.2, 1.1, 0.4, 1); }
+@keyframes fx-fade { from { opacity: 0; } }
+/* U088 תג התראות פועם */
+.nav-badge { animation: fx-badge 2.4s ease-in-out infinite; }
+@keyframes fx-badge { 50% { box-shadow: 0 0 0 5px rgba(179, 38, 30, 0.22); } }
+
+/* ───── אווירה ───── */
+/* U089 מסגרת זוהרת לשער הבית */
+.night { box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--pal-glow) 45%, transparent); }
+/* U090 גרעיניות עדינה על הרקע (כמו נייר ישן) */
+.live-bg::after { content: ""; position: absolute; inset: 0; opacity: 0.035; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+/* U091 עיגול כהה בשולי המסך במצב כהה */
+html:not(.light):not(.hc) .live-bg::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45)); }
+/* U092 להבת מדורה מהבהבת בתחתית שער הבית */
+.night::after { content: ""; position: absolute; inset-inline: 10%; bottom: -30px; height: 90px; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at 50% 100%, rgba(255, 150, 60, 0.38), transparent 70%); animation: fx-fire 2.2s ease-in-out infinite alternate; }
+@keyframes fx-fire { 0% { opacity: 0.55; transform: scaleX(0.94); } 35% { opacity: 0.95; } 70% { opacity: 0.7; transform: scaleX(1.04); } 100% { opacity: 1; transform: scaleX(1); } }
+/* U093 כותרת העמוד מתיישבת בכניסה */
+.page-title h1 { animation: fx-title 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes fx-title { from { opacity: 0; letter-spacing: 0.06em; } }
+/* U094 חנוכה/חג: האורורה מתעוררת בעת ריחוף על שער הבית */
+.night:hover ~ .live-bg .live-aurora { opacity: 0.4; }
+/* U095 כוכבי הקבוצה פועמים */
+.night-star { transition: transform 0.25s; cursor: pointer; }
+.night-star:hover { transform: scale(1.18); }
+/* U096 צ'יפים של שער הבית */
+.night-examples button, .night-examples a { transition: transform 0.18s, border-color 0.2s, background-color 0.2s; }
+.night-examples button:hover, .night-examples a:hover { transform: translateY(-2px) rotate(-1deg); border-color: var(--pal-glow); }
+/* U097 שדה הנושא בשער זוהר בפוקוס */
+.night-form:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pal-glow) 25%, transparent), 0 20px 50px -20px color-mix(in srgb, var(--pal-glow) 70%, transparent); }
+.night-form { transition: box-shadow 0.3s; }
+/* U098 תמונות ווידאו עם פינות רכות */
+.page img:not(.emblem-art):not([class*="logo"]) { border-radius: 12px; }
+/* U099 סמן מצביע על כל מה שניתן ללחוץ */
+summary, [role="button"], label[for], select { cursor: pointer; }
+
+/* U100 הגנות: הפחתת תנועה, ניגודיות גבוהה, מגע והדפסה */
+@media (prefers-reduced-motion: reduce) {
+  .fx-spot, .fx-progress, .fx-ripple, .night::after { display: none !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+  .reveal { opacity: 1 !important; filter: none !important; }
+}
+@media (hover: none) { .fx-spot { display: none; } .card::after, .activity-card::after, .method-card::after { display: none; } }
+html.hc .fx-spot, html.hc .fx-canvas, html.hc .live-bg, html.hc .night::after, html.hc .btn-primary::before { display: none; }
+@media print { .fx-progress, .fx-spot, .fx-top, .fx-canvas, .night::after { display: none !important; } .reveal { opacity: 1 !important; filter: none !important; } }

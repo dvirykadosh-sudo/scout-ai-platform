@@ -144,6 +144,12 @@ export default function LiveBackdrop() {
       });
     };
 
+    const shootNow = () => {
+      for (let i = 0; i < 3; i++) {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        shots.push({ x: Math.random() * w * 0.8 + w * 0.1, y: Math.random() * h * 0.3, vx: dir * (8 + Math.random() * 4), vy: 3 + Math.random() * 2.5, life: 1 + i * 0.1 });
+      }
+    };
     const onMove = (e: PointerEvent) => {
       tx = e.clientX / w - 0.5;
       ty = e.clientY / h - 0.5;
@@ -172,7 +178,9 @@ export default function LiveBackdrop() {
       window.addEventListener("scroll", onScroll, { passive: true });
     }
     window.addEventListener("resize", onResize);
+    window.addEventListener("maoz-shoot", shootNow);
     return () => {
+      window.removeEventListener("maoz-shoot", shootNow);
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
