@@ -3359,3 +3359,36 @@ html.saver .lux-hero, html.saver .lux .card, html.saver .lux-home .home-tabs [ro
 .wf-term-link:hover {
   text-decoration: underline;
 }
+
+/* 120: שלבי המתנה ביצירה */
+.gen-phases { margin: 0 0 14px; }
+.gen-phase-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.gen-phase-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); font-size: 0.9rem;
+}
+.gen-phase-list li.now { color: var(--text); border-color: var(--accent); background: var(--field); font-weight: 600; }
+.gen-phase-list li.done { color: var(--text); }
+.gen-dot {
+  width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--line); font-size: 0.75rem;
+}
+.gen-phase-list li.now .gen-dot { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.gen-phase-list li.done .gen-dot { background: var(--mint, #7be0b8); color: #062b1b; border-color: transparent; }
+.gen-hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .gen-phase-list li.now .gen-dot { animation: genpulse 1.6s ease-in-out infinite; }
+}
+@keyframes genpulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
+
+/* 122: הדפסה של חלקים וכרטיס חקירה */
+@media print {
+  .part-card, .video-tile, .research { break-inside: avoid; page-break-inside: avoid; }
+  .part-card { border: 1px solid #000 !important; border-inline-start: 4px solid #000 !important; }
+  .part-n, .video-play { border: 1px solid #000 !important; }
+  .part-min, .part-eq span { border: 1px solid #000 !important; }
+  .video-tile { border: 1px solid #999 !important; flex-wrap: wrap; }
+  .video-tile::after { content: attr(href); flex-basis: 100%; font-size: 8.5pt; word-break: break-all; direction: ltr; text-align: start; }
+  .gen-phases { display: none !important; }
+}

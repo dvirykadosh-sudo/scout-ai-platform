@@ -14,6 +14,7 @@ import { StylePicker } from "./StylePicker";
 import { Field } from "./ui";
 import { ActivitySkeleton } from "./lux/ActivitySkeleton";
 import { GlassProgress, useEstimatedProgress } from "./v21/GlassProgress";
+import { GenerationPhases } from "./GenerationPhases";
 
 const STEPS = ["פרטי הפעולה", "מצבים פדגוגיים", "שיטות וזמנים", "סגנון כתיבה", "סקירה ויצירה"];
 const LAST = STEPS.length - 1;
@@ -65,7 +66,7 @@ export function Generator() {
   const [sel, setSel] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
-  const estProgress = useEstimatedProgress(busy); // שלב 67: הערכה בלבד, השרת לא מדווח התקדמות
+  const estProgress = useEstimatedProgress(busy, 60000); // שלב 67: הערכה בלבד, השרת לא מדווח התקדמות
   const [result, setResult] = useState<Activity | null>(null);
   const [exporting, setExporting] = useState(false);
   const [style, setStyle] = useState<StyleSettings>(DEFAULT_STYLE);
@@ -453,8 +454,9 @@ export function Generator() {
     return (
       <div aria-live="polite">
         <h2 className="section-title">יוצר את הפעולה...</h2>
+        <GenerationPhases progress={estProgress} />
         <GlassProgress value={estProgress} label="התקדמות יצירת הפעולה (הערכה)" estimated />
-        <ActivitySkeleton stages={5} label="הפעולה נוצרת, זה לוקח כמה שניות" />
+        <ActivitySkeleton stages={5} label="הפעולה נוצרת, זה לוקח כדקה" />
       </div>
     );
   }
