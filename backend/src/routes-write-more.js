@@ -393,7 +393,11 @@ export function registerWriteSearchRoutes(app, { db, limiter, fail, requireUser 
   // ── 176: חיפוש בכל המסמכים שלי ──
   app.get("/api/write/search", requireUser(), lim, (req, res) => {
     const q = z.object({ q: z.string().trim().min(2, "הקלידו לפחות שתי אותיות").max(60) }).safeParse(req.query ?? {});
-    if (!q.success) return res.status(400).json(fail("BAD_QUERY", q.error.issues[0].message));
+    if (!q.success) {
+      // הודעות zod באנגלית (כשחסר הפרמטר) לא מוצגות למשתמש
+      const msg = q.error.issues[0].message;
+      return res.status(400).json(fail("BAD_QUERY", /[\u0590-\u05ff]/.test(msg) ? msg : "הקלידו לפחות שתי אותיות"));
+    }
     const needle = q.data.q.toLowerCase();
     const out = [];
     for (const r of db.prepare("SELECT id, title, blocks_json FROM write_docs WHERE owner_id = ? ORDER BY updated_at DESC").all(req.user.id)) {

@@ -43,7 +43,7 @@ export function SiteMonitor() {
   useEffect(() => {
     let sent = 0;
     const send = (m: string, s?: string) => { if (sent++ < 5) reportClientError(m, s); };
-    const onErr = (e: ErrorEvent) => { if (!e.message || /ResizeObserver|Script error|Non-Error promise/i.test(e.message)) return; send(e.message, e.error?.stack); };
+    const onErr = (e: ErrorEvent) => { if (!e.message || /ResizeObserver|Script error|Non-Error promise|Skipping view transition/i.test(e.message)) return; send(e.message, e.error?.stack); };
     const onRej = (e: PromiseRejectionEvent) => {
       const r = e.reason as { name?: string; message?: string; stack?: string } | undefined;
       if (r instanceof ApiError && r.status < 500) return;

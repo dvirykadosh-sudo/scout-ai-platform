@@ -2229,12 +2229,13 @@ html.hc .flip-face { backface-visibility: visible; } html.hc .flip-card.is-flipp
 @media (prefers-reduced-motion: no-preference) { .gauge-needle { transition: transform 1s cubic-bezier(.3, 1.4, .5, 1); } }
 /* 325 */
 .holiday-float { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
-.holiday-float span { position: absolute; top: -40px; font-size: 28px; opacity: 0.8; }
+.holiday-float span { position: absolute; top: -40px; font-size: 22px; opacity: 0.35; } /* שלב 102: עדין, כדי שלא יסתיר מספרים */
 @media (prefers-reduced-motion: no-preference) { .holiday-float span { animation: fall 12s linear infinite; } @keyframes fall { to { transform: translateY(110vh) rotate(40deg); } } }
 @media (prefers-reduced-motion: reduce) { .holiday-float { display: none; } }
 .holiday-chip { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 45; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; }
 html.hc .holiday-float { display: none; }
-.holiday-chip { top: 58px; }
+/* שלב 102: מעל הדוק התחתון במרכז, כדי שלא יכסה את שם האתר */
+.holiday-chip { top: auto; bottom: 84px; inset-inline: 0; margin-inline: auto; width: fit-content; }
 html.light .emblem.has-logo .brand-title { color: var(--accent); text-shadow: none !important; }
 
 /* שלב 47 */
