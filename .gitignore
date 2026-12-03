@@ -7,3 +7,7 @@ backend/data/
 *.zip
 next-env.d.ts
 tsconfig.tsbuildinfo
+
+# אפליקציית שולחן עבודה: קבצי התקנה גדולים
+desktop-app/
+desktop/node_modules/

@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import { z } from "zod";
 import { audit } from "./db.js";
+import { israelToday } from "./organizer.js";
 import { getSet, putSet } from "./ops.js";
 import { runGolden } from "./n84-eval.js";
 import { GOLDEN } from "./n84-golden.js";
@@ -23,7 +24,7 @@ export function registerN84Routes(app, { db, limiter, fail, requireAdmin, option
   const smart = () => app.locals.n84Smart;
   const eagle = () => app.locals.luxEagle;
   const nf = (res, m = "לא נמצא") => res.status(404).json(fail("NOT_FOUND", m));
-  const day = () => new Date().toISOString().slice(0, 10);
+  const day = () => israelToday(); // אותו יום ישראלי שבו נרשם השימוש (n84-smart), כדי שהמסך לא יתאפס בין חצות ישראל לחצות UTC
 
   // ───────────── ציבורי ─────────────
   app.post("/api/n84/feedback", limiter(60_000, 30), (req, res) => {
@@ -50,7 +51,7 @@ export function registerN84Routes(app, { db, limiter, fail, requireAdmin, option
     const providers = eagle().router.status();
     const today = day();
     const totals = db.prepare("SELECT COALESCE(SUM(local),0) AS local, COALESCE(SUM(cache),0) AS cache, COALESCE(SUM(ai),0) AS ai FROM n84_usage WHERE day = ?").get(today);
-    const week = db.prepare("SELECT day, SUM(local) AS local, SUM(cache) AS cache, SUM(ai) AS ai FROM n84_usage WHERE day >= ? GROUP BY day ORDER BY day").all(new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10));
+    const week = db.prepare("SELECT day, SUM(local) AS local, SUM(cache) AS cache, SUM(ai) AS ai FROM n84_usage WHERE day >= ? GROUP BY day ORDER BY day").all(new Date(new Date(`${israelToday()}T12:00:00Z`).getTime() - 6 * 86_400_000).toISOString().slice(0, 10));
     const users = db
       .prepare("SELECT n.user_id, n.local, n.cache, n.ai, COALESCE(u.display_name, u.username) AS name FROM n84_usage n LEFT JOIN users u ON u.id = n.user_id WHERE n.day = ? ORDER BY n.ai DESC, n.local DESC LIMIT 20")
       .all(today)

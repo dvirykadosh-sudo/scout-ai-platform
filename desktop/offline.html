@@ -1,0 +1,20 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>אין חיבור</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;place-items:center;font-family:"Segoe UI",Arial,sans-serif;color:#f3f4f7;background:radial-gradient(900px 500px at 80% -10%,rgba(253,186,116,.18),transparent 60%),#0b0d12;text-align:center;padding:24px}
+h1{font-size:34px;margin:0 0 10px}p{color:#b9bfcc;font-size:18px;margin:0 0 22px;line-height:1.6}
+button{font:inherit;font-weight:700;font-size:17px;padding:12px 28px;border-radius:12px;border:0;cursor:pointer;color:#1a0f02;background:linear-gradient(135deg,#fb923c,#fbbf24)}
+small{display:block;margin-top:18px;color:#8b93a5}
+</style></head><body><main>
+<h1>אין חיבור לאתר</h1>
+<p>בדקו שיש אינטרנט. האפליקציה תנסה שוב אוטומטית<br>ותחזור לאתר ברגע שהחיבור חוזר.</p>
+<button id="b">לנסות עכשיו</button><small id="m">מנסה שוב כל כמה שניות…</small>
+<script>
+const url=new URLSearchParams(location.search).get("url");
+let busy=false;
+async function t(){ if(busy) return; busy=true;
+  try{ await fetch(url+"/api/health",{mode:"no-cors",cache:"no-store"}); location.href=url; }
+  catch(e){ document.getElementById("m").textContent="עדיין אין חיבור. מנסה שוב…"; }
+  busy=false; }
+document.getElementById("b").onclick=t; setInterval(t,6000);
+</script></main></body></html>

@@ -1,0 +1,8 @@
+{
+  "name": "maoz-desktop",
+  "productName": "Maoz",
+  "version": "1.0.0",
+  "description": "מחולל פעולות - שבט מעוז (אפליקציית שולחן עבודה)",
+  "main": "main.js",
+  "private": true
+}
