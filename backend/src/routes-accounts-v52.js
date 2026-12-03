@@ -6,6 +6,7 @@ import { hashSecret } from "./accounts.js";
 import { hashPassword, verifyPassword } from "./auth.js";
 import { config, DEFAULT_ADMIN_PASSWORD } from "./config.js";
 import { audit, nowIso } from "./db.js";
+import { readSettings } from "./security.js";
 
 // ───────────── הגדרות הרשמה (טבלת settings, מפתחות reg.*) ─────────────
 const REG_DEFAULTS = { code: "", approval: "0", domains: "", dailyCap: "0", reserved: "" };
@@ -275,9 +276,9 @@ export function registerAccountV52Routes(app, { db, mailer, limiter, fail, requi
   });
 }
 
+// שלב 103: קורא את הערך האפקטיבי (ברירת המחדל בפרודקשן היא 1). קודם נקרא רק ערך שנשמר במפורש, ולכן הכרטיס הראה "כבוי" גם כשהחסימה פעילה
 function readStrict(db) {
-  const r = db.prepare("SELECT value FROM settings WHERE key = 'sec.strictPasswords'").get();
-  return r?.value === "1";
+  return readSettings(db).strictPasswords === 1;
 }
 function auditIntact(db) {
   try {
