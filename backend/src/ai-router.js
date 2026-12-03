@@ -240,7 +240,9 @@ export function createAiRouter({ keys = {}, models = {}, order, fetchImpl = (...
           }
         }
       }
-      const err = new AiUnavailable(lastErr ? `no provider answered (${lastErr.message})` : "no AI provider available");
+      // שלב 105: כשאף ספק לא נוסה, הסיבה נרשמת במפורש (מצב כל ספק ואם השליחה החוצה פתוחה), ולא רק "אין ספק"
+      const why = ids.map((id) => `${id}:${usableNow(id)}`).join(",");
+      const err = new AiUnavailable(lastErr ? `no provider answered (${lastErr.message})` : `no AI provider available (external=${isOn() ? "on" : "off"}; ${why})`);
       throw err;
     },
   };
