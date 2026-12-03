@@ -15,6 +15,7 @@ import { createMailer } from "./email.js";
 import { restoreIfMissing, startPersist } from "./persist.js";
 import { applyPendingRestore, startOps } from "./ops.js";
 import { seedIfEmpty } from "./seed.js";
+import { ensureLibrary } from "./library/index.js";
 import { installProcessGuards } from "./server-errors.js";
 
 process.env.NEXT_DIST_DIR ||= ".next-prod";
@@ -33,6 +34,7 @@ mark("restore");
 const db = openDb();
 mark("openDb");
 seedIfEmpty(db);
+ensureLibrary(db);
 ensureAdmin(db);
 mark("seed");
 timingDummyRounds(); // מחשבים מראש את ההשוואה לחשבון לא קיים, כדי שהכניסה הראשונה אחרי עלייה לא תהיה איטית יותר

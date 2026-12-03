@@ -54,3 +54,12 @@ describe("שלב 123: מאגר של 100 פעולות", () => {
     assert.match(JSON.parse(row.stages_json)[4].content, /מידה ח/);
   });
 });
+
+describe("שלב 123: שני נקודות הכניסה טוענים את הספרייה", () => {
+  it("server.js ו-all.js קוראים ל-ensureLibrary", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["../src/server.js", "../src/all.js"]) {
+      assert.match(fs.readFileSync(new URL(f, import.meta.url), "utf8"), /ensureLibrary\(db\)/, f);
+    }
+  });
+});
