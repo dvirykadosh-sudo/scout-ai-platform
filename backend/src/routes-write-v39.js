@@ -1,4 +1,5 @@
 // שלב 39 (261–270): בדיקת קול, בדיקת בטיחות, התאמה לגיל ושאלות לדיון אחרי כל שלב.
+import { aiQuestions } from "./ai-first.js";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { RISKS } from "./care.js";
@@ -187,10 +188,14 @@ export function registerWriteV39Routes(app, { db, limiter, fail, requireUser }) 
   });
 
   // 269, 270
-  app.post("/api/write/stage-questions", requireUser(), lim, (req, res) => {
+  app.post("/api/write/stage-questions", requireUser(), lim, async (req, res) => {
     const v = z.object({ block: blockZ, value: z.string().trim().max(40).default(""), ageGroup: z.string().trim().max(40).default("") }).parse(req.body ?? {});
     const bank = db.prepare("SELECT id, text, uses FROM write_question_bank WHERE user_id = ? ORDER BY uses DESC, id DESC LIMIT 5").all(req.user.id);
-    res.json(stageQuestions({ ...v, bank }));
+    const local = stageQuestions({ ...v, bank });
+    // שלב 113: AI קודם (שאלות על מה שנכתב בשלב), והשאלות מהתבנית נשארות כגיבוי ובשדה alt
+    const ai = await aiQuestions({ text: `${v.block.title}\n${v.block.text}`, value: v.value, ageGroup: v.ageGroup });
+    if (!ai) return res.json(local);
+    res.json({ ...local, questions: ai.map((q) => ({ q, from: "AI" })), alt: local.questions, source: "ai" });
   });
   app.get("/api/write/question-bank", requireUser(), lim, (req, res) => res.json(db.prepare("SELECT id, text, uses FROM write_question_bank WHERE user_id = ? ORDER BY uses DESC, id DESC LIMIT 100").all(req.user.id)));
   app.post("/api/write/question-bank", requireUser(), lim, (req, res) => {

@@ -5,6 +5,7 @@ import { analyze, dryRun, discussionQuestions, draftToStages, helpFor, lineAfter
 import { DEFAULT_STYLE, HUMAN_RULES, styleGuide, styleSchema } from "./style.js";
 import { audit } from "./db.js";
 import { aiReady, sharedRouter } from "./ai-router.js";
+import { aiQuestions } from "./ai-first.js";
 import { METHODS, AGE_GROUPS } from "./shared/constants.js";
 import { newActivityStatus } from "./routes-extra.js";
 import { registerAssist2Routes } from "./routes-assist2.js";
@@ -106,8 +107,14 @@ export function registerAssistRoutes(app, { db, limiter, optionalAuth, fail, req
     res.json({ text, source, changed: text.trim() !== v.text.trim() });
   });
 
-  app.post("/api/assist/questions", limiter(60_000, 40), (req, res) => {
-    res.json({ questions: discussionQuestions(textSchema.parse(req.body ?? {}).text) });
+  app.post("/api/assist/questions", limiter(60_000, 40), async (req, res) => {
+    const { text } = textSchema.parse(req.body ?? {});
+    const local = discussionQuestions(text);
+    // שלב 113: AI קודם, התבנית כגיבוי (ומוצגת גם בשדה alt)
+    const ai = await aiQuestions({ text });
+    if (!ai) return res.json({ questions: local });
+    const levels = ["אישית", "קבוצתית", "ערכית"];
+    res.json({ questions: ai.map((t, i) => ({ level: levels[i] || "ערכית", text: t })), alt: local, source: "ai" });
   });
 
   app.post("/api/assist/dryrun", limiter(60_000, 40), (req, res) => {
