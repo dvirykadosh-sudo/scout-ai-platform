@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { addDays, dayLabel, israelToday } from "@/lib/cal76";
 import { GRADES } from "@/lib/constants";
+import { hoursText, shiftText } from "@/lib/hours";
 import { useAuth, useToast } from "./Providers";
 import { Field, Modal, Skeleton } from "./ui";
 
@@ -49,16 +50,9 @@ interface ScheduleResult {
 }
 
 const gradeIndex = (g: string | null) => (g ? (GRADES as readonly string[]).indexOf(g) : -1);
-const hoursText = (min: number) => {
-  if (min < 90) return `${min} דקות`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  const hours = h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`;
-  return m ? `${hours} ו-${m} דקות` : hours;
-};
 
 export function KitsPage() {
-  const { token, user } = useAuth();
+  const { token, user, ready } = useAuth();
   const toast = useToast();
   const router = useRouter();
   const [kits, setKits] = useState<Kit[] | null>(null);
@@ -98,11 +92,14 @@ export function KitsPage() {
 
   return (
     <>
-      {!user && (
+      {ready && !user && (
         <p className="hint kit-login">
           אפשר לעיין בכל הערכות בלי חשבון. כדי לשמור ערכה כאוסף או לשבץ אותה ביומן צריך <Link href="/account">להתחבר</Link>.
         </p>
       )}
+      <p className="hint kit-month">
+        רוצים חודש שלם שמתאים לכיתה, לתאריכים ולחגים? <Link href="/plan#month">בנו לי חודש</Link>.
+      </p>
       <div className="card glass kit-filter">
         <Field label="הצגת ערכות לכיתה" htmlFor="kit-grade">
           <select id="kit-grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
@@ -262,7 +259,7 @@ function ScheduleKit({ kit, token, onClose }: { kit: Kit; token: string | null; 
             {result.planned.map((p) => (
               <li key={`${p.date}-${p.title}`}>
                 <strong>{dayLabel(p.date)}</strong> {p.title}
-                {p.shiftedDays > 0 && <span className="chip kit-shift">הוזז ב-{p.shiftedDays === 7 ? "שבוע" : `${p.shiftedDays / 7} שבועות`} בגלל חסימה</span>}
+                {p.shiftedDays > 0 && <span className="chip kit-shift">{`${shiftText(p.shiftedDays)} בגלל חג או חסימה`}</span>}
               </li>
             ))}
           </ol>

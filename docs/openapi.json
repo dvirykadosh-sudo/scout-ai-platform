@@ -13780,6 +13780,42 @@
     }
    }
   },
+  "/api/plan/month": {
+   "post": {
+    "tags": [
+     "plan"
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Ok"
+     },
+     "400": {
+      "$ref": "#/components/responses/Bad"
+     },
+     "401": {
+      "$ref": "#/components/responses/Auth"
+     }
+    }
+   }
+  },
+  "/api/plan/month/schedule": {
+   "post": {
+    "tags": [
+     "plan"
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Ok"
+     },
+     "400": {
+      "$ref": "#/components/responses/Bad"
+     },
+     "401": {
+      "$ref": "#/components/responses/Auth"
+     }
+    }
+   }
+  },
   "/api/plan/multi": {
    "post": {
     "tags": [

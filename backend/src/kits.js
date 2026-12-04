@@ -5,7 +5,7 @@ import { KITS } from "./library/kits.js";
 import { KINDS } from "./kinds.js";
 import { GRADES } from "./shared/constants.js";
 import { nowIso } from "./db.js";
-import { addDays } from "./cal76-core.js";
+import { addDays, restDays } from "./cal76-core.js";
 import { blockFor } from "./cal76-db.js";
 import { runBatch } from "./cal76-batch.js";
 
@@ -85,9 +85,12 @@ export function saveKitAsCollection(db, userId, kit) {
   }
 }
 
+/** יום חג מלא (ראש השנה, יום כיפור, פסח, שבועות...): לא מקיימים בו מפגש, גם אם המדריך לא חסם חגים ביומן. */
+export const isRestDay = (date) => restDays(Number(date.slice(0, 4))).some((h) => h.date === date);
+
 /**
  * תאריכי המפגשים: הראשון בתאריך ההתחלה, וכל אחד אחריו אחרי everyDays ימים (אותו יום בשבוע).
- * תאריך חסום ביומן של המדריך (חופשה, חג, מחנה) מוזז קדימה באותו רווח, והמפגשים שאחריו ממשיכים משם.
+ * תאריך חסום ביומן של המדריך (חופשה, מחנה) או יום חג מלא מוזז קדימה באותו רווח, והמפגשים שאחריו ממשיכים משם.
  * מחזיר [{ date, shiftedDays }].
  */
 export function kitDates(db, userId, startDate, count, everyDays = 7) {
@@ -95,7 +98,7 @@ export function kitDates(db, userId, startDate, count, everyDays = 7) {
   let d = startDate;
   for (let i = 0; i < count; i++) {
     let shifted = 0;
-    for (let tries = 0; tries < MAX_SHIFT_TRIES && blockFor(db, userId, d); tries++) {
+    for (let tries = 0; tries < MAX_SHIFT_TRIES && (blockFor(db, userId, d) || isRestDay(d)); tries++) {
       d = addDays(d, everyDays);
       shifted += everyDays;
     }
@@ -106,25 +109,30 @@ export function kitDates(db, userId, startDate, count, everyDays = 7) {
 }
 
 /**
- * משבץ את הערכה ביומן: מפגש לכל פעולה, לפי הסדר. אפשרויות: startDate (חובה), everyDays (7 או 14), time, groupLabel, preview.
+ * משבץ סדרת פעולות ביומן: מפגש לכל פעולה, לפי הסדר. series = { label, items: [{ id, title }] }.
+ * אפשרויות: startDate (חובה), everyDays (7 או 14), time, groupLabel, preview.
  * התנגשות חדרים וציוד או תאריך חסום שלא ניתן להזיז לא מבטלים את השיבוץ: הפעולה מדולגת ומופיעה ב-skipped.
+ * משמש גם לערכות מוכנות (שלב 141) וגם לתכנון חודש אוטומטי (שלב 142).
  */
-export function scheduleKit(db, user, kit, { startDate, everyDays = 7, time = "", groupLabel = "", preview = false } = {}) {
-  const dates = kitDates(db, user.id, startDate, kit.items.length, everyDays);
-  const items = kit.items.map((it, i) => ({
+export function scheduleSeries(db, user, series, { startDate, everyDays = 7, time = "", groupLabel = "", preview = false } = {}) {
+  const dates = kitDates(db, user.id, startDate, series.items.length, everyDays);
+  const items = series.items.map((it, i) => ({
     activityId: it.id,
     title: it.title,
     date: dates[i].date,
     time,
     durationMin: null,
     groupLabel,
-    note: `ערכה "${kit.title}", מפגש ${i + 1} מתוך ${kit.items.length}`.slice(0, 300),
+    note: `${series.label}, מפגש ${i + 1} מתוך ${series.items.length}`.slice(0, 300),
     remindDays: null,
     room: "",
     gear: [],
     gearQty: {},
   }));
   const out = runBatch(db, user, items, { onClash: "skip", onBlocked: "skip", preview });
-  const planned = out.created.map((c) => ({ id: preview ? null : c.id, date: c.date, title: kit.items[c.index].title, activityId: kit.items[c.index].id, shiftedDays: dates[c.index].shiftedDays }));
+  const planned = out.created.map((c) => ({ id: preview ? null : c.id, date: c.date, title: series.items[c.index].title, activityId: series.items[c.index].id, shiftedDays: dates[c.index].shiftedDays }));
   return { preview, dates: dates.map((d) => d.date), planned, created: preview ? 0 : planned.length, skipped: out.skipped, clashes: out.clashes, blocked: out.blocked };
 }
+
+/** משבץ ערכה ביומן. אפשרויות כמו ב-scheduleSeries. */
+export const scheduleKit = (db, user, kit, opts) => scheduleSeries(db, user, { label: `ערכה "${kit.title}"`, items: kit.items }, opts);

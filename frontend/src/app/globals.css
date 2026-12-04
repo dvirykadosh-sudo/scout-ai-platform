@@ -3575,3 +3575,25 @@ html.hc .live-bg { display: none; }
 .kit-result { margin-top: 14px; }
 .kit-dates { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; }
 .kit-shift { margin-inline-start: 8px; font-size: 0.8rem; }
+
+/* ───────────── תכנון חודש (שלב 142) ───────────── */
+.month-planner { margin-block: 8px 32px; }
+.month-result { margin-top: 18px; display: grid; gap: 14px; }
+.month-summary { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.month-summary .sub-title { margin: 0; }
+.month-summary .sub-title:focus { outline: none; }
+.month-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.month-summary .hint { margin: 2px 0 0; }
+.month-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.month-slot { padding: 14px 16px; min-width: 0; }
+.month-slot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.month-date { font-size: 1rem; }
+.month-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
+.month-why { margin: 4px 0 10px; color: var(--muted); font-size: 0.92rem; }
+.month-alts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.month-alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.month-alt-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.month-confirm { display: grid; gap: 10px; }
+.month-confirm .sub-title { margin: 0; }
+.month-confirm .hint { margin: 0; }
+.kit-month { margin: 0 0 12px; }
