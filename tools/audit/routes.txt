@@ -68,6 +68,7 @@
 /tools
 /topics
 /topics/rainy
+/topics/journeys
 /trail
 /tribe
 /types

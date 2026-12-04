@@ -38,6 +38,7 @@ const TIME_PRESETS = [
   { label: "30 עד 45", min: "30", max: "45" },
   { label: "45 עד 60", min: "45", max: "60" },
   { label: "שעה ויותר", min: "60", max: "" },
+  { label: "מסע: 90 דקות ומעלה", min: "90", max: "" },
 ];
 const NO_ADV: Adv = { energetic: false, scouting: false, lightGear: false, minSize: "", maxSize: "", author: "", access: [] };
 const ACCESS_CHOICES = ACCESS_FILTERS.filter((x) => x.id !== "lightGear");

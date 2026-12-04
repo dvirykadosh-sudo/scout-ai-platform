@@ -11,11 +11,12 @@ import { EXTRA as WINTER } from "./extra.js";
 import { MORE } from "./extra2.js";
 import { QUICK } from "./quick.js";
 import { HOLIDAYS } from "./holidays.js";
+import { JOURNEYS } from "./journeys.js";
 
 export const LIBRARY = [...PEAK, ...CONTENT, ...VALUE, ...INTRO, ...SUMMARY, ...SOCIAL, ...FIELD];
 // שלב 131: תוספת עונתית (חנוכה וחורף). שלב 133: עוד 27 פעולות (חגי תשרי, שכבות צעירות ובוגרות, נושאים).
 // שלב 136: 28 פעולות למועדי השנה (כל חג מרכזי מגיע ל-3 פעולות לפחות). שלב 135: 20 פעולות רבע שעה (15 עד 30 דקות). נשמרות בנפרד כדי שה-100 המקוריים יישארו כמות.
-export const EXTRA = [...WINTER, ...MORE, ...QUICK, ...HOLIDAYS];
+export const EXTRA = [...WINTER, ...MORE, ...QUICK, ...HOLIDAYS, ...JOURNEYS];
 
 const conclusion = (value) => `הסיכום מחבר בין "${value}" לבין ${MIDOT.d.label} (${MIDOT.d.text}) ו${MIDOT.h.label} (${MIDOT.h.text}).`;
 
