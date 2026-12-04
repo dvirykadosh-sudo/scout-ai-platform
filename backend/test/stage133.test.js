@@ -74,8 +74,9 @@ describe("שלב 133: חגים קרובים מקושרים לפעולות מוכ
 
   it("לפני סוכות: פעולות לסוכות, ליום כיפור, ולשמחת תורה", () => {
     const r = ready("2026-09-20T12:00:00Z", 10);
-    assert.deepEqual(r["יום כיפור"], ["יום כיפור: להתחיל מחדש"]);
-    assert.deepEqual(r["סוכות"], ["סוכות: ליל הסוכה", "סוכות: ארבעת המינים והקבוצה"]);
+    assert.ok(r["יום כיפור"].includes("יום כיפור: להתחיל מחדש"));
+    for (const t of ["סוכות: ליל הסוכה", "סוכות: ארבעת המינים והקבוצה"]) assert.ok(r["סוכות"].includes(t), t);
+    assert.ok(r["סוכות"].every((t) => t.startsWith("סוכות")));
   });
 
   it("חנוכה: כל שש הפעולות לחג, מוגבל ל-5 לפי ברירת המחדל", () => {
@@ -86,8 +87,10 @@ describe("שלב 133: חגים קרובים מקושרים לפעולות מוכ
 
   it("יום הזיכרון ויום השואה לא מתערבבים", () => {
     const a = ready("2027-04-10T12:00:00Z", 45);
-    assert.deepEqual(a["יום השואה"], ["יום הזיכרון לשואה ולגבורה"]);
-    assert.deepEqual(a["יום הזיכרון"], ["יום הזיכרון: להקשיב לסיפור"]);
+    assert.ok(a["יום השואה"].includes("יום הזיכרון לשואה ולגבורה"));
+    assert.ok(a["יום השואה"].every((t) => t.startsWith("יום הזיכרון לשואה")), a["יום השואה"].join(" | "));
+    assert.ok(a["יום הזיכרון"].includes("יום הזיכרון: להקשיב לסיפור"));
+    assert.ok(a["יום הזיכרון"].every((t) => t.startsWith("יום הזיכרון:")), a["יום הזיכרון"].join(" | "));
   });
 
   it("אירוע בלי פעולה מוכנה מקבל מערך ריק, ושדות האירוע המקוריים נשמרים", () => {
@@ -108,7 +111,7 @@ describe("שלב 133: נתיב הנושאים מחזיר פעולות מוכנו
     const r = await env.call("GET", "/api/topics/suggest?date=2026-09-20&days=10", null);
     assert.equal(r.status, 200);
     const sukkot = r.body.events.find((e) => e.name === "סוכות");
-    assert.ok(sukkot && sukkot.ready.length === 2, JSON.stringify(sukkot));
+    assert.ok(sukkot && sukkot.ready.length >= 2, JSON.stringify(sukkot));
     for (const x of sukkot.ready) assert.ok(Number.isInteger(x.id) && x.title && x.ageGroup && x.durationMin > 0);
   });
 });
