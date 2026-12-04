@@ -22,6 +22,8 @@
     "coverage": "node tools/quality/coverage.mjs",
     "quality": "node tools/quality/quality.mjs debt",
     "rounds:doc": "node tools/quality/rounds-doc.mjs",
-    "lint:client": "node tools/lint/node_modules/eslint/bin/eslint.js -c tools/lint/eslint.config.mjs frontend/src"
+    "lint:client": "node tools/lint/node_modules/eslint/bin/eslint.js -c tools/lint/eslint.config.mjs frontend/src",
+    "spell:setup": "npm install --prefix tools/spell",
+    "spell": "node tools/spell/spell.mjs"
   }
 }

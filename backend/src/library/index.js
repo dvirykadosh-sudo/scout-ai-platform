@@ -13,6 +13,7 @@ import { QUICK } from "./quick.js";
 import { HOLIDAYS } from "./holidays.js";
 import { JOURNEYS } from "./journeys.js";
 import { LAYERS } from "./layers.js";
+import { applyTextFixes } from "./fixes.js";
 
 export const LIBRARY = [...PEAK, ...CONTENT, ...VALUE, ...INTRO, ...SUMMARY, ...SOCIAL, ...FIELD];
 // שלב 131: תוספת עונתית (חנוכה וחורף). שלב 133: עוד 27 פעולות (חגי תשרי, שכבות צעירות ובוגרות, נושאים).
@@ -21,7 +22,10 @@ export const EXTRA = [...WINTER, ...MORE, ...QUICK, ...HOLIDAYS, ...JOURNEYS, ..
 
 const conclusion = (value) => `הסיכום מחבר בין "${value}" לבין ${MIDOT.d.label} (${MIDOT.d.text}) ו${MIDOT.h.label} (${MIDOT.h.text}).`;
 
-/** מוסיף למאגר כל פעולה מהספרייה שעוד לא קיימת (לפי שם). מחזיר כמה נוספו. כבוי עם LIBRARY_SEED=0. */
+/**
+ * מוסיף למאגר כל פעולה מהספרייה שעוד לא קיימת (לפי שם). מחזיר כמה נוספו. כבוי עם LIBRARY_SEED=0.
+ * שלב 139: אחרי ההוספה מחיל תיקוני איות מדויקים על פעולות זרע שכבר היו במאגר (library/fixes.js).
+ */
 export function ensureLibrary(db, env = process.env) {
   if (env.LIBRARY_SEED === "0") return 0;
   const has = db.prepare("SELECT 1 FROM activities WHERE title = ? AND is_seed = 1");
@@ -33,5 +37,6 @@ export function ensureLibrary(db, env = process.env) {
     insertActivity(db, { ...a, stages, tribe: "שבט מעוז", battalion: "", groupSize: 20, conclusionNote: conclusion(a.leadingValue), isSeed: true });
     added += 1;
   }
+  applyTextFixes(db);
   return added;
 }

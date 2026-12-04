@@ -1,0 +1,8 @@
+{
+  "name": "scout-spell",
+  "private": true,
+  "description": "מילון עברית (Hspell) לבדיקת איות של הפעולות המוכנות. מותקן בנפרד, ורק לפיתוח: הרישיון שלו AGPL, ולכן הוא לא נשלח עם האתר.",
+  "devDependencies": {
+    "dictionary-he": "2.0.0"
+  }
+}
