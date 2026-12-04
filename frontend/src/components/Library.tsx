@@ -12,6 +12,7 @@ import { useFavorites } from "@/lib/favorites";
 import type { Activity, ListResponse } from "@/lib/types";
 import { ActivityActions } from "./ActivityActions";
 import { ActivityGlance } from "./ActivityView";
+import { LibrarySearchHints } from "./LibrarySearchHints";
 import { useAuth, useToast } from "./Providers";
 import { ACCESS_FILTERS, MAX_ACCESS_FILTERS, type SavedSearchRow } from "@/lib/lab74";
 import { Field, Skeleton } from "./ui";
@@ -56,7 +57,9 @@ export function Library() {
   const [kind, setKind] = useState("");
   const [minD, setMinD] = useState("");
   const [maxD, setMaxD] = useState("");
-  const [sort, setSort] = useState("new");
+  // שלב 143: ריק = ברירת המחדל של השרת: לפי התאמה כשיש חיפוש חופשי, ואחרת מהחדש לישן
+  const [sort, setSort] = useState("");
+  const [wide, setWide] = useState(false);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState("");
@@ -102,7 +105,7 @@ export function Library() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedQ, age, method, kind, minD, maxD, sort, favOnly, minRating, adv]);
+  }, [debouncedQ, age, method, kind, minD, maxD, sort, wide, favOnly, minRating, adv]);
 
   // השלמה אוטומטית של החיפוש החופשי
   useEffect(() => {
@@ -147,7 +150,7 @@ export function Library() {
       });
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, debouncedQ, age, method, kind, minD, maxD, sort, page, reloadKey, favOnly, favKey, minRating, adv]);
+  }, [hydrated, debouncedQ, age, method, kind, minD, maxD, sort, wide, page, reloadKey, favOnly, favKey, minRating, adv]);
 
   // הכתובת תמיד משקפת את המסננים, כך שאפשר לשמור או לשלוח קישור לחיפוש
   useEffect(() => {
@@ -156,12 +159,13 @@ export function Library() {
     const base = window.location.pathname;
     window.history.replaceState(null, "", qs ? `${base}?${qs}` : base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, debouncedQ, age, method, kind, minD, maxD, sort, minRating, adv]);
+  }, [hydrated, debouncedQ, age, method, kind, minD, maxD, sort, wide, minRating, adv]);
 
   function filterParams() {
     const p = new URLSearchParams();
-    if (sort !== "new") p.set("sort", sort);
+    if (sort) p.set("sort", sort);
     if (debouncedQ) p.set("q", debouncedQ);
+    if (wide && debouncedQ) p.set("wide", "1");
     if (age) p.set("age", age);
     if (method) p.set("method", method);
     if (kind) p.set("kind", kind);
@@ -187,7 +191,10 @@ export function Library() {
     setMinD(g("minDuration"));
     setMaxD(g("maxDuration"));
     setMinRating(g("minRating"));
-    setSort(g("sort") || "new");
+    // "relevance" ו"new" בלי חיפוש הן ברירות המחדל של השרת, ולכן נשארות ריקות
+    const so = g("sort");
+    setSort(so === "relevance" || (so === "new" && !g("q")) ? "" : so);
+    setWide(g("wide") === "1");
     setAdv({ energetic: g("energetic") === "1", scouting: g("scouting") === "1", lightGear: g("lightGear") === "1", minSize: g("minSize"), maxSize: g("maxSize"), author: g("author"), access: g("access").split(",").filter((x) => ACCESS_IDS.has(x)).slice(0, MAX_ACCESS_FILTERS) });
   }
   // חיפושים שמורים בחשבון: נטענים מהשרת, וחיפושים שנשמרו קודם בדפדפן עוברים אליו פעם אחת
@@ -272,8 +279,14 @@ export function Library() {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const hasFilters = !!(q || age || method || kind || minD || maxD || favOnly || minRating || advCount);
+  // חיפוש חדש מתחיל מההתאמות הטובות בלבד
+  const changeQ = (v: string) => {
+    setQ(v);
+    setWide(false);
+  };
   const clear = () => {
     setQ("");
+    setWide(false);
     setAge("");
     setMethod("");
     setKind("");
@@ -355,8 +368,8 @@ export function Library() {
         </div>
         <div className="form-grid filters-grid">
           <Field label="חיפוש חופשי" htmlFor="f-q" className="span-2">
-            <input id="f-q" type="search" list="f-q-list" value={q} onChange={(e) => setQ(e.target.value)} placeholder="שם פעולה, ערך, מילה מהתוכן..." />
-            <VoiceSearchButton onText={setQ} />
+            <input id="f-q" type="search" list="f-q-list" value={q} onChange={(e) => changeQ(e.target.value)} placeholder="שם פעולה, ערך, או משפט חופשי: פעולה על אחריות לכיתה ז" />
+            <VoiceSearchButton onText={changeQ} />
             <datalist id="f-q-list">
               {suggest.map((t) => (
                 <option key={t} value={t} />
@@ -397,7 +410,8 @@ export function Library() {
           </Field>
           <Field label="מיון" htmlFor="f-sort">
             <select id="f-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="new">החדשות ביותר</option>
+              <option value="">{debouncedQ ? "התאמה לחיפוש" : "החדשות ביותר"}</option>
+              {debouncedQ && <option value="new">החדשות ביותר</option>}
               <option value="duration">לפי משך</option>
               <option value="title">לפי שם</option>
               <option value="rating">לפי דירוג</option>
@@ -519,8 +533,10 @@ export function Library() {
       </form>
 
       <p className="count" role="status" aria-live="polite">
-        {loading ? "טוען..." : data ? `נמצאו ${data.total} פעולות` : ""}
+        {loading ? "טוען..." : data ? (data.total === 1 ? "נמצאה פעולה אחת" : `נמצאו ${data.total} פעולות`) : ""}
       </p>
+
+      {data?.search && !loading && !favOnly && <LibrarySearchHints info={data.search} total={data.total} wide={wide} onQuery={changeQ} onWide={setWide} />}
 
       {data && !loading && <LibraryStats items={data.items} total={data.total} />}
 
@@ -535,7 +551,7 @@ export function Library() {
 
       {loading && !data && <Skeleton lines={5} />}
 
-      {data && data.items.length === 0 && !loading && debouncedQ.length >= 2 && !favOnly && <SmartFallback q={debouncedQ} onPick={setQ} />}
+      {data && data.items.length === 0 && !loading && debouncedQ.length >= 2 && !favOnly && !data.search?.didYouMean && !data.search?.suggest.length && <SmartFallback q={debouncedQ} onPick={changeQ} />}
       {data && data.items.length === 0 && !loading && (
         <div className="card empty">
           <EmptyArt />
@@ -571,6 +587,7 @@ export function Library() {
             </h2>
             <ActivityGlance a={a} />
             {a.snippet && <p className="snippet">…{a.snippet}…</p>}
+            {a.matchedVia && a.matchedVia.length > 0 && debouncedQ && <p className="hint matched-via">נמצא גם דרך: {a.matchedVia.join(", ")}</p>}
             {a.tags.length > 0 && (
               <ul className="tags" aria-label="תגיות">
                 {a.tags.map((t) => (

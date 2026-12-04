@@ -40,6 +40,8 @@ export interface Activity {
   methods: { name: string; minutes: number }[];
   stages: Stage[];
   snippet?: string;
+  /** שלב 143: דרך ההתאמה כשהחיפוש מצא את הפעולה בנרדפת ולא במילה עצמה, למשל ["אש"] בחיפוש "מדורה" */
+  matchedVia?: string[];
   runCount?: number;
   createdAt: string;
   updatedAt: string;
@@ -66,11 +68,25 @@ export interface RatingsResponse extends RatingSummary {
   items: RatingItem[];
 }
 
+/** שלב 143: מה החיפוש הבין מהמשפט, ומה עשה כשלא נמצאו כל המילים. מופיע רק כשיש חיפוש חופשי. */
+export interface SearchInfo {
+  terms: string[];
+  ignored: string[];
+  dropped: string[];
+  partial: boolean;
+  hidden: number;
+  intent: { grade: string | null; minutes: number | null };
+  didYouMean: { q: string; total: number } | null;
+  suggest: { q: string; total: number }[];
+  sort: string;
+}
+
 export interface ListResponse {
   items: Activity[];
   total: number;
   page: number;
   pageSize: number;
+  search?: SearchInfo;
 }
 
 export interface SessionRow {

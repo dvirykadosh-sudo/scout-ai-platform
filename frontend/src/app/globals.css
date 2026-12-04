@@ -3597,3 +3597,9 @@ html.hc .live-bg { display: none; }
 .month-confirm .sub-title { margin: 0; }
 .month-confirm .hint { margin: 0; }
 .kit-month { margin: 0 0 12px; }
+
+/* שלב 143: הסבר החיפוש במאגר */
+.search-hints { margin: 8px 0 12px; }
+.search-hints p { margin: 6px 0; }
+.search-hints .search-suggest { cursor: pointer; margin-inline-end: 6px; min-height: 44px; }
+.matched-via { margin: 4px 0; }

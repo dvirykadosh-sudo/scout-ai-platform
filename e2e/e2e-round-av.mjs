@@ -210,7 +210,7 @@ const functional = async () => {
     await p.waitForFunction(() => /access=/.test(location.search) && location.search.includes("noRun") && location.search.includes("quiet"));
     await p.getByLabel("אפשר בישיבה", { exact: true }).check();
     ok(await p.getByLabel("בלי מגע", { exact: true }).isDisabled(), "עד שלוש תגיות נגישות");
-    await p.locator(".count").filter({ hasText: /נמצאו|אין פעולות/ }).waitFor();
+    await p.locator(".count").filter({ hasText: /נמצאו|נמצאה|אין פעולות/ }).waitFor();
     await p.getByLabel("שם לחיפוש הנוכחי").fill("שקטות");
     await p.getByRole("button", { name: "שמירת החיפוש" }).click();
     await p.getByText("החיפוש נשמר בחשבון").waitFor({ timeout: 8000 });

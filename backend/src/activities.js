@@ -5,7 +5,8 @@ import { notifyAdmins } from "./notify.js";
 import { scrubDeep } from "./guest-guard.js";
 import { hasAccess } from "./access-tags.js";
 import { privacyScan } from "./privacy-scan.js";
-import { memo } from "./perf88-core.js";
+import { dataVersion, memo } from "./perf88-core.js";
+import { buildIndex, entryOf, fixedQuery, parseQuery, rank, snippetTerms } from "./library-search.js";
 import { x90Emit } from "./x90-events.js";
 
 export function rowToActivity(r) {
@@ -141,32 +142,85 @@ const RATING_SQL = "(SELECT AVG(stars) FROM ratings r WHERE r.activity_id = acti
 const RATING_COUNT_SQL = "(SELECT COUNT(*) FROM ratings r WHERE r.activity_id = activities.id)";
 const RUN_COUNT_SQL = "(SELECT COUNT(*) FROM runs u WHERE u.activity_id = activities.id)";
 
-function snippetFor(a, tokens) {
-  const t = tokens[0];
-  if (!t) return "";
+// שלב 143: מקבל רשימת מונחים לפי סדר עדיפות (הביטוי השלם, המילים, ואותן מילים בלי קידומת וסיומת) ומחזיר קטע סביב ההתאמה הראשונה
+function snippetFor(a, terms) {
+  if (!terms.length) return "";
   const pools = [...a.stages.map((s) => `${s.name}: ${s.content}`), a.equipment, a.safetyNotes, a.conclusionNote || ""];
-  for (const text of pools) {
-    const flat = text.replace(/\s+/g, " ");
-    const i = flat.toLowerCase().indexOf(t.toLowerCase());
-    if (i >= 0) {
-      const from = Math.max(0, i - 50);
-      return (from > 0 ? "…" : "") + flat.slice(from, i + t.length + 90) + (i + t.length + 90 < flat.length ? "…" : "");
+  for (const t of terms) {
+    const needle = t.toLowerCase();
+    for (const text of pools) {
+      const flat = String(text ?? "").replace(/\s+/g, " ");
+      const i = flat.toLowerCase().indexOf(needle);
+      if (i >= 0) {
+        const from = Math.max(0, i - 50);
+        return (from > 0 ? "…" : "") + flat.slice(from, i + t.length + 90) + (i + t.length + 90 < flat.length ? "…" : "");
+      }
     }
   }
   return "";
 }
 
+// שלב 143: אינדקס החיפוש לפי התאמה. נבנה פעם אחת ומתבטל בכל שינוי בטבלת הפעולות. בלי מנגנון גרסאות (אין db.function) נבנה בכל קריאה.
+const searchIndexStore = new WeakMap();
+function searchIndex(db) {
+  const ver = dataVersion(db, ["activities"]);
+  const hit = searchIndexStore.get(db);
+  if (ver !== null && hit && hit.ver === ver && Date.now() - hit.at < 10 * 60_000) return hit.index;
+  const index = buildIndex(db.prepare("SELECT * FROM activities").all().map(rowToActivity));
+  if (ver !== null) searchIndexStore.set(db, { ver, at: Date.now(), index });
+  return index;
+}
+
+/** טוען פעולות לפי רשימת מזהים (מספרים שלמים מהמסד), ומחזיר אותן באותו סדר. */
+function loadRows(db, ids) {
+  const clean = ids.filter(Number.isInteger);
+  if (!clean.length) return [];
+  const byId = new Map(db.prepare(`SELECT * FROM activities WHERE id IN (${clean.join(",")})`).all().map((r) => [r.id, rowToActivity(r)]));
+  return clean.map((id) => byId.get(id)).filter(Boolean);
+}
+
+/** דירוג לפי התאמה של כל הפעולות שעוברות את שאר המסננים, ועוד רמזים לתצוגה (תיקון כתיב, חלוקה למילים). */
+function rankCandidates(db, parsed, whereSql, params, f) {
+  const index = searchIndex(db);
+  const ids = db.prepare(`SELECT id FROM activities WHERE ${whereSql}`).all(...params).map((r) => r.id);
+  const entries = [];
+  for (const id of ids) {
+    let e = index.byId.get(id);
+    if (!e) {
+      const r = db.prepare("SELECT * FROM activities WHERE id = ?").get(id);
+      if (r) e = entryOf(rowToActivity(r));
+    }
+    if (e) entries.push(e);
+  }
+  const grade = f.age ? null : parsed.grade;
+  const opts = { grade, known: index.known, wide: f.wide === "1" };
+  const res = rank(entries, parsed, opts);
+  const info = { terms: parsed.terms, ignored: parsed.ignored, dropped: res.dropped, partial: res.partial, hidden: res.hidden, intent: { grade, minutes: parsed.minutes }, didYouMean: null, suggest: [] };
+  // מעט תוצאות, או התאמה חלקית בלבד (מילה שלא נמצאה נזרקה): מציעים את הכתיב המתוקן אם הוא נותן יותר התאמות מלאות
+  if ((res.items.length < 3 || res.partial) && parsed.terms.length) {
+    const fixed = fixedQuery(index, parsed);
+    if (fixed) {
+      const again = rank(entries, parseQuery(fixed), opts);
+      const fullNow = res.items.filter((i) => i.full).length;
+      if (again.items.filter((i) => i.full).length > fullNow) info.didYouMean = { q: fixed, total: again.items.length };
+    }
+  }
+  if (!res.items.length && parsed.terms.length >= 2) {
+    info.suggest = parsed.terms
+      .map((t, i) => ({ q: t, total: res.counts[i] }))
+      .filter((x) => x.total > 0)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 3);
+  }
+  return { ranked: res.items, info };
+}
+
 export function searchActivities(db, f = {}) {
   const where = [f.includeArchived ? "1=1" : "status = 'PUBLISHED'"];
   const p = [];
-  const tokens = f.q ? f.q.split(/\s+/).filter(Boolean).slice(0, 6) : [];
-  for (const tok of tokens) {
-    const like = `%${escapeLike(tok)}%`;
-    where.push(
-      "(title LIKE ? ESCAPE '\\' OR leading_value LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\' OR stages_json LIKE ? ESCAPE '\\' OR equipment LIKE ? ESCAPE '\\' OR safety_notes LIKE ? ESCAPE '\\' OR tags_json LIKE ? ESCAPE '\\' OR conclusion_note LIKE ? ESCAPE '\\')",
-    );
-    p.push(like, like, like, like, like, like, like, like);
-  }
+  // שלב 143: החיפוש החופשי מדורג בקוד (library-search.js) ולא ב-LIKE. כאן נשארים רק שאר המסננים
+  const q = typeof f.q === "string" ? f.q.trim() : "";
+  const parsed = q ? parseQuery(q) : null;
   if (f.minRating) {
     where.push(`${RATING_SQL} >= ?`);
     p.push(f.minRating);
@@ -235,21 +289,48 @@ export function searchActivities(db, f = {}) {
   const order = (Object.hasOwn(ORDERS, f.sort) && ORDERS[f.sort]) || "created_at DESC, id DESC";
   const page = Math.max(1, f.page || 1);
   const pageSize = Math.min(50, Math.max(1, f.pageSize || 12));
+  // שלב 143: עם חיפוש חופשי, ברירת המחדל היא מיון לפי התאמה. מיון אחר שנבחר במפורש חל על התוצאות שנמצאו
+  const relevance = !!parsed && (f.sort === undefined || f.sort === "relevance");
+  let ranked = null;
+  let info = null;
+  if (parsed) {
+    if (parsed.empty) {
+      ranked = [];
+      info = { terms: [], ignored: [], dropped: [], partial: false, hidden: 0, intent: { grade: null, minutes: null }, didYouMean: null, suggest: [] };
+    } else ({ ranked, info } = rankCandidates(db, parsed, where.join(" AND "), p, f));
+    info.sort = relevance ? "relevance" : f.sort || "new";
+    if (!relevance) {
+      // המזהים הם מספרים שלמים שהגיעו מהמסד, ולכן בטוח לשרשר אותם ישירות
+      where.push(ranked.length ? `id IN (${ranked.map((r) => r.id).join(",")})` : "1=0");
+    }
+  }
   const w = where.join(" AND ");
   let total;
   let items;
   // שלב 74: תגיות נגישות (f.access, מופרדות בפסיק) נגזרות מהטקסט, כמו "ציוד קל", ולכן גם הן מסוננות בקוד
   const accessIds = f.access ? String(f.access).split(",").filter(Boolean) : [];
-  if (f.lightGear || accessIds.length) {
-    // "ציוד קל" נגזר מטקסט חופשי, ולכן מסננים בקוד ולא ב-SQL
-    const all = db.prepare(`SELECT * FROM activities WHERE ${w} ORDER BY ${order}`).all(...p).map(rowToActivity).filter((a) => (!f.lightGear || gearLoad(a.equipment) <= 1) && hasAccess(a, accessIds));
+  const inCode = !!(f.lightGear || accessIds.length);
+  // "ציוד קל" נגזר מטקסט חופשי, ולכן מסננים בקוד ולא ב-SQL
+  const keep = (a) => (!f.lightGear || gearLoad(a.equipment) <= 1) && hasAccess(a, accessIds);
+  const from = (page - 1) * pageSize;
+  if (relevance) {
+    if (inCode) {
+      const all = loadRows(db, ranked.map((r) => r.id)).filter(keep);
+      total = all.length;
+      items = all.slice(from, from + pageSize);
+    } else {
+      total = ranked.length;
+      items = loadRows(db, ranked.slice(from, from + pageSize).map((r) => r.id));
+    }
+  } else if (inCode) {
+    const all = db.prepare(`SELECT * FROM activities WHERE ${w} ORDER BY ${order}`).all(...p).map(rowToActivity).filter(keep);
     total = all.length;
-    items = all.slice((page - 1) * pageSize, page * pageSize);
+    items = all.slice(from, from + pageSize);
   } else {
     total = db.prepare(`SELECT COUNT(*) AS c FROM activities WHERE ${w}`).get(...p).c;
     items = db
       .prepare(`SELECT * FROM activities WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`)
-      .all(...p, pageSize, (page - 1) * pageSize)
+      .all(...p, pageSize, from)
       .map(rowToActivity);
   }
   // שלב 64: שתי שאילתות מקובצות לכל העמוד, במקום שתיים לכל פעולה
@@ -258,14 +339,18 @@ export function searchActivities(db, f = {}) {
     const ph = ids.map(() => "?").join(",");
     const rat = new Map(db.prepare(`SELECT activity_id AS id, COUNT(*) AS c, AVG(stars) AS avg FROM ratings WHERE activity_id IN (${ph}) GROUP BY activity_id`).all(...ids).map((r) => [r.id, r]));
     const runs = new Map(db.prepare(`SELECT activity_id AS id, COUNT(*) AS c FROM runs WHERE activity_id IN (${ph}) GROUP BY activity_id`).all(...ids).map((r) => [r.id, r.c]));
+    const terms = parsed && !parsed.empty ? snippetTerms(parsed) : [];
+    const via = ranked ? new Map(ranked.map((r) => [r.id, r.via])) : null;
     for (const a of items) {
       const r = rat.get(a.id);
       a.rating = { count: r ? r.c : 0, average: r ? Math.round(r.avg * 10) / 10 : 0 };
       a.runCount = runs.get(a.id) ?? 0;
-      if (tokens.length) a.snippet = snippetFor(a, tokens);
+      if (terms.length) a.snippet = snippetFor(a, terms);
+      const v = via?.get(a.id);
+      if (v?.length) a.matchedVia = v.slice(0, 2);
     }
   }
-  return { items, total, page, pageSize };
+  return info ? { items, total, page, pageSize, search: info } : { items, total, page, pageSize };
 }
 
 /** הצעות להשלמה אוטומטית בחיפוש: שמות פעולות, ערכים ותגיות מהמאגר המאושר. */

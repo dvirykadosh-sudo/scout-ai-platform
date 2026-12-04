@@ -1,6 +1,6 @@
 // שלב 54 (444): חיפוש חכם בעברית. נרמול ניקוד, כתיב מלא/חסר, קידומות, נרדפות ותיקון שגיאות כתיב.
 const NIQQUD = /[֑-ׇ]/g;
-export const norm = (s) => String(s || "").replace(NIQQUD, "").replace(/[׳'`´"״]/g, "").replace(/[-–—_/\\,.;:!?()[\]{}]+/g, " ").replace(/\s+/g, " ").toLowerCase().trim();
+export const norm = (s) => String(s || "").replace(/־/g, " ").replace(NIQQUD, "").replace(/[׳'`´"״]/g, "").replace(/[-–—־_/\\,.;:!?()[\]{}]+/g, " ").replace(/\s+/g, " ").toLowerCase().trim();
 /** כתיב מלא/חסר: מסירים ו/י שאינן האות הראשונה. */
 export const skeleton = (w) => (w.length <= 3 ? w : w[0] + w.slice(1).replace(/[וי]/g, ""));
 const PREFIXES = ["וה", "וב", "ול", "ומ", "וכ", "וש", "ה", "ו", "ב", "כ", "ל", "מ", "ש"];
@@ -24,6 +24,15 @@ const GROUPS = [
 ];
 const SYN = new Map();
 for (const g of GROUPS) for (const w of g) SYN.set(skeleton(norm(w)), g.map((x) => norm(x)));
+/** שלב 143: נרדפות של מילה (כולל המילה עצמה), לפי אותן קבוצות של החיפוש החכם. מערך ריק אם אין. */
+export const synonymsOf = (w) => SYN.get(skeleton(norm(w))) || [];
+// שלב 143: נרדפות לפי המילה המדויקת בלבד. בכתיב חסר "שורה" ו"שירה" נראות אותו דבר, ולכן הקבוצה של "שירה" לא צריכה לחול על "שורה"
+const SYN_EXACT = new Map();
+for (const g of GROUPS) {
+  const ns = g.map((x) => norm(x));
+  for (const w of ns) SYN_EXACT.set(w, [...new Set([...(SYN_EXACT.get(w) || []), ...ns])]);
+}
+export const synonymsExact = (w) => SYN_EXACT.get(norm(w)) || [];
 
 export function lev(a, b, max = 2) {
   if (Math.abs(a.length - b.length) > max) return max + 1;

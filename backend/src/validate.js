@@ -99,7 +99,8 @@ export const listQuerySchema = z.object({
   author: text(60).optional(),
   minSize: z.coerce.number().int().min(1).max(200).optional(),
   maxSize: z.coerce.number().int().min(1).max(200).optional(),
-  sort: z.enum(["new", "duration", "title", "rating", "popular"]).optional(),
+  sort: z.enum(["new", "duration", "title", "rating", "popular", "relevance"]).optional(),
+  wide: z.enum(["1"]).optional(), // שלב 143: גם התאמות חלשות בתוכן הפעולות (אחרת מוצגות רק ההתאמות הטובות)
   minRating: z.coerce.number().int().min(1).max(5).optional(),
   page: z.coerce.number().int().min(1).max(1000).optional(),
   pageSize: z.coerce.number().int().min(1).max(50).optional(),

@@ -47,7 +47,7 @@ await step("25. advanced filters + URL + saved search", async () => {
   await page.waitForFunction(() => location.search.includes("energetic=1"));
   ok(true, "URL reflects filter");
   const count = await page.locator(".count").innerText();
-  ok(/נמצאו \d+ פעולות/.test(count), "count shown: " + count);
+  ok(/נמצאו \d+ פעולות|נמצאה פעולה אחת/.test(count), "count shown: " + count);
   await page.getByLabel("שם לחיפוש הנוכחי").fill("תנועתיות");
   await page.getByRole("button", { name: "שמירת החיפוש" }).click();
   await page.getByRole("button", { name: "תנועתיות", exact: true }).waitFor();
