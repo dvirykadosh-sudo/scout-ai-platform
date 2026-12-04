@@ -16,6 +16,7 @@ import { NewbieTips } from "./NewbieTips";
 import { NotesSection } from "./NotesSection";
 import { PrepChecklist } from "./PrepChecklist";
 import { RatingBadge, Ratings } from "./Ratings";
+import { FieldEvidence } from "./h145/FieldEvidence";
 import { RunsLog } from "./RunsLog";
 import { isAdminUser, useAuth } from "./Providers";
 import { ActivitySkeleton } from "./lux/ActivitySkeleton";
@@ -102,6 +103,7 @@ export function ActivityPage({ initial = null }: { initial?: Activity | null }) 
         </p>
         <h1>{a.title}</h1>
         <VerifiedBadge v={a.verified} />
+        <FieldEvidence f={a.field} />
         <p className="print-only">{a.tribe}</p>
         <p>
           <RatingBadge average={rating.average} count={rating.count} />

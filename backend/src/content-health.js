@@ -3,6 +3,7 @@
 // הכול קריאה בלבד. החישוב לוקח כ-130 מ"ש על 226 פעולות, ולכן נשמר בזיכרון עד שמשתנה טבלה (ראו cachedContentHealth).
 import { rowToActivity } from "./activities.js";
 import { jaccard, sig } from "./care.js";
+import { fieldHealth } from "./field-evidence.js";
 import { coverage } from "./content-coverage.js";
 import { KINDS, KIND_IDS } from "./kinds.js";
 import { holidayCoverage, qualityReport, QUALITY_LABELS, QUALITY_WEIGHTS } from "./lab74.js";
@@ -161,6 +162,7 @@ export function contentHealth(db, { now = new Date() } = {}) {
     duplicates: duplicatePairs(list),
     privacy: privacyFlags(list),
     usage: usageSummary(db, list),
+    field: fieldHealth(db, list),
     holidays: holidaySummary(db, now),
     tookMs: Date.now() - t0,
   };

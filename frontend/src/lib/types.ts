@@ -48,6 +48,17 @@ export interface Activity {
   source?: "ai" | "fallback" | "external";
   rating?: RatingSummary;
   verified?: { at: string; note: string } | null;
+  /** שלב 145: מה שנצבר מיומני ההפעלות והדירוגים. null כשהפעולה עוד לא הופעלה. */
+  field?: FieldSummary | null;
+}
+
+/** שלב 145: מספרים מצטברים בלבד (בלי שמות והערות). engagement ו-timing רק לפעולה שנבדקה בשטח. */
+export interface FieldSummary {
+  level: "tested" | "tried";
+  runs: number;
+  instructors: number;
+  engagement?: { average: number; n: number };
+  timing?: { short: number; ok: number; long: number };
 }
 
 export interface RatingSummary {
@@ -169,7 +180,34 @@ export interface ContentHealth {
   privacy: { flagged: number; items: { id: number; title: string; count: number; high: number }[] };
   usage: { neverRun: number; ranShare: number; lowRated: { id: number; title: string; ratings: number; average: number }[] };
   holidays: { days: number; gaps: number; events: { name: string; date: string; inDays: number; have: number; gap: boolean; idea: { topic: string; value: string } | null }[] };
+  field: ContentHealthField;
   tookMs: number;
+}
+
+export interface ContentHealthFieldItem {
+  id: number;
+  title: string;
+  ageGroup: string;
+  runs: number;
+  instructors: number;
+  engagement: { average: number; n: number } | null;
+  rating: { average: number; count: number } | null;
+  reasons: { key: string; label: string }[];
+  timing?: "long" | "short";
+  label?: string;
+}
+
+/** שלב 145: מה השטח אומר, לאדמין. */
+export interface ContentHealthField {
+  counts: { tested: number; tried: number; watch: number; none: number };
+  stamped: number;
+  candidates: ContentHealthFieldItem[];
+  candidatesTotal: number;
+  watch: ContentHealthFieldItem[];
+  watchTotal: number;
+  timing: ContentHealthFieldItem[];
+  timingTotal: number;
+  thresholds: { runs: number; instructors: number };
 }
 
 export interface Run {

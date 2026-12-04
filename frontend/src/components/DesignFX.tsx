@@ -214,7 +214,15 @@ export default function DesignFX() {
 
     /* U017 מעבר חלק בין ערכות נושא */
     let animT = 0;
+    // שלב 145: המשקיף רואה גם את המחלקה theme-anim שהוא עצמו מוסיף ומסיר, ו-classList.add על מחלקה שכבר קיימת (או classList.remove על מחלקה
+    // שאין, כמו kbd בכל לחיצת עכבר) נחשב שינוי מאפיין גם כשהערך זהה. בדפדפן שמיישם את זה לפי התקן המשקיף הפעיל את עצמו בלי הפסקה ותקע את
+    // הדף בלחיצה הראשונה. לכן מגיבים רק כשהערכה באמת השתנתה: מחלקות בלי theme-anim ובלי kbd (מצב מקלדת אינו שינוי ערכה), וערכת הצבעים.
+    const themeKey = () => `${Array.from(root.classList).filter((c) => c !== "theme-anim" && c !== "kbd").sort().join(" ")}|${root.dataset.palette ?? ""}`;
+    let lastTheme = themeKey();
     const mo = new MutationObserver(() => {
+      const now = themeKey();
+      if (now === lastTheme) return;
+      lastTheme = now;
       root.classList.add("theme-anim");
       clearTimeout(animT);
       animT = window.setTimeout(() => root.classList.remove("theme-anim"), 650);

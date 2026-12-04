@@ -97,6 +97,7 @@ import { registerSystemRoutes, startedAt as bootedAt } from "./routes-system.js"
 import { activityEmailHtml } from "./email.js";
 import { AGE_GROUPS, GRADES, GENDER_GROUPS, METHODS, ROLES, STAGE_LAYERS, STAGE_NAMES, MIDOT } from "./shared/constants.js";
 import { emergencySchema, importParsedSchema, regenSchema, bookletSchema, duplicateSchema, generateSchema, importSchema, listQuerySchema, planSchema, qualitySchema, ratingSchema, runSchema, stagesSchema, updateSchema } from "./validate.js";
+import { fieldRows, publicField } from "./field-evidence.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fail = (code, message, fields) => ({ error: { code, message, ...(fields ? { fields } : {}) } });
@@ -424,7 +425,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   app.get("/api/activities/:id", (req, res) => {
     const a = getActivity(db, Number(req.params.id));
     if (!a) return res.status(404).json(fail("NOT_FOUND", "הפעולה לא נמצאה"));
-    res.json({ ...a, rating: ratingSummary(a.id) });
+    res.json({ ...a, rating: ratingSummary(a.id), field: publicField(fieldRows(db, [a.id]).get(a.id)) });
   });
 
   // שלב 63: ייצוא Word פתוח לכולם, אבל בנייה של קובץ היא עבודה כבדה: מגבלה לכתובת ומטמון קצר לאותה פעולה ואותן אפשרויות.

@@ -286,7 +286,8 @@ describe("144ה. שימוש, תור וחגים", () => {
 describe("144ו. הלוח כולו", () => {
   it("כל החלקים קיימים ויש התאמה בין הסכומים", () => {
     const h = H.contentHealth(db, { now: NOW });
-    assert.deepEqual(Object.keys(h).sort(), ["coverage", "duplicates", "generatedAt", "holidays", "privacy", "quality", "queue", "tookMs", "total", "usage"].sort());
+    // שלב 145 הוסיף את "field" (מה השטח אומר), ולכן הוא ברשימה
+    assert.deepEqual(Object.keys(h).sort(), ["coverage", "duplicates", "field", "generatedAt", "holidays", "privacy", "quality", "queue", "tookMs", "total", "usage"].sort());
     assert.equal(h.total, LIB.length);
     assert.equal(h.queue.published, LIB.length);
     assert.equal(h.generatedAt, NOW.toISOString());

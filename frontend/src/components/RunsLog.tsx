@@ -83,6 +83,7 @@ export function RunsLog({ activityId }: { activityId: number }) {
       <h2 id="runs-title" className="section-title">
         יומן הפעלות (פרטי)
       </h2>
+      <p className="hint">הרישום שלכם פרטי. רק מספרים מצטברים, בלי שם, נגזרים ממנו: כמה מדריכים הפעילו את הפעולה וממוצע ההשתתפות והזמן. הם עוזרים לסמן פעולות שנבדקו בשטח.</p>
       {last && (last.worked || last.changeNext) && (
         <div className="last-run" role="note">
           <p>

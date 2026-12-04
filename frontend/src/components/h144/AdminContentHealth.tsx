@@ -1,6 +1,7 @@
 "use client";
 // שלב 144: בריאות התוכן. כרטיס באדמין שמראה על כל המאגר: ציון איכות ופעולות חלשות לפי תחום, מפת חללים של סוג פעולה מול שכבה,
 // חגים בלי פעולה, כפילויות, פרטיים אישיים, ומה קורה בפועל עם הפעולות. הכול נקרא מ-GET /api/admin/content-health.
+// שלב 145 הוסיף "מה השטח אומר" (h145/AdminFieldSection).
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
@@ -9,6 +10,7 @@ import { useAuth } from "../Providers";
 import { Field, Skeleton } from "../ui";
 import { StatPill } from "../v21/StatPill";
 import { StatStrip } from "../v21/StatStrip";
+import { AdminFieldSection } from "../h145/AdminFieldSection";
 
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
 const when = (iso: string) => {
@@ -356,6 +358,8 @@ export function AdminContentHealth() {
           </ul>
         </>
       )}
+      <AdminFieldSection d={d} onChanged={load} />
+
       <p className="hint">
         ממתינות לאישור: {d.queue.pending}. מחוץ למאגר (נוצרו על ידי אורחים): {d.queue.unlisted}. בארכיון: {d.queue.archived}.
       </p>

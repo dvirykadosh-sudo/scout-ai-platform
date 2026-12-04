@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, storageGet, storageSet } from "@/lib/api";
 import { fmtDay, todayLocal, type Reminder } from "@/lib/organizer";
+import { QuickLog } from "./h145/QuickLog";
 import { useAuth } from "./Providers";
 
 /** תזכורות פעילות: מה להכין לפעולה קרובה, ופעולות שעוד לא תועדו. */
@@ -62,9 +63,10 @@ export function RemindersBanner({ limit = 3, showEmpty = false }: { limit?: numb
             <span className="chip chip-accent">{r.type === "soon" ? (r.assigned ? "שובצתם" : "בקרוב") : r.type === "prep" ? (r.daysLeft === 0 ? "היום" : r.daysLeft === 1 ? "מחר" : fmtDay(r.date)) : "לתיעוד"}</span>
             <span className="reminder-text">{r.message}</span>
             <span className="actions">
+              {r.type === "log" && r.activityId && <QuickLog reminder={r} onDone={load} />}
               {r.type === "log" && r.activityId && (
                 <Link className="btn btn-primary" href={`/library/${r.activityId}#runs`}>
-                  לתיעוד ההפעלה
+                  לתיעוד מלא
                 </Link>
               )}
               {(r.type === "prep" || r.type === "soon") && r.activityId && !r.assigned && (
@@ -85,6 +87,7 @@ export function RemindersBanner({ limit = 3, showEmpty = false }: { limit?: numb
           </li>
         ))}
       </ul>
+      {shown.some((r) => r.type === "log") && <p className="hint">הרישום נשמר ביומן הפרטי שלכם. רק מספרים מצטברים, בלי שם, עוזרים לסמן פעולות שנבדקו בשטח.</p>}
       {items.length > shown.length && (
         <p>
           ועוד {items.length - shown.length} תזכורות. <Link href="/calendar">ליומן</Link>

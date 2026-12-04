@@ -3614,3 +3614,23 @@ html.hc .live-bg { display: none; }
 @media (forced-colors: active) {
   .cov-thin { outline: 1px dashed CanvasText; background: Canvas; }
 }
+
+/* שלב 145: משוב מהשטח (נבדקה בשטח, תיעוד בלחיצה, "מה השטח אומר" באדמין) */
+.field-line { margin: 0 0 6px; }
+.field-chip { display: inline-block; color: var(--text); border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+html.hc .field-chip { background: #000; }
+div.field-evidence { margin: 6px 0 14px; padding: 6px 14px; border-inline-start: 4px solid var(--ok); border-radius: 10px; background: var(--field); }
+.field-evidence p { margin: 4px 0; }
+p.field-evidence { margin: 6px 0 12px; }
+.quick-log { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.quick-log-q { color: var(--muted); font-size: 0.92rem; }
+.ch145-msg { margin: 0; }
+.ch145-msg:not(:empty) { margin: 10px 0; padding: 8px 14px; border: 1px solid var(--ok); border-radius: 10px; }
+.ch145-msg[role="alert"]:not(:empty) { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+/* שורה בשלושת הרשימות באדמין: הטקסט לוקח את הרוחב שנשאר והכפתור או הסיבה נשארים לידו (בנייד מתחתיו), במקום שטקסט ארוך ידחוף אותם לשורה נפרדת */
+.ch145-main { flex: 1 1 18rem; min-width: 0; }
+.ch145-side { flex: 0 1 auto; }
+.ch145-reason { color: var(--muted); font-size: 0.92rem; }
+@media (forced-colors: active) {
+  .field-chip, div.field-evidence { border-color: CanvasText; }
+}

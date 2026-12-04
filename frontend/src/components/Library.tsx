@@ -19,6 +19,7 @@ import { Field, Skeleton } from "./ui";
 import { RecentlyViewed, SmartFallback, VoiceSearchButton } from "./Discover54";
 import { PosterThumb } from "./lux/Poster";
 import { LibraryStats } from "./v21/LibraryStats";
+import { FieldChip } from "./h145/FieldEvidence";
 
 const PAGE_SIZE = 6;
 const SAVED_KEY = "scout.savedSearches";
@@ -31,6 +32,8 @@ interface Adv {
   maxSize: string;
   author: string;
   access: string[];
+  /** שלב 145: רק פעולות שנבדקו בשטח (שלוש הפעלות לפחות משני מדריכים) */
+  field: boolean;
 }
 // שלב 135: מדריך שיודע כמה זמן יש לו בוחר טווח בלחיצה אחת, במקום למלא שני שדות מספרים
 const TIME_PRESETS = [
@@ -41,7 +44,7 @@ const TIME_PRESETS = [
   { label: "שעה ויותר", min: "60", max: "" },
   { label: "מסע: 90 דקות ומעלה", min: "90", max: "" },
 ];
-const NO_ADV: Adv = { energetic: false, scouting: false, lightGear: false, minSize: "", maxSize: "", author: "", access: [] };
+const NO_ADV: Adv = { energetic: false, scouting: false, lightGear: false, minSize: "", maxSize: "", author: "", access: [], field: false };
 const ACCESS_CHOICES = ACCESS_FILTERS.filter((x) => x.id !== "lightGear");
 const ACCESS_IDS = new Set(ACCESS_FILTERS.map((x) => x.id));
 interface Saved {
@@ -179,6 +182,7 @@ export function Library() {
     if (adv.minSize) p.set("minSize", adv.minSize);
     if (adv.maxSize) p.set("maxSize", adv.maxSize);
     if (adv.author.trim()) p.set("author", adv.author.trim());
+    if (adv.field) p.set("field", "1");
     return p;
   }
   function applyParams(sp: URLSearchParams) {
@@ -195,7 +199,7 @@ export function Library() {
     const so = g("sort");
     setSort(so === "relevance" || (so === "new" && !g("q")) ? "" : so);
     setWide(g("wide") === "1");
-    setAdv({ energetic: g("energetic") === "1", scouting: g("scouting") === "1", lightGear: g("lightGear") === "1", minSize: g("minSize"), maxSize: g("maxSize"), author: g("author"), access: g("access").split(",").filter((x) => ACCESS_IDS.has(x)).slice(0, MAX_ACCESS_FILTERS) });
+    setAdv({ energetic: g("energetic") === "1", scouting: g("scouting") === "1", lightGear: g("lightGear") === "1", minSize: g("minSize"), maxSize: g("maxSize"), author: g("author"), access: g("access").split(",").filter((x) => ACCESS_IDS.has(x)).slice(0, MAX_ACCESS_FILTERS), field: g("field") === "1" });
   }
   // חיפושים שמורים בחשבון: נטענים מהשרת, וחיפושים שנשמרו קודם בדפדפן עוברים אליו פעם אחת
   const loadRemote = useCallback(async () => {
@@ -278,7 +282,7 @@ export function Library() {
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const hasFilters = !!(q || age || method || kind || minD || maxD || favOnly || minRating || advCount);
+  const hasFilters = !!(q || age || method || kind || minD || maxD || favOnly || minRating || advCount || adv.field);
   // חיפוש חדש מתחיל מההתאמות הטובות בלבד
   const changeQ = (v: string) => {
     setQ(v);
@@ -416,6 +420,7 @@ export function Library() {
               <option value="title">לפי שם</option>
               <option value="rating">לפי דירוג</option>
               <option value="popular">הכי מופעלות</option>
+              <option value="field">הכי נבדקו בשטח</option>
             </select>
           </Field>
           <Field label="דירוג מינימלי" htmlFor="f-rating">
@@ -429,6 +434,12 @@ export function Library() {
             <label className="check">
               <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
               <span>מועדפים בלבד</span>
+            </label>
+          </div>
+          <div className="field filters-clear">
+            <label className="check">
+              <input type="checkbox" checked={adv.field} onChange={(e) => setAdv({ ...adv, field: e.target.checked })} />
+              <span>נבדקו בשטח בלבד</span>
             </label>
           </div>
           {hasFilters && (
@@ -585,6 +596,11 @@ export function Library() {
             <h2 className="card-title">
               <Link href={`/library/${a.id}`}>{a.title}</Link>
             </h2>
+            {a.field?.level === "tested" && (
+              <p className="field-line">
+                <FieldChip f={a.field} />
+              </p>
+            )}
             <ActivityGlance a={a} />
             {a.snippet && <p className="snippet">…{a.snippet}…</p>}
             {a.matchedVia && a.matchedVia.length > 0 && debouncedQ && <p className="hint matched-via">נמצא גם דרך: {a.matchedVia.join(", ")}</p>}

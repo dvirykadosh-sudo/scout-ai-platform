@@ -8,6 +8,7 @@ import { privacyScan } from "./privacy-scan.js";
 import { dataVersion, memo } from "./perf88-core.js";
 import { buildIndex, entryOf, fixedQuery, parseQuery, rank, snippetTerms } from "./library-search.js";
 import { x90Emit } from "./x90-events.js";
+import { fieldRows, publicField, testedIds } from "./field-evidence.js";
 
 export function rowToActivity(r) {
   if (!r) return null;
@@ -141,6 +142,7 @@ export function snapshotOf(a) {
 const RATING_SQL = "(SELECT AVG(stars) FROM ratings r WHERE r.activity_id = activities.id)";
 const RATING_COUNT_SQL = "(SELECT COUNT(*) FROM ratings r WHERE r.activity_id = activities.id)";
 const RUN_COUNT_SQL = "(SELECT COUNT(*) FROM runs u WHERE u.activity_id = activities.id)";
+const INSTRUCTOR_COUNT_SQL = "(SELECT COUNT(DISTINCT u.user_id) FROM runs u WHERE u.activity_id = activities.id)";
 
 // שלב 143: מקבל רשימת מונחים לפי סדר עדיפות (הביטוי השלם, המילים, ואותן מילים בלי קידומת וסיומת) ומחזיר קטע סביב ההתאמה הראשונה
 function snippetFor(a, terms) {
@@ -225,6 +227,11 @@ export function searchActivities(db, f = {}) {
     where.push(`${RATING_SQL} >= ?`);
     p.push(f.minRating);
   }
+  if (f.field) {
+    // שלב 145: רק פעולות שנבדקו בשטח (field-evidence.js). המזהים הם מספרים שלמים שהגיעו מהמסד, ולכן בטוח לשרשר אותם
+    const tested = testedIds(db);
+    where.push(tested.length ? `id IN (${tested.join(",")})` : "1=0");
+  }
   if (f.age) {
     where.push("age_group = ?");
     p.push(f.age);
@@ -285,6 +292,8 @@ export function searchActivities(db, f = {}) {
       new: "created_at DESC, id DESC",
       rating: `COALESCE(${RATING_SQL}, 0) DESC, ${RATING_COUNT_SQL} DESC, id DESC`,
       popular: `(${RATING_COUNT_SQL} + ${RUN_COUNT_SQL}) DESC, COALESCE(${RATING_SQL}, 0) DESC, id DESC`,
+      // שלב 145: נבדקו בשטח קודם (field-evidence.js), ואז לפי כמה מדריכים הפעילו וכמה הפעלות יש
+      ...(f.sort === "field" ? { field: `CASE WHEN id IN (${testedIds(db).join(",") || "NULL"}) THEN 0 ELSE 1 END, ${INSTRUCTOR_COUNT_SQL} DESC, ${RUN_COUNT_SQL} DESC, id DESC` } : {}),
     };
   const order = (Object.hasOwn(ORDERS, f.sort) && ORDERS[f.sort]) || "created_at DESC, id DESC";
   const page = Math.max(1, f.page || 1);
@@ -338,13 +347,15 @@ export function searchActivities(db, f = {}) {
     const ids = items.map((a) => a.id);
     const ph = ids.map(() => "?").join(",");
     const rat = new Map(db.prepare(`SELECT activity_id AS id, COUNT(*) AS c, AVG(stars) AS avg FROM ratings WHERE activity_id IN (${ph}) GROUP BY activity_id`).all(...ids).map((r) => [r.id, r]));
-    const runs = new Map(db.prepare(`SELECT activity_id AS id, COUNT(*) AS c FROM runs WHERE activity_id IN (${ph}) GROUP BY activity_id`).all(...ids).map((r) => [r.id, r.c]));
+    const field = fieldRows(db, ids);
     const terms = parsed && !parsed.empty ? snippetTerms(parsed) : [];
     const via = ranked ? new Map(ranked.map((r) => [r.id, r.via])) : null;
     for (const a of items) {
       const r = rat.get(a.id);
       a.rating = { count: r ? r.c : 0, average: r ? Math.round(r.avg * 10) / 10 : 0 };
-      a.runCount = runs.get(a.id) ?? 0;
+      const fr = field.get(a.id);
+      a.runCount = fr?.runs ?? 0;
+      a.field = publicField(fr);
       if (terms.length) a.snippet = snippetFor(a, terms);
       const v = via?.get(a.id);
       if (v?.length) a.matchedVia = v.slice(0, 2);
