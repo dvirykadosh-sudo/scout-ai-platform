@@ -417,6 +417,14 @@ html.hc .glass {
   display: grid;
   gap: 16px;
 }
+/* עמודה אחת שלעולם לא גדלה מעבר להורה (שלב 138): בלי minmax(0, 1fr) כרטיס עם שורת ציוד ארוכה
+   הרחיב את כל הרשימה ל-1170 פיקסלים ויצר גלישה אופקית, לפעמים כן ולפעמים לא, לפי סדר החישוב. */
+.list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.list > li {
+  min-width: 0;
+}
 .grid-list {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   margin-bottom: 18px;

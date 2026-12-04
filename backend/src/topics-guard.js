@@ -1,6 +1,6 @@
 // שלב 101: עמוד נושא שלא קיים מחזיר 404 אמיתי (כמו עמוד פעולה, שלב 55).
 // הרשימה חייבת להתאים ל-THEMES ב-frontend/src/lib/topics95.ts; בדיקה ב-stage101.test.js נכשלת אם הן נפרדות.
-export const TOPIC_SLUGS = new Set(["rainy", "no-equipment", "short", "journeys", "energetic", ...Array.from({ length: 9 }, (_, i) => `grade-${i + 4}`)]);
+export const TOPIC_SLUGS = new Set(["rainy", "no-equipment", "short", "journeys", "energetic", ...Array.from({ length: 10 }, (_, i) => `grade-${i + 3}`)]);
 const RE = /^\/topics\/([^/?#]+)\/?(?:[?#].*)?$/;
 
 /** true רק לכתובת /topics/<slug> עם slug שאינו קיים (לא נוגע ב-/topics עצמו) */
