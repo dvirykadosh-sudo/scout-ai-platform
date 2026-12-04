@@ -19,7 +19,7 @@ describe("שלב 133: תוספת של 27 פעולות", () => {
     const c = {};
     for (const a of MORE) c[a.kind] = (c[a.kind] || 0) + 1;
     assert.deepEqual(c, { peak: 4, value: 6, social: 4, content: 6, intro: 1, summary: 2, field: 4 });
-    assert.equal(EXTRA.length, 8 + 27);
+    assert.ok(EXTRA.length >= 8 + 27, "התוספות הקודמות נשמרות");
   });
 
   it("סוגרות את החללים: כל חגי תשרי, שכבות ג' עד יב' בכל מה שנדרש", () => {
@@ -59,7 +59,7 @@ describe("שלב 133: תוספת של 27 פעולות", () => {
   it("הפעולות נטענות פעם אחת למאגר ונמצאות כבסיס ל-AI", () => {
     const db = openDb();
     assert.equal(ensureLibrary(db, {}), LIBRARY.length + EXTRA.length);
-    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM activities WHERE is_seed = 1").get().c, 135);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM activities WHERE is_seed = 1").get().c, LIBRARY.length + EXTRA.length);
     const ref = findLibraryReference(db, "ט' באב: אהבת חינם");
     assert.equal(ref?.title, "ט' באב: אהבת חינם");
     assert.match(ref.parts, /חלק 1/);

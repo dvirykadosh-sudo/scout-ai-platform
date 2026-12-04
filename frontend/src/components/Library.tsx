@@ -31,6 +31,14 @@ interface Adv {
   author: string;
   access: string[];
 }
+// שלב 135: מדריך שיודע כמה זמן יש לו בוחר טווח בלחיצה אחת, במקום למלא שני שדות מספרים
+const TIME_PRESETS = [
+  { label: "עד 20 דקות", min: "", max: "20" },
+  { label: "עד 30 דקות", min: "", max: "30" },
+  { label: "30 עד 45", min: "30", max: "45" },
+  { label: "45 עד 60", min: "45", max: "60" },
+  { label: "שעה ויותר", min: "60", max: "" },
+];
 const NO_ADV: Adv = { energetic: false, scouting: false, lightGear: false, minSize: "", maxSize: "", author: "", access: [] };
 const ACCESS_CHOICES = ACCESS_FILTERS.filter((x) => x.id !== "lightGear");
 const ACCESS_IDS = new Set(ACCESS_FILTERS.map((x) => x.id));
@@ -321,6 +329,26 @@ export function Library() {
       </nav>
       <RecentlyViewed />
       <form className="card glass filters" role="search" aria-label="חיפוש וסינון פעולות" onSubmit={(e) => e.preventDefault()}>
+        <div className="time-presets" role="group" aria-label="כמה זמן יש לך">
+          <span className="time-presets-label">כמה זמן יש לך?</span>
+          {TIME_PRESETS.map((t) => {
+            const on = minD === t.min && maxD === t.max;
+            return (
+              <button
+                key={t.label}
+                type="button"
+                className={`btn btn-small${on ? " btn-primary" : ""}`}
+                aria-pressed={on}
+                onClick={() => {
+                  setMinD(on ? "" : t.min);
+                  setMaxD(on ? "" : t.max);
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
         <div className="form-grid filters-grid">
           <Field label="חיפוש חופשי" htmlFor="f-q" className="span-2">
             <input id="f-q" type="search" list="f-q-list" value={q} onChange={(e) => setQ(e.target.value)} placeholder="שם פעולה, ערך, מילה מהתוכן..." />

@@ -283,3 +283,7 @@ summary, [role="button"], label[for], select { cursor: pointer; }
 @media (hover: none) { .fx-spot { display: none; } .card::after, .activity-card::after, .method-card::after { display: none; } }
 html.hc .fx-spot, html.hc .fx-canvas, html.hc .live-bg, html.hc .night::after, html.hc .btn-primary::before { display: none; }
 @media print { .fx-progress, .fx-spot, .fx-top, .fx-canvas, .night::after { display: none !important; } .reveal { opacity: 1 !important; filter: none !important; } }
+
+/* שלב 135: בחירת זמן בלחיצה בספרייה */
+.time-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.time-presets-label { font-weight: 700; margin-inline-end: 4px; }

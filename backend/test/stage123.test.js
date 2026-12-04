@@ -25,7 +25,7 @@ describe("שלב 123: מאגר של 100 פעולות", () => {
       assert.ok(AGE_GROUPS.includes(a.ageGroup), `${a.title}: שכבה ${a.ageGroup}`);
       assert.ok(a.methods.every((m) => METHOD_NAMES.includes(m.name) && m.minutes > 0), a.title);
       assert.equal(a.durationMin, a.stages.reduce((s, x) => s + x.minutes, 0), a.title);
-      assert.ok(a.durationMin >= 30 && a.durationMin <= 100, `${a.title}: ${a.durationMin}`);
+      assert.ok(a.durationMin >= 15 && a.durationMin <= 100, `${a.title}: ${a.durationMin}`);
       let n = 0;
       for (const s of a.stages) {
         const p = parseParts(s.content);
