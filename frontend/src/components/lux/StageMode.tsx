@@ -351,7 +351,7 @@ export function StageMode() {
         ))}
       </ol>
 
-      <main className="stg-stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => ((touch.current = null), setDrag(0))} style={{ touchAction: "pan-y" }}>
+      <div className="stg-stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => ((touch.current = null), setDrag(0))} style={{ touchAction: "pan-y" }}>
         <div key={idx} className={`stg-slide stg-in-${dir}`} style={{ transform: drag ? `translateX(${drag}px)` : undefined }}>
           <p className="stg-kicker">
             שלב {idx + 1} מתוך {a.stages.length}
@@ -384,7 +384,7 @@ export function StageMode() {
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       <footer className="stg-bar">
         <button type="button" className="stg-btn stg-side" onClick={prev} disabled={idx === 0} aria-label="שלב קודם">

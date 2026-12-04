@@ -14,6 +14,7 @@ const Arena = dynamic(() => import("./Arena").then((m) => m.Arena), { ssr: false
 
 const clock = () => new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 
+// שלב 132: האזור הראשי (main) מגיע מ-(field)/layout; כאן div, כדי לא לקנן שני landmark של main
 export function Projector() {
   const { id } = useParams<{ id: string }>();
   const [a, setA] = useState<Activity | null>(null);
@@ -126,7 +127,7 @@ export function Projector() {
       </header>
 
       {st === null ? (
-        <main className="prj-main prj-cover">
+        <div className="prj-main prj-cover">
           <div className="prj-cover-text">
             <p className="prj-kicker">{a.leadingValue}</p>
             <h1 className="prj-h1">{a.title}</h1>
@@ -150,9 +151,9 @@ export function Projector() {
             )}
             <figcaption>סרקו כדי לפתוח את הפעולה בטלפון</figcaption>
           </figure>
-        </main>
+        </div>
       ) : (
-        <main className="prj-main prj-stage" key={i}>
+        <div className="prj-main prj-stage" key={i}>
           <p className="prj-kicker">
             שלב {i + 1} מתוך {a.stages.length} · {st.minutes} דקות
           </p>
@@ -160,7 +161,7 @@ export function Projector() {
           <p className="prj-body" style={{ fontSize: bodySize }}>
             {st.content}
           </p>
-        </main>
+        </div>
       )}
 
       <footer className="prj-bar">
