@@ -1,5 +1,5 @@
 // פריטי הסרגל והדוק. הפריט הראשון תמיד מוביל ללוח הבקרה.
-import { Accessibility, Activity, BookOpen, Bot, CalendarDays, CalendarRange, Gamepad2, Gift, LayoutDashboard, LifeBuoy, MessageCircle, MessagesSquare, PenLine, Route, Shapes, ShieldCheck, Sparkles, UserRound, Users, Wrench, type LucideIcon } from "lucide-react";
+import { Accessibility, Activity, BookOpen, Bot, CalendarDays, CalendarRange, Gamepad2, Gift, Layers, LayoutDashboard, LifeBuoy, MessageCircle, MessagesSquare, PenLine, Route, Shapes, ShieldCheck, Sparkles, UserRound, Users, Wrench, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -18,6 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/write", label: "פעולה חדשה משלי", icon: PenLine, group: "יצירה" },
   { href: "/assistant", label: "עוזר כתיבה", icon: Bot, group: "יצירה" },
   { href: "/library", label: "מאגר פעולות קיים", icon: BookOpen, group: "מאגר" },
+  { href: "/kits", label: "ערכות מוכנות", icon: Layers, group: "מאגר" },
   { href: "/community", label: "קהילת המדריכים", icon: MessageCircle, group: "מאגר" },
   { href: "/types", label: "סוגי פעולות", icon: Shapes, group: "מאגר" },
   { href: "/tools", label: "כלים ורעיונות", icon: Wrench, group: "מאגר" },

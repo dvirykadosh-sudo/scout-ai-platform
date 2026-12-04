@@ -26,6 +26,7 @@
 /help
 /help/admin
 /icebreakers
+/kits
 /ideas
 /insights
 /insights/year

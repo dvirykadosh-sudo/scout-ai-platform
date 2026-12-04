@@ -3560,3 +3560,18 @@ html.hc .live-bg { display: none; }
 @keyframes aurora-b { to { transform: translate3d(16vmax, -10vmax, 0) rotate(-30deg) scale(1.1); } }
 @keyframes aurora-c { to { transform: translate3d(-10vmax, -14vmax, 0) scale(1.3); } }
 @media print { .live-bg { display: none !important; } }
+
+/* ───────────── ערכות מוכנות (שלב 141) ───────────── */
+.kit-filter { max-width: 420px; }
+.kit-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.kit-grid > .kit-card { min-width: 0; display: flex; flex-direction: column; }
+.kit-title { font-size: 1.2rem; margin: 0 0 4px; }
+.kit-summary { margin: 0 0 12px; }
+.kit-items { margin: 0 0 16px; padding-inline-start: 22px; display: grid; gap: 10px; }
+.kit-item-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.kit-dur { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.kit-why { display: block; color: var(--muted); font-size: 0.92rem; }
+.kit-actions { margin-top: auto; }
+.kit-result { margin-top: 14px; }
+.kit-dates { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; }
+.kit-shift { margin-inline-start: 8px; font-size: 0.8rem; }

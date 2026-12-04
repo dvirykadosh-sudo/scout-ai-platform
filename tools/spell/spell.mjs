@@ -127,9 +127,11 @@ export function walkStrings(value, owner, where = "") {
 export async function staticTexts() {
   const constants = await import("../../backend/src/shared/constants.js");
   const kinds = await import("../../backend/src/kinds.js");
+  const kits = await import("../../backend/src/library/kits.js");
   return [
     ...walkStrings({ STAGE_NAMES: constants.STAGE_NAMES, STAGE_LAYERS: constants.STAGE_LAYERS, ROLES: constants.ROLES, MIDOT: constants.MIDOT, METHODS: constants.METHODS }, "קבועים"),
     ...walkStrings({ KINDS: kinds.KINDS, TOPIC_BANK: kinds.TOPIC_BANK, PEAK_IDEAS: kinds.PEAK_IDEAS }, "סוגי פעולה"),
+    ...walkStrings({ KITS: kits.KITS.map((k) => ({ title: k.title, summary: k.summary, items: k.items.map((i) => i.why) })) }, "ערכות מוכנות"),
   ];
 }
 

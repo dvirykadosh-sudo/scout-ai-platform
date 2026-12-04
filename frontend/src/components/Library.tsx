@@ -321,6 +321,9 @@ export function Library() {
         <Link className="btn btn-small" href="/library/import">
           ייבוא מקבצי Word
         </Link>
+        <Link className="btn btn-small" href="/kits">
+          ערכות מוכנות
+        </Link>
         <Link className="btn btn-small" href="/icebreakers">
           משחקי היכרות
         </Link>

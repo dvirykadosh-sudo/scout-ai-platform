@@ -176,6 +176,8 @@ describe("שלב 58: מפת הנתיבים", () => {
   "GET /api/health/data",
   "GET /api/icebreakers",
   "GET /api/kinds",
+  "GET /api/kits",
+  "GET /api/kits/:slug",
   "GET /api/logo",
   "GET /api/me/gaps",
   "GET /api/meta",

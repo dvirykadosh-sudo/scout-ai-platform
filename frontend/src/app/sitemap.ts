@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // שלב 66: מועד השינוי של הדפים הסטטיים הוא מועד הפריסה (העלייה האחרונה של השרת), ולא "עכשיו" בכל בקשה.
 const DEPLOYED = new Date();
 const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][] = [
-  ["/", 1, "weekly"], ["/welcome", 0.8, "monthly"], ["/library", 0.9, "daily"], ["/types", 0.7, "monthly"], ["/values", 0.7, "monthly"], ["/methods", 0.7, "monthly"],
+  ["/", 1, "weekly"], ["/welcome", 0.8, "monthly"], ["/library", 0.9, "daily"], ["/kits", 0.7, "weekly"], ["/types", 0.7, "monthly"], ["/values", 0.7, "monthly"], ["/methods", 0.7, "monthly"],
   ["/tools", 0.6, "monthly"], ["/ideas", 0.6, "monthly"], ["/warmups", 0.6, "monthly"], ["/icebreakers", 0.6, "monthly"], ["/stories", 0.6, "monthly"],
   ["/challenges", 0.6, "monthly"], ["/quick", 0.6, "monthly"], ["/plan", 0.5, "monthly"], ["/calendar", 0.4, "monthly"], ["/cupboard", 0.5, "monthly"], ["/games", 0.4, "monthly"],
   ["/story", 0.5, "monthly"], ["/chat", 0.4, "monthly"], ["/assistant", 0.5, "monthly"], ["/coverage", 0.5, "weekly"], ["/hall", 0.5, "weekly"],

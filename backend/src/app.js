@@ -63,6 +63,7 @@ import { idempotencyMiddleware, registerS85Routes } from "./routes-s85.js";
 import { registerCupboardRoutes } from "./routes-cb77.js";
 import { registerCupboardRoutesB } from "./routes-cb77b.js";
 import { registerCal76bRoutes } from "./routes-cal76b.js";
+import { registerKitRoutes } from "./routes-kits.js";
 import { registerResourceRoutes } from "./routes-res71.js";
 import { registerLab74Routes } from "./routes-lab74.js";
 import { importReport } from "./lab74.js";
@@ -850,6 +851,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   registerResourceRoutes(app, { db, limiter, fail, requireUser });
   registerCal76Routes(app, { db, limiter, fail, requireUser });
   registerCal76bRoutes(app, { db, limiter, fail, requireUser });
+  registerKitRoutes(app, { db, limiter, fail, requireUser }); // שלב 141: ערכות מוכנות
   registerCupboardRoutes(app, { db, limiter, fail, requireUser });
   registerCupboardRoutesB(app, { db, limiter, fail, requireUser });
   registerLab74Routes(app, { db, limiter, fail, requireUser, optionalAuth, canManage, forbidden, saveVersion });
