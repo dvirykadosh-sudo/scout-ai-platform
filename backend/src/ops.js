@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { DatabaseSync } from "node:sqlite";
-import { persistHealthy, persistState, verifyRemoteBackup } from "./persist.js";
+import { drillIfDue, hydrateVerifyState } from "./drill147.js";
+import { persistHealthy, persistState } from "./persist.js";
 import { sendWeeklyReportIfDue } from "./routes-pilot.js";
 import { cupboardSweep } from "./cb77-db.js";
 import { scrubSensitive } from "./field78-schema.js";
@@ -109,7 +110,8 @@ export async function mailBackupIfDue(db, mailer, config, { force = false } = {}
 
 /** התראות במייל: שמירה חיצונית תקועה, או מסד גדול מדי. פעם אחת לכל תקלה. */
 export function startOps({ db, dbFile, config, mailer }) {
-  let alerted = { persist: false, size: false, verify: false };
+  let alerted = { persist: false, size: false };
+  hydrateVerifyState(db); // שלב 147: מצב בדיקת השחזור האחרונה חוזר אחרי הפעלה מחדש
   const tick = async () => {
     try {
       recordSample(db, dbFile);
@@ -120,18 +122,8 @@ export function startOps({ db, dbFile, config, mailer }) {
         if (to && mailer?.hasTransport) mailer.enqueue("התראה: שמירת הנתונים תקועה", '<p dir="rtl">השמירה ל-GitHub לא הצליחה כבר יותר מרבע שעה. בדקו את הטוקן ב-Render. עד לתיקון, נתונים חדשים עלולים ללכת לאיבוד באיתחול.</p>', to);
       }
       if (!stuck) alerted.persist = false;
-      // שלב 64: בדיקת שחזור של הגיבוי שב-GitHub, פעם בשבוע (הראשונה שעה אחרי העלייה)
-      if (persistState.configured && !persistState.blocked) {
-        const lastV = persistState.lastVerifiedAt ? Date.parse(persistState.lastVerifiedAt) : Date.now() - 6 * 86400000 - 23 * 3600000;
-        if (Date.now() - lastV > 7 * 86400000) {
-          const v = await verifyRemoteBackup();
-          if (!v.ok && to && mailer?.hasTransport && !alerted.verify) {
-            alerted.verify = true;
-            mailer.enqueue("התראה: אי אפשר לשחזר את הגיבוי מ-GitHub", `<p dir="rtl">בדיקת השחזור השבועית נכשלה: ${String(v.error).replace(/[<>&]/g, "")}. עד שזה מתוקן, ייתכן שאי אפשר יהיה לשחזר את האתר אחרי הפעלה מחדש. פרטים: אדמין ← מצב המערכת.</p>`, to);
-          }
-          if (v.ok) alerted.verify = false;
-        }
-      }
+      // שלב 147: תרגיל שחזור מלא (במקום בדיקת הפתיחה השבועית של שלב 64): פעם בשבוע, ופעם ביום אחרי כשל. רק אחרי שהשרת עבד כמה דקות, כדי לא להתחרות בעלייה
+      if (!persistState.blocked && process.uptime() > 180) await drillIfDue(db, dbFile, { mailer }).catch(() => {});
       let bytes = 0;
       try {
         bytes = fs.statSync(dbFile).size;

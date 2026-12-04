@@ -269,3 +269,51 @@ export interface PlanResponse {
   coverage: { value: string; count: number; planned: number }[];
   missing: string[];
 }
+
+// שלב 147: מצב הנתונים ותרגיל השחזור (GET /api/admin/data-status, POST /api/admin/data-status/drill)
+export type DrillLevel = "ok" | "warn" | "fail";
+export type DrillSource = "github" | "local" | "snapshot" | "file";
+export interface DrillCheck {
+  id: string;
+  label: string;
+  level: DrillLevel;
+  ok: boolean;
+  detail: string;
+}
+export interface DrillResult {
+  at: string;
+  ok: boolean;
+  level: DrillLevel;
+  source: DrillSource;
+  bytes: number;
+  ms: number;
+  checks: DrillCheck[];
+  counts: Record<string, { backup: number | null; live: number | null }>;
+  schema: { from: number; to: number | null; expected: number } | null;
+  newestAt: string | null;
+}
+export interface DrillHistoryItem {
+  at: string;
+  ok: boolean;
+  level: DrillLevel;
+  source: DrillSource;
+  ms: number;
+  bytes: number;
+  failed: string[];
+  counts: Record<string, number | null>;
+}
+export interface DataStatusIssue {
+  id: string;
+  level: DrillLevel | "info";
+  text: string;
+  action: string;
+}
+export interface DataStatus {
+  level: DrillLevel;
+  headline: string;
+  issues: DataStatusIssue[];
+  storage: { mode: "github" | "disk" | "none"; encrypted: boolean | null; keySource: string | null; lastGoodAt: number | null; lastSavedAt: string | null; saves: number; failStreak: number; blocked: string | null };
+  live: { dbBytes: number | null; integrity: { ok: boolean; result: string; at: string } | null; schema: { version: number; expected: number } | null };
+  localBackup: { count: number; newest: { name: string; size: number; createdAt: string } | null };
+  drill: { last: DrillResult | null; history: DrillHistoryItem[]; everyDays: number; nextDueAt: string | null };
+}

@@ -13,6 +13,7 @@
 | בדיקת נגישות עם קורא מסך | [`NVDA-CHECKLIST.md`](../NVDA-CHECKLIST.md) |
 | פיילוט עם שבט | [`PILOT-KIT.md`](../PILOT-KIT.md) |
 | מפרט הבנייה המקורי | [`BUILD_SPEC.md`](../BUILD_SPEC.md) |
+| לדעת אם אפשר לשחזר מהגיבוי (תרגיל שחזור שבועי, כרטיס מצב הנתונים) | [`RESTORE-DRILL.md`](RESTORE-DRILL.md) |
 | רשימת הנתיבים של ה-API | [`openapi.json`](openapi.json) |
 | בדיקת קוד (ESLint) | [`tools/lint/README.md`](../tools/lint/README.md) |
 

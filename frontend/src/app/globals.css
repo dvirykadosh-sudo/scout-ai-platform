@@ -3634,3 +3634,42 @@ p.field-evidence { margin: 6px 0 12px; }
 @media (forced-colors: active) {
   .field-chip, div.field-evidence { border-color: CanvasText; }
 }
+
+/* שלב 147: מצב הנתונים ותרגיל השחזור באדמין. המצב מובע באייקון ובמילים, לא בצבע בלבד */
+.h147-banner { display: flex; align-items: center; gap: 14px; margin: 10px 0 16px; padding: 14px 18px; border: 2px solid var(--line); border-radius: 14px; background: var(--field); }
+.h147-banner.h147-ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.h147-banner.h147-warn { border-color: #b7791f; background: color-mix(in srgb, #e0a020 20%, transparent); }
+.h147-banner.h147-fail { border-color: var(--danger); background: var(--danger-bg); }
+.h147-glyph { flex: none; display: inline-grid; place-items: center; inline-size: 2.3rem; block-size: 2.3rem; border: 2px solid currentColor; border-radius: 50%; font-weight: 800; line-height: 1; }
+.h147-ok > .h147-glyph, .h147-res.h147-ok { color: var(--ok); }
+.h147-fail > .h147-glyph, .h147-res.h147-fail { color: var(--danger); }
+.h147-warn > .h147-glyph { color: var(--text); border-color: #b7791f; }
+.h147-headline { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.h147-sub { margin: 4px 0 0; color: var(--muted); }
+.h147-issues { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.h147-issue { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-inline-start-width: 5px; border-radius: 10px; }
+.h147-issue.h147-fail { border-color: var(--danger); background: var(--danger-bg); }
+.h147-issue.h147-warn { border-color: #b7791f; }
+.h147-issue .h147-glyph { inline-size: 1.8rem; block-size: 1.8rem; font-size: 0.9rem; }
+.h147-issue p { margin: 0; }
+.h147-issue .h147-action { margin-top: 4px; }
+.h147-facts { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: 6px 16px; margin: 8px 0 16px; }
+.h147-facts dt { font-weight: 700; }
+.h147-facts dd { margin: 0; overflow-wrap: anywhere; }
+.h147-run { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 12px 0 4px; }
+.h147-run .field { margin: 0; min-inline-size: min(100%, 17rem); }
+.h147-msg { margin: 0; }
+.h147-msg:not(:empty) { margin: 10px 0; padding: 8px 14px; border: 1px solid var(--ok); border-radius: 10px; }
+.h147-msg[role="alert"]:not(:empty) { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.h147-details { margin-top: 14px; }
+.h147-details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.h147-details .table-wrap { margin: 10px 0; }
+.h147-res { white-space: nowrap; font-weight: 700; }
+@media (max-width: 40rem) {
+  .h147-facts { grid-template-columns: 1fr; gap: 2px; }
+  .h147-facts dd { margin-bottom: 10px; }
+}
+html.hc .h147-banner, html.hc .h147-issue { background: #000; }
+@media (forced-colors: active) {
+  .h147-banner, .h147-issue, .h147-msg:not(:empty), .h147-glyph { border-color: CanvasText; }
+}

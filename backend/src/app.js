@@ -94,6 +94,7 @@ import { notifyAdmins } from "./notify.js";
 import { buildBookletDocx, buildDocx, exportOpts } from "./docx.js";
 import { setWatermarkSource } from "./watermark.js";
 import { registerSystemRoutes, startedAt as bootedAt } from "./routes-system.js";
+import { registerDrillRoutes } from "./routes-drill147.js";
 import { activityEmailHtml } from "./email.js";
 import { AGE_GROUPS, GRADES, GENDER_GROUPS, METHODS, ROLES, STAGE_LAYERS, STAGE_NAMES, MIDOT } from "./shared/constants.js";
 import { emergencySchema, importParsedSchema, regenSchema, bookletSchema, duplicateSchema, generateSchema, importSchema, listQuerySchema, planSchema, qualitySchema, ratingSchema, runSchema, stagesSchema, updateSchema } from "./validate.js";
@@ -931,6 +932,7 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
   });
 
   registerSystemRoutes(app, { db, dbFile, config, fail, requireAdmin, audit, mailer, limiter });
+  registerDrillRoutes(app, { db, dbFile, config, requireAdmin, limiter, audit, fail }); // שלב 147
 
   // ── errors ──
   app.use("/api", (req, res) => res.status(404).json(fail("NOT_FOUND", "הכתובת לא נמצאה")));

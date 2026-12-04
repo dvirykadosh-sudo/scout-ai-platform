@@ -2,7 +2,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { persistHandle, persistHealthy, persistState, verifyRemoteBackup } from "./persist.js";
+import { firstProblem, runDrill } from "./drill147.js";
+import { persistHandle, persistHealthy, persistState } from "./persist.js";
 import { aiConfigured, sharedRouter } from "./ai-router.js";
 import { aiBudgetState } from "./ai-budget.js";
 import { recentServerErrors } from "./server-errors.js";
@@ -85,12 +86,13 @@ export function registerSystemRoutes(app, { db, dbFile, config, fail, requireAdm
     });
   });
 
-  // שלב 64: בדיקת שחזור ידנית של הגיבוי שב-GitHub (מורידה, פותחת, ובודקת שהמסד תקין. לא נוגעת במסד החי)
+  // שלב 64: בדיקת שחזור ידנית של הגיבוי שב-GitHub (מורידה, משחזרת לעותק זמני ובודקת. לא נוגעת במסד החי).
+  // שלב 147: זה כבר תרגיל שחזור מלא (drill147.js), ובתשובה גם הבדיקות עצמן. ok ו-error נשארו כמו קודם.
   app.post("/api/admin/persist/verify", requireAdmin(), async (req, res) => {
     if (!persistState.configured) return res.status(400).json(fail("NOT_CONFIGURED", "השמירה ב-GitHub לא מוגדרת"));
-    const r = await verifyRemoteBackup();
+    const r = await runDrill(db, dbFile, { source: "github" });
     audit(db, req.user.username, "persist.verify", { ok: r.ok });
-    res.json(r);
+    res.json({ ok: r.ok, error: r.ok ? null : firstProblem(r), level: r.level, checks: r.checks, ms: r.ms });
   });
 
   // שלב 65 (ממצא 62): מייל בדיקה. הנמען קבוע: המייל של האדמין עצמו (או כתובת האדמין שהוגדרה), כדי שלא ישמש כמשגר לכתובות אחרות

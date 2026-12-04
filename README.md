@@ -48,6 +48,7 @@ cd e2e && sh run-fresh.sh e2e-round-bp.mjs    # סבב דפדפן על שרת נ
 | API | [`docs/openapi.json`](docs/openapi.json) |
 | פרטיות: מה נשמר ולכמה זמן | [`docs/PRIVACY-GUIDE.md`](docs/PRIVACY-GUIDE.md), [`docs/PRIVACY-CHECKLIST.md`](docs/PRIVACY-CHECKLIST.md) |
 | אבטחה וביצועים | [`docs/PENTEST-98.md`](docs/PENTEST-98.md), [`docs/PERF-99.md`](docs/PERF-99.md) |
+| גיבוי: האם אפשר באמת לשחזר? (תרגיל שחזור שבועי) | [`docs/RESTORE-DRILL.md`](docs/RESTORE-DRILL.md) |
 | לפני ואחרי כל 100 השלבים | [`docs/BEFORE-AFTER.md`](docs/BEFORE-AFTER.md) |
 | חוב טכני ומפת דרכים | [`docs/TECH-DEBT.md`](docs/TECH-DEBT.md), [`docs/ROADMAP-NEXT.md`](docs/ROADMAP-NEXT.md) |
 | יומן הבנייה המלא | [`docs/STAGES.md`](docs/STAGES.md), [`docs/STAGES-LOG.md`](docs/STAGES-LOG.md) |

@@ -2369,6 +2369,44 @@
     }
    }
   },
+  "/api/admin/data-status": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "description": "לאדמין בלבד.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Ok"
+     },
+     "400": {
+      "$ref": "#/components/responses/Bad"
+     },
+     "401": {
+      "$ref": "#/components/responses/Auth"
+     }
+    }
+   }
+  },
+  "/api/admin/data-status/drill": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "description": "לאדמין בלבד.",
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Ok"
+     },
+     "400": {
+      "$ref": "#/components/responses/Bad"
+     },
+     "401": {
+      "$ref": "#/components/responses/Auth"
+     }
+    }
+   }
+  },
   "/api/admin/eagle/unanswered": {
    "delete": {
     "tags": [

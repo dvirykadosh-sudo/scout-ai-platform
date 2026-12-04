@@ -35,10 +35,10 @@ export const persistState = {
 };
 let handle = null;
 export const persistHandle = () => handle;
-export function persistHealthy(now = Date.now(), startedAt = now) {
-  if (!persistState.configured) return true;
-  if (persistState.blocked) return false;
-  const ref = persistState.lastGoodAt ?? startedAt;
+export function persistHealthy(now = Date.now(), startedAt = now, state = persistState) {
+  if (!state.configured) return true;
+  if (state.blocked) return false;
+  const ref = state.lastGoodAt ?? startedAt;
   return now - ref < 15 * 60_000;
 }
 
@@ -166,6 +166,17 @@ export async function restoreIfMissing(dbFile, { env = process.env, fetchFn = fe
   }
   log(`שמירת נתונים: השחזור נכשל (${lastErr}). לא שומרים צילום חדש כדי לא לדרוס את הגיבוי הקיים.`);
   return done("error", `השחזור מ-GitHub נכשל (${lastErr})`);
+}
+
+/** שלב 147: מוריד ומפענח את הגיבוי שב-GitHub ומחזיר את הקובץ עצמו (בייטים של מסד SQLite), לתרגיל השחזור. זורק שגיאה עם code: NOT_CONFIGURED, NONE (אין גיבוי), HTTP, LOCKED או BAD. */
+export async function fetchRemoteBackup({ env = process.env, fetchFn = fetch } = {}) {
+  const c = cfg(env);
+  if (!c.repo || !c.token) throw Object.assign(new Error("השמירה ב-GitHub לא מוגדרת"), { code: "NOT_CONFIGURED" });
+  const r = await fetchFn(`${url(c)}?ref=${encodeURIComponent(c.branch)}`, { headers: headers(c, "application/vnd.github.raw+json") });
+  if (r.status === 404) throw Object.assign(new Error("אין עדיין גיבוי ב-GitHub"), { code: "NONE" });
+  if (!r.ok) throw Object.assign(new Error(`GitHub ${r.status}`), { code: "HTTP" });
+  const { gz, encrypted, source } = openBackup(Buffer.from(await r.arrayBuffer()), env);
+  return { data: zlib.gunzipSync(gz), encrypted, keySource: source };
 }
 
 /** שלב 64 (ממצא 64): מוריד את הגיבוי שב-GitHub ובודק שאפשר לפתוח אותו ולשחזר ממנו, בלי לגעת במסד החי.

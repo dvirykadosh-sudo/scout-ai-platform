@@ -8,6 +8,7 @@ import type { LogRow, SessionRow, Stats } from "@/lib/types";
 import { AdminAnnouncements } from "./CommunityParts";
 import { AdminWriteMetrics } from "./WriteFinal";
 import { AdminOps, AdminSystem } from "./SystemParts";
+import { AdminDataStatus } from "./h147/DataStatus";
 import { AdminMaoz } from "./n84/AdminMaoz";
 import { AdminPilot } from "./PilotParts";
 import { AdminFlags, AdminReport, AdminStorage } from "./CareParts";
@@ -187,6 +188,7 @@ function Dashboard() {
             </Link>
           </section>
 
+          {canSee(staff, "backups") && <AdminDataStatus />}
           <AdminSystem />
           <AdminOps />
           <AdminPilot />
