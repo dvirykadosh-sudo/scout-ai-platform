@@ -194,7 +194,9 @@ export async function ensureTribe(): Promise<void> {
   if (readTribe() && Date.now() - checked < 24 * 3600_000) return applyTribe(); // פעם ביום מספיק
   let version = "builtin";
   try {
-    const m = (await (await fetch("/api/meta")).json()) as { logoVersion?: string | number | null };
+    // שלב 146: דרך api כדי לחלוק את תשובת /api/meta עם שאר העמוד. הייבוא דינמי בכוונה: את הקובץ הזה טוענות גם בדיקות ב-Node (stage87) שלא מכירות את הכינוי "@/" ואת הסיומות
+    const { api } = await import("../api");
+    const m = await api<{ logoVersion?: string | number | null }>("/api/meta");
     if (m.logoVersion != null) version = String(m.logoVersion);
   } catch {
     /* ללא רשת: נשארים עם מה ששמור */

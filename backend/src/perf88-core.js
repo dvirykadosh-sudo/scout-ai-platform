@@ -9,6 +9,8 @@ export const PERF_INDEXES = [
   "CREATE INDEX IF NOT EXISTS idx_activities_owner_created ON activities(owner_id, created_at)",
   "CREATE INDEX IF NOT EXISTS idx_activities_owner_status ON activities(owner_id, status)",
   "CREATE INDEX IF NOT EXISTS idx_activities_created ON activities(created_at)",
+  // שלב 146: חיפוש פעולה לפי שם מדויק (ערכות: שתים עשרה שאילתות בבקשה, ובכל עלייה של השרת בדיקה לכל פעולה בספרייה). בלי אינדקס כל אחת סרקה את כל הטבלה
+  "CREATE INDEX IF NOT EXISTS idx_activities_title ON activities(title, is_seed)",
   "CREATE INDEX IF NOT EXISTS idx_audit_action_at ON audit_log(action, at)",
   "CREATE INDEX IF NOT EXISTS idx_audit_actor_action ON audit_log(actor, action, at)",
   "CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at)",

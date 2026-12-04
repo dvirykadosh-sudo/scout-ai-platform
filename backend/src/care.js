@@ -1,5 +1,6 @@
 // בטיחות, פעולות דומות ודוח תקופתי לאדמין.
 import { rowToActivity } from "./activities.js";
+import { dataVersion } from "./perf88-core.js";
 
 // ───────────────────────── 34. הערות בטיחות אוטומטיות ─────────────────────────
 
@@ -53,13 +54,34 @@ export function jaccard(x, y) {
   return all ? both / all : 0;
 }
 
+/**
+ * שלב 146: חתימות המילים של כל הפעולות שפורסמו נבנות פעם אחת ומתבטלות בכל שינוי בטבלת הפעולות (כמו אינדקס החיפוש).
+ * לפני כן כל פתיחה של עמוד פעולה טענה את כל הטבלה, פענחה כל שורה ובנתה לה חתימה מחדש: כ-22 מילישניות מעל 530 פעולות, בכל פתיחה.
+ * בלי מנגנון גרסאות (אין db.function) נבנה בכל קריאה, כמו קודם.
+ */
+const sigStore = new WeakMap();
+function signatures(db) {
+  const ver = dataVersion(db, ["activities"]);
+  const hit = sigStore.get(db);
+  if (ver !== null && hit && hit.ver === ver) return hit.list;
+  const list = db
+    .prepare("SELECT * FROM activities WHERE status = 'PUBLISHED'")
+    .all()
+    .map((r) => {
+      const b = rowToActivity(r);
+      return { id: b.id, sig: sig(b), view: { id: b.id, title: b.title, ageGroup: b.ageGroup, durationMin: b.durationMin, leadingValue: b.leadingValue } };
+    });
+  if (ver !== null) sigStore.set(db, { ver, list });
+  return list;
+}
+
 export function similarActivities(db, a, n = 5) {
   const mine = sig(a);
   const out = [];
-  for (const r of db.prepare("SELECT * FROM activities WHERE status = 'PUBLISHED' AND id != ?").all(a.id)) {
-    const b = rowToActivity(r);
-    const score = jaccard(mine, sig(b));
-    if (score >= 0.08) out.push({ id: b.id, title: b.title, ageGroup: b.ageGroup, durationMin: b.durationMin, leadingValue: b.leadingValue, score: Math.round(score * 100) / 100, nearDuplicate: score >= 0.6 });
+  for (const b of signatures(db)) {
+    if (b.id === a.id) continue;
+    const score = jaccard(mine, b.sig);
+    if (score >= 0.08) out.push({ ...b.view, score: Math.round(score * 100) / 100, nearDuplicate: score >= 0.6 });
   }
   return out.sort((p, q) => q.score - p.score || p.id - q.id).slice(0, n);
 }

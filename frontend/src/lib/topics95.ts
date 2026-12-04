@@ -23,18 +23,46 @@ void gradeKey;
 export const topicBySlug = (s: string) => THEMES.find((t) => t.slug === s);
 
 let cache: { at: number; items: Activity[] } | null = null;
-/** כל הפעולות שפורסמו (עד 300), עם מטמון של 10 דקות */
-export async function loadPublished(): Promise<Activity[]> {
-  if (cache && Date.now() - cache.at < 10 * 60_000) return cache.items;
+let inflight: Promise<Activity[]> | null = null;
+const PAGE_SIZE = 50;
+/** עד 1,000 פעולות. עד שלב 145 המגבלה הייתה 300, ובמאגר גדול הפעולות הישנות ביותר נשרו מעמודי הנושא בלי שום סימן. */
+const MAX_PAGES = 20;
+
+async function fetchPublished(): Promise<{ items: Activity[]; complete: boolean }> {
+  const url = (page: number) => `/api/activities?pageSize=${PAGE_SIZE}&page=${page}&sort=new`;
+  const first = await internalGet<{ items: Activity[]; total: number }>(url(1));
+  if (!first.data?.items.length) return { items: [], complete: false };
+  const pages = Math.min(MAX_PAGES, Math.ceil(first.data.total / PAGE_SIZE));
+  // שאר העמודים במקביל: הסכום ידוע כבר אחרי הראשון
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => internalGet<{ items: Activity[] }>(url(i + 2))));
+  const seen = new Set<number>();
   const items: Activity[] = [];
-  for (let page = 1; page <= 6; page++) {
-    const r = await internalGet<{ items: Activity[]; total: number }>(`/api/activities?pageSize=50&page=${page}&sort=new`);
-    if (!r.data?.items.length) break;
-    items.push(...r.data.items);
-    if (page * 50 >= r.data.total) break;
+  for (const a of [...first.data.items, ...rest.flatMap((r) => r.data?.items ?? [])]) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    items.push(a);
   }
-  if (items.length) cache = { at: Date.now(), items };
-  return items;
+  // עמוד שנכשל (למשל פסק זמן בזמן שהשרת עמוס) משאיר רשימה חלקית: מציגים אותה הפעם, אבל לא שומרים אותה במטמון
+  return { items, complete: rest.every((r) => r.data) };
+}
+
+/**
+ * כל הפעולות שפורסמו (עד 1,000), עם מטמון של 10 דקות.
+ * שלב 146: קריאות שמגיעות יחד חולקות טעינה אחת. עמוד "נושאים" ביקש את הרשימה לכל אחד מ-13 הנושאים בבת אחת, והמטמון עוד היה ריק,
+ * ולכן כל נושא טען לבד את כל הפעולות: כ-90 קריאות ועוד 4 שניות עבודה בשרת (נמדד על 530 פעולות), בכל פעם שהמטמון פג.
+ */
+export function loadPublished(): Promise<Activity[]> {
+  if (cache && Date.now() - cache.at < 10 * 60_000) return Promise.resolve(cache.items);
+  inflight ??= fetchPublished()
+    .then(({ items, complete }) => {
+      // רשימה ריקה (השרת עוד עולה) או חלקית לא נשמרת, כדי לא "לנעול" עמודים חסרים ל-10 דקות
+      if (items.length && complete) cache = { at: Date.now(), items };
+      return items;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
 }
 export async function topicItems(t: Topic): Promise<Activity[]> {
   return (await loadPublished()).filter((a) => a.status === "PUBLISHED" && t.match(a));

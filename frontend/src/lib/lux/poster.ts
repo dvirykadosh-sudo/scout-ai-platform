@@ -1,5 +1,6 @@
 // שלב 61 (רעיון 11): כרטיס/כרזה אוטומטי לכל פעולה. SVG שנוצר מהכותרת, הערך המוביל והגיל, בלי שרת ובלי תמונות.
 // אותו מחולל משמש במאגר (תמונה ממוזערת), בעמוד הפעולה (הורדה ושיתוף), בכרטיסים להדפסה ובייצוא.
+import { api } from "../api";
 import { tribeOrDefault } from "./tribe";
 
 export type PosterTheme = "tribe" | "dark" | "paper";
@@ -188,7 +189,8 @@ export function logoDataUri(): Promise<string> {
 async function loadLogoDataUri(): Promise<string> {
   let custom = false;
   try {
-    const m = (await (await fetch("/api/meta")).json()) as { logoVersion?: string | number | null };
+    // שלב 146: דרך api, כדי לחלוק את תשובת /api/meta עם שאר העמוד במקום לבקש אותה שוב
+    const m = await api<{ logoVersion?: string | number | null }>("/api/meta");
     custom = m.logoVersion != null;
   } catch {
     /* אין מידע: נשתמש בלוגו המובנה */

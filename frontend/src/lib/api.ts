@@ -49,7 +49,38 @@ export function setReauthHandler(fn: (() => Promise<boolean>) | null) {
   reauthAsk = fn;
 }
 
-export async function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
+// שלב 146: בקשת GET שכבר בדרך לא נשלחת שוב. כמה רכיבים באותו עמוד שואלים את אותו הדבר (קבועי האתר, ההתראות, מצב השרת),
+// ועד עכשיו כל אחד שלח בקשה משלו: בכל עמוד 2 עד 5 בקשות כפולות. עכשיו כולם מקבלים את אותה תשובה (כל אחד עותק משלו, כדי שאף רכיב לא ישנה לאחר את הנתונים).
+// לא משתפים כשיש signal (ביטול של רכיב אחד לא יפיל את האחרים), cache (מי שמבקש "no-store" רוצה נתון טרי) או כותרות מיוחדות (אסימון שחקן).
+const inflight = new Map<string, Promise<unknown>>();
+const recent = new Map<string, { at: number; value: unknown }>();
+/** תשובות שלא משתנות בזמן שהעמוד פתוח (קבועי האתר): אפשר להשתמש בתשובה שכבר התקבלה, לכמה שניות. הנתיב חייב להיות זהה, בלי פרמטרים. */
+const STATIC_TTL_MS: Record<string, number> = { "/api/meta": 30_000, "/api/kinds": 60_000 };
+
+export function api<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
+  const shareable = (opts.method ?? "GET") === "GET" && !opts.signal && !opts.cache && !opts.headers && !retried;
+  if (!shareable) return send<T>(path, opts, retried);
+  const key = `${opts.token ?? ""}\n${path}`;
+  const ttl = STATIC_TTL_MS[path];
+  if (ttl) {
+    const hit = recent.get(key);
+    if (hit && Date.now() - hit.at < ttl) return Promise.resolve(structuredClone(hit.value) as T);
+  }
+  const running = inflight.get(key) as Promise<T> | undefined;
+  if (running) return running.then((v) => structuredClone(v));
+  const p = send<T>(path, opts, retried);
+  inflight.set(key, p);
+  const settle = () => {
+    if (inflight.get(key) === p) inflight.delete(key);
+  };
+  p.then((v) => {
+    if (ttl) recent.set(key, { at: Date.now(), value: structuredClone(v) });
+    settle();
+  }, settle);
+  return p;
+}
+
+async function send<T>(path: string, opts: Options = {}, retried = false): Promise<T> {
   const { method = "GET", body, token, signal, cache, headers } = opts;
   const csrf = method !== "GET" && method !== "HEAD" ? csrfToken() : null;
   let res: Response;
@@ -80,9 +111,9 @@ export async function api<T>(path: string, opts: Options = {}, retried = false):
       /* ignore */
     }
     // מצב עוגייה: אסימון הגישה קצר (15 דקות). מחדשים פעם אחת ומנסים שוב
-    if (res.status === 401 && token === "cookie" && !retried && !path.startsWith("/api/auth/") && (await refreshCookieSession())) return api<T>(path, opts, true);
+    if (res.status === 401 && token === "cookie" && !retried && !path.startsWith("/api/auth/") && (await refreshCookieSession())) return send<T>(path, opts, true);
     // פעולה רגישה: מבקשים סיסמה פעם אחת ומנסים שוב
-    if (res.status === 403 && data.error?.code === "REAUTH_REQUIRED" && !retried && reauthAsk && (await reauthAsk())) return api<T>(path, opts, true);
+    if (res.status === 403 && data.error?.code === "REAUTH_REQUIRED" && !retried && reauthAsk && (await reauthAsk())) return send<T>(path, opts, true);
     // התחברות שפגה: מודיעים ל-Providers כדי לנקות ולהציג הודעה ברורה
     if (res.status === 401 && token && data.error?.message === "נדרשת התחברות" && typeof window !== "undefined" && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("scout:session-expired"));
     throw new ApiError(res.status, data.error?.code ?? "ERROR", data.error?.message ?? "אירעה שגיאה", data.error?.fields, data.error?.requestId ?? res.headers.get("x-request-id") ?? undefined);

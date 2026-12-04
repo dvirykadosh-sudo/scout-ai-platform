@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_URL } from "@/lib/api";
+import { api } from "@/lib/api";
 
 /** 197: כשהשרת החינמי ישן, מציגים הסבר ידידותי במקום מסך תקוע. */
 export function ServerWake() {
@@ -9,7 +9,8 @@ export function ServerWake() {
   useEffect(() => {
     let done = false;
     const timer = window.setTimeout(() => !done && setSlow(true), 2500);
-    fetch(`${API_URL}/api/health`)
+    // שלב 146: דרך api, כדי שבדיקת הבריאות של פס המצב (StatusBanners) תחלוק איתה בקשה אחת במקום שתיים. כל תשובה, גם שגיאה, מסיימת את ההמתנה.
+    api("/api/health")
       .catch(() => {})
       .finally(() => {
         done = true;
