@@ -9,7 +9,7 @@ interface Sug {
   value: string;
 }
 interface Resp {
-  events: { name: string; date: string; inDays: number; suggestions: Sug[] }[];
+  events: { name: string; date: string; inDays: number; suggestions: Sug[]; ready?: { id: number; title: string; ageGroup: string; durationMin: number }[] }[];
   seasonal: { name: string; suggestions: Sug[] }[];
   evergreen: Sug[];
 }
@@ -44,6 +44,20 @@ export function TopicSuggestions() {
               </li>
             ))}
           </ul>
+          {e.ready && e.ready.length > 0 && (
+            <>
+              <p className="hint">פעולות מוכנות במאגר ל{e.name}:</p>
+              <ul className="tags" aria-label={`פעולות מוכנות ל${e.name}`}>
+                {e.ready.map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/library/${r.id}`}>
+                      {r.title} <span className="meta">({r.ageGroup.replace(" - מעורב", "")}, {r.durationMin} דק')</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       ))}
       {d.seasonal.map((e) => (

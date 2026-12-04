@@ -27,3 +27,41 @@ export function findLibraryReference(db, topic) {
     .slice(0, 3500);
   return { title: a.title, parts };
 }
+
+// שלב 133: חיבור בין "נושאים לפי חגים" לפעולות המוכנות שבמאגר. לכל חג קרוב מוצגות פעולות זרע שמתאימות לו.
+// התאמה לפי תגית או לפי תחילת השם. חגים שהשם שלהם כולל "יום" מקבלים קידומת מפורשת, כדי שיום הזיכרון לא יתערבב עם יום השואה.
+const TITLE_PREFIX = {
+  "יום השואה": ["יום הזיכרון לשואה"],
+  "יום הזיכרון": ["יום הזיכרון:"],
+  "יום העצמאות": ["יום העצמאות"],
+  "יום ירושלים": ["יום ירושלים"],
+};
+
+const safeTags = (json) => {
+  try {
+    const t = JSON.parse(json || "[]");
+    return Array.isArray(t) ? t : [];
+  } catch {
+    return [];
+  }
+};
+
+/** מוסיף לכל אירוע ב-topics.events שדה ready: עד `limit` פעולות מוכנות של המאגר. */
+export function withReadyActivities(db, topics, limit = 5) {
+  const rows = db
+    .prepare("SELECT id, title, age_group AS ageGroup, duration_min AS durationMin, kind, tags_json AS tagsJson FROM activities WHERE is_seed = 1 AND status = 'PUBLISHED' ORDER BY id")
+    .all()
+    .map((r) => ({ ...r, tags: safeTags(r.tagsJson) }));
+  const events = topics.events.map((e) => {
+    const prefixes = TITLE_PREFIX[e.name] || [e.name];
+    const byTitle = (r) => prefixes.some((p) => r.title.startsWith(p));
+    const byTag = (r) => !TITLE_PREFIX[e.name] && r.tags.includes(e.name);
+    const ready = rows
+      .filter((r) => byTitle(r) || byTag(r))
+      .slice(0, limit)
+      .map(({ id, title, ageGroup, durationMin, kind }) => ({ id, title, ageGroup, durationMin, kind }));
+    return { ...e, ready };
+  });
+  return { ...topics, events };
+}
+

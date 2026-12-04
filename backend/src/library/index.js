@@ -7,11 +7,13 @@ import { VALUE } from "./value.js";
 import { INTRO, SUMMARY } from "./intro.js";
 import { SOCIAL } from "./social.js";
 import { FIELD } from "./field.js";
-import { EXTRA } from "./extra.js";
+import { EXTRA as WINTER } from "./extra.js";
+import { MORE } from "./extra2.js";
 
 export const LIBRARY = [...PEAK, ...CONTENT, ...VALUE, ...INTRO, ...SUMMARY, ...SOCIAL, ...FIELD];
-// שלב 131: תוספת עונתית (חנוכה וחורף). נשמרת בנפרד כדי שה-100 המקוריים יישארו כמות.
-export { EXTRA };
+// שלב 131: תוספת עונתית (חנוכה וחורף). שלב 133: עוד 27 פעולות (חגי תשרי, שכבות צעירות ובוגרות, נושאים).
+// נשמרות בנפרד כדי שה-100 המקוריים יישארו כמות.
+export const EXTRA = [...WINTER, ...MORE];
 
 const conclusion = (value) => `הסיכום מחבר בין "${value}" לבין ${MIDOT.d.label} (${MIDOT.d.text}) ו${MIDOT.h.label} (${MIDOT.h.text}).`;
 

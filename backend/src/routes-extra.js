@@ -6,6 +6,7 @@ import { notify } from "./notify.js";
 import { getActivity, insertActivity, rowToActivity } from "./activities.js";
 import { audit, nowIso } from "./db.js";
 import { suggestTopics } from "./topics.js";
+import { withReadyActivities } from "./library-ref.js";
 import { guestDailyCap } from "./guest-limits.js";
 import { scrubContact } from "./guest-guard.js";
 
@@ -46,7 +47,7 @@ export function registerExtraRoutes(app, { db, limiter, fail, requireUser, requi
   app.get("/api/topics/suggest", (req, res) => {
     const d = req.query.date ? new Date(`${String(req.query.date)}T12:00:00Z`) : new Date();
     if (Number.isNaN(d.getTime())) return res.status(400).json(fail("VALIDATION", "תאריך לא תקין"));
-    res.json(suggestTopics(d, Number(req.query.days) || 45));
+    res.json(withReadyActivities(db, suggestTopics(d, Number(req.query.days) || 45)));
   });
 
   // ── 16. הערות בין מדריכים (למחוברים בלבד) ──
