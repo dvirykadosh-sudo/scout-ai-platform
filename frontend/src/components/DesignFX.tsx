@@ -20,6 +20,7 @@ export default function DesignFX() {
   const spotRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const init = (): void | (() => void) => {
     const root = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -222,6 +223,21 @@ export default function DesignFX() {
     cleanups.push(() => { mo.disconnect(); clearTimeout(animT); });
 
     return () => { cleanups.forEach((c) => c()); cancelAnimationFrame(craf); cvs?.remove(); };
+    };
+    // שלב 131: האפקטים הוויזואליים מתחילים כשהדפדפן פנוי (או אחרי 2.5 שניות), כדי שלא ייכנסו לנתיב הקריטי של טעינת הדף
+    let off: void | (() => void);
+    let dead = false;
+    const go = () => {
+      if (!dead) off = init();
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void });
+    const id = ric.requestIdleCallback ? ric.requestIdleCallback(go, { timeout: 2500 }) : window.setTimeout(go, 600);
+    return () => {
+      dead = true;
+      if (ric.requestIdleCallback) ric.cancelIdleCallback?.(id);
+      else window.clearTimeout(id);
+      if (typeof off === "function") off();
+    };
   }, []);
 
   return (

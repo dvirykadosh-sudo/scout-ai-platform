@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { Generator } from "./Generator";
 import { HomeWelcome } from "./HomeHero";
-import { HomeMenu, HomeTabs, useHomeTab } from "./HomeParts";
+import { HomeTabs, useHomeTab } from "./HomeParts";
 import { QuickStart } from "./QuickStart";
 import { LastDocHero } from "./Polish";
 import { HomeHow } from "./lux/HomeHow";
@@ -38,8 +38,8 @@ export function HomeShell() {
       <LastDocHero />
       <TodayCard />
       <NowStrip />
+      {/* שלב 131: "מה רוצים לעשות היום?" (HomeMenu) הציג את אותם שלושה יעדים כמו מרכז הפיקוד, ולכן הוסר מהדף. הרכיב עצמו נשאר ב-HomeParts. */}
       <SpatialCommand onCreate={goCreate} />
-      <HomeMenu onCreate={goCreate} />
       <div className="home-tour">
         <TourButton kind="home" />
       </div>

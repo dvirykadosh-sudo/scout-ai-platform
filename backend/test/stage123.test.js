@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 process.env.NODE_ENV = "test";
 process.env.DB_PATH = ":memory:";
 
-const { LIBRARY, ensureLibrary } = await import("../src/library/index.js");
+const { LIBRARY, EXTRA, ensureLibrary } = await import("../src/library/index.js");
 const { openDb } = await import("../src/db.js");
 const { AGE_GROUPS, METHOD_NAMES, STAGE_NAMES } = await import("../src/shared/constants.js");
 const { parseParts } = await import("../../frontend/src/lib/parts.ts");
@@ -16,10 +16,11 @@ describe("שלב 123: מאגר של 100 פעולות", () => {
     for (const a of LIBRARY) c[a.kind] = (c[a.kind] || 0) + 1;
     assert.deepEqual(c, { peak: 12, content: 20, value: 18, intro: 12, summary: 10, social: 14, field: 14 });
     assert.equal(new Set(LIBRARY.map((a) => a.title)).size, 100);
+    assert.equal(new Set([...LIBRARY, ...EXTRA].map((a) => a.title)).size, LIBRARY.length + EXTRA.length, "שמות ייחודיים גם בתוספת");
   });
 
   it("כל פעולה שלמה: 5 שלבים, חלקים ממוספרים, זמנים וציוד", () => {
-    for (const a of LIBRARY) {
+    for (const a of [...LIBRARY, ...EXTRA]) {
       assert.deepEqual(a.stages.map((s) => s.name), STAGE_NAMES, a.title);
       assert.ok(AGE_GROUPS.includes(a.ageGroup), `${a.title}: שכבה ${a.ageGroup}`);
       assert.ok(a.methods.every((m) => METHOD_NAMES.includes(m.name) && m.minutes > 0), a.title);
@@ -44,9 +45,9 @@ describe("שלב 123: מאגר של 100 פעולות", () => {
     const db = openDb();
     assert.equal(ensureLibrary(db, { LIBRARY_SEED: "0" }), 0);
     const before = db.prepare("SELECT COUNT(*) AS c FROM activities").get().c;
-    assert.equal(ensureLibrary(db, {}), 100);
+    assert.equal(ensureLibrary(db, {}), LIBRARY.length + EXTRA.length);
     assert.equal(ensureLibrary(db, {}), 0);
-    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM activities").get().c, before + 100);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM activities").get().c, before + LIBRARY.length + EXTRA.length);
     const row = db.prepare("SELECT kind, is_seed, stages_json, conclusion_note FROM activities WHERE title = 'טיסה ליפן'").get();
     assert.equal(row.kind, "peak");
     assert.equal(row.is_seed, 1);

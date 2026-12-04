@@ -21,6 +21,7 @@ import { aiConfigured } from "./ai-router.js";
 import { apportion, buildExternalPrompt, generateActivity, normalizeDraft, parseExternal } from "./ai.js";
 import { analyzeSample, extractText } from "./style.js";
 import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotOf, updateActivity, publishedActivities } from "./activities.js";
+import { findLibraryReference } from "./library-ref.js";
 import { buildPlan } from "./plan.js";
 import { newActivityStatus, registerExtraRoutes } from "./routes-extra.js";
 import { generateKinded } from "./kinds.js";
@@ -534,7 +535,14 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     } catch (e) {
       console.warn(`[מחקר] נכשל: ${e.message}`);
     }
-    const g = await generateKinded({ ...input, ...(research?.summary ? { background: research.summary.extract } : {}) });
+    // שלב 131: פעולה מוכנה במאגר באותו נושא משמשת כבסיס למודל (לא נשמרת עם הפעולה)
+    let reference = null;
+    try {
+      reference = findLibraryReference(req.db, input.topic);
+    } catch (e) {
+      console.warn(`[מאגר] חיפוש בסיס נכשל: ${e.message}`);
+    }
+    const g = await generateKinded({ ...input, ...(research?.summary ? { background: research.summary.extract } : {}), ...(reference ? { reference } : {}) });
     res.status(201).json(saveGenerated(input, { ...g, research }, req, "activity.generate"));
   });
 

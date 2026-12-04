@@ -7,8 +7,11 @@ import { VALUE } from "./value.js";
 import { INTRO, SUMMARY } from "./intro.js";
 import { SOCIAL } from "./social.js";
 import { FIELD } from "./field.js";
+import { EXTRA } from "./extra.js";
 
 export const LIBRARY = [...PEAK, ...CONTENT, ...VALUE, ...INTRO, ...SUMMARY, ...SOCIAL, ...FIELD];
+// שלב 131: תוספת עונתית (חנוכה וחורף). נשמרת בנפרד כדי שה-100 המקוריים יישארו כמות.
+export { EXTRA };
 
 const conclusion = (value) => `הסיכום מחבר בין "${value}" לבין ${MIDOT.d.label} (${MIDOT.d.text}) ו${MIDOT.h.label} (${MIDOT.h.text}).`;
 
@@ -17,7 +20,7 @@ export function ensureLibrary(db, env = process.env) {
   if (env.LIBRARY_SEED === "0") return 0;
   const has = db.prepare("SELECT 1 FROM activities WHERE title = ? AND is_seed = 1");
   let added = 0;
-  for (const a of LIBRARY) {
+  for (const a of [...LIBRARY, ...EXTRA]) {
     if (has.get(a.title)) continue;
     const stages = a.stages.map((s) => ({ ...s }));
     stages[4].content = `${stages[4].content} ${conclusion(a.leadingValue)}`;

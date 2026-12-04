@@ -11,6 +11,7 @@ export default function LiveBackdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    const init = (): void | (() => void) => {
     const cv = ref.current;
     if (!cv) return;
     const ctx = cv.getContext("2d");
@@ -185,6 +186,21 @@ export default function LiveBackdrop() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+    };
+    };
+    // שלב 131: האפקטים הוויזואליים מתחילים כשהדפדפן פנוי (או אחרי 2.5 שניות), כדי שלא ייכנסו לנתיב הקריטי של טעינת הדף
+    let off: void | (() => void);
+    let dead = false;
+    const go = () => {
+      if (!dead) off = init();
+    };
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void });
+    const id = ric.requestIdleCallback ? ric.requestIdleCallback(go, { timeout: 2500 }) : window.setTimeout(go, 600);
+    return () => {
+      dead = true;
+      if (ric.requestIdleCallback) ric.cancelIdleCallback?.(id);
+      else window.clearTimeout(id);
+      if (typeof off === "function") off();
     };
   }, []);
 
