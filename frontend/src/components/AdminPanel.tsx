@@ -20,6 +20,7 @@ import { AdminSec91, ReauthHost } from "./s91/Sec91";
 import { AdminP92 } from "./p92/Privacy92";
 import { AdminOps93 } from "./o93/Ops93";
 import { AdminLearn96 } from "./s96/AdminLearn96";
+import { AdminContentHealth } from "./h144/AdminContentHealth";
 import { AdminAccessLog, AdminBlocks, AdminSecurityOverview, AdminSecuritySettings, AdminVisitors } from "./AdminAccess";
 import { ChangePassword, LoginForm } from "./AuthForms";
 import { useAuth, useToast } from "./Providers";
@@ -190,6 +191,7 @@ function Dashboard() {
           <AdminOps />
           <AdminPilot />
           {canSee(staff, "content") && <AdminInsights />}
+          {canSee(staff, "content") && <AdminContentHealth />}
           {canSee(staff, "contentEdit") && (
             <>
               <AdminFeatured />
@@ -233,7 +235,7 @@ function Dashboard() {
             <h2 id="sessions-title" className="section-title">
               חיבורים אחרונים
             </h2>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="חיבורים אחרונים">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="טבלת החיבורים האחרונים">
               <table className="data-table">
                 <caption className="sr-only">חיבורים אחרונים לשרת</caption>
                 <thead>
@@ -273,7 +275,7 @@ function Dashboard() {
                 ))}
               </select>
             </Field>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="יומן פעילות">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="טבלת יומן הפעילות">
               <table className="data-table">
                 <caption className="sr-only">יומן פעילות</caption>
                 <thead>

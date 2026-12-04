@@ -9,6 +9,7 @@ import { suggestTopics } from "./topics.js";
 import { withReadyActivities } from "./library-ref.js";
 import { guestDailyCap } from "./guest-limits.js";
 import { scrubContact } from "./guest-guard.js";
+import { cachedContentHealth } from "./content-health.js";
 
 const text = (max) => z.string().trim().max(max);
 
@@ -216,5 +217,10 @@ export function registerExtraRoutes(app, { db, limiter, fail, requireUser, requi
       mostRun: published.filter((a) => runsBy[a.id]).sort((a, b) => runsBy[b.id] - runsBy[a.id]).slice(0, 5).map((a) => ({ id: a.id, title: a.title, runs: runsBy[a.id] })),
       feedback: { count: fb.c, average: fb.c ? Math.round(fb.avg * 10) / 10 : 0 },
     });
+  });
+
+  // ── שלב 144: בריאות התוכן. ציון איכות לכל המאגר, פעולות חלשות, מפת חללים, כפילויות, פרטיות וחגים (נשמר בזיכרון עד שמשתנה המאגר) ──
+  app.get("/api/admin/content-health", requireAdmin(), limiter(60_000, 30), (_req, res) => {
+    res.set("Cache-Control", "no-store").json(cachedContentHealth(db));
   });
 }

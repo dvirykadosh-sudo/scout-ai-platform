@@ -311,6 +311,65 @@ describe("143ד. ניתוח המשפט", () => {
     assert.equal(parseQuery("משחק").grade, null);
   });
 
+  it("משך בכל הצורות שמקלידים: מספר צמוד לקידומת, בלי רווח, ומספרים במילים", () => {
+    const cases = [
+      ["משחקי היכרות ל20 דקות", 20],
+      ["משחק ב20 דקות", 20],
+      ["משחק ל-20 דקות", 20],
+      ["משחק 20דקות", 20],
+      ["משחק 20 דק'", 20],
+      ["עשרים דקות", 20],
+      ["עשרים וחמש דקות משחק", 25],
+      ["חמש עשרה דקות", 15],
+      ["חמישה עשר דקות", 15],
+      ["עשר דקות", 10],
+      ["שעה וחצי", 90],
+      ["שעה ורבע", 75],
+    ];
+    for (const [q, m] of cases) assert.equal(parseQuery(q).minutes, m, q);
+    assert.deepEqual(parseQuery("משחקי היכרות ל20 דקות").terms, ["משחקי", "היכרות"]);
+    assert.deepEqual(parseQuery("כ-20 דקות").terms, [], "הקידומת שנשארה מ-כ-20 אינה מילת חיפוש");
+    assert.equal(parseQuery("עשרה ילדים").minutes, null, "מספר במילים בלי דקות אינו משך");
+    assert.equal(parseQuery("משחק 500 דקות").minutes, null, "מעל 300 דקות אינו משך");
+    assert.equal(parseQuery("משחק של שעה").minutes, null, "שעה לבדה היא מילה רגילה");
+  });
+
+  it("כיתה במספר היא כמו כיתה באות, וספרה בודדת היא מילת חיפוש", () => {
+    assert.equal(parseQuery("כיתה 7").grade, "ז'");
+    assert.equal(parseQuery("בכיתה 12 משחק").grade, "יב'");
+    assert.equal(parseQuery("שכבה 9 20 דקות").grade, "ט'");
+    assert.equal(parseQuery("כיתה7 משחק").grade, "ז'");
+    assert.equal(parseQuery("כיתה 2").grade, null);
+    assert.equal(parseQuery("כיתה 13").grade, null);
+    assert.deepEqual(parseQuery("7 עקרונות").terms, ["7", "עקרונות"]);
+    assert.deepEqual(parseQuery("ב-7 בשביל").terms, ["7"]);
+  });
+
+  it("מילה שמסתיימת במספר נשארת שלמה: כך נכתבים שמות כמו 'ייחודית74' ו'משחק10' (חיפושים שמורים תלויים בזה), ורק קידומת, מילת כיתה ו'דקות' מתפצלות", () => {
+    assert.deepEqual(parseQuery("ייחודיתלבדיקה74").terms, ["ייחודיתלבדיקה74"]);
+    assert.deepEqual(parseQuery("משחק10").terms, ["משחק10"]);
+    assert.deepEqual(parseQuery("קבוצה5 ליל").terms, ["קבוצה5", "ליל"]);
+    assert.equal(parseQuery("20דקות").minutes, 20);
+    assert.equal(parseQuery("של20 דקות").minutes, 20);
+    assert.equal(parseQuery("ל-20דקות").minutes, 20);
+    assert.equal(parseQuery("כיתה7").grade, "ז'");
+    assert.equal(parseQuery("בכיתה7 משחק").grade, "ז'");
+  });
+
+  it("משפט עם משך צמוד לקידומת מחזיר תוצאות סביב המשך ולא ריק", () => {
+    const r = search("משחקי היכרות ל20 דקות");
+    assert.ok(r.total > 0, "בעבר הוחזרו 0 תוצאות כי 'ל20' נחשבה מילה");
+    assert.equal(r.search.intent.minutes, 20);
+    assert.deepEqual(r.search.terms, ["משחקי", "היכרות"]);
+    assert.ok(r.items.slice(0, 3).some((a) => a.tags.includes("היכרות")));
+    const sp = search("משחקי היכרות ל 20 דקות");
+    assert.deepEqual(r.items.map((a) => a.id), sp.items.map((a) => a.id), "עם רווח ובלי רווח אותן תוצאות");
+    const num = search("כיתה 7 אחריות");
+    const let7 = search("כיתה ז אחריות");
+    assert.deepEqual(num.items.map((a) => a.id), let7.items.map((a) => a.id), "כיתה 7 וכיתה ז אותן תוצאות");
+    assert.equal(num.search.intent.grade, "ז'");
+  });
+
   it('אות בודדת בלי גרש אינה כיתה ("ז" לבד היא מילה), ו"כיתה" בלי אות אינה כיתה', () => {
     assert.equal(parseQuery("ז אחריות").grade, null);
     assert.equal(parseQuery("כיתה אחריות").grade, null);

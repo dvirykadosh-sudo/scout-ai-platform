@@ -3603,3 +3603,14 @@ html.hc .live-bg { display: none; }
 .search-hints p { margin: 6px 0; }
 .search-hints .search-suggest { cursor: pointer; margin-inline-end: 6px; min-height: 44px; }
 .matched-via { margin: 4px 0; }
+
+/* שלב 144: בריאות התוכן באדמין */
+.cov-thin { background: color-mix(in srgb, #e0a020 26%, transparent); font-weight: 700; outline: 1px dashed var(--line); outline-offset: -3px; }
+.ch144 .cov-table tfoot th, .ch144 .cov-table tfoot td { border-top: 2px solid var(--line); }
+.ch144 .cov-table td:last-child { border-inline-start: 2px solid var(--line); }
+.ch144 .plain-list { margin-bottom: 1rem; }
+.ch144-nb { white-space: nowrap; }
+.ch144-gap { font-weight: 700; text-decoration: underline dashed; text-underline-offset: 3px; }
+@media (forced-colors: active) {
+  .cov-thin { outline: 1px dashed CanvasText; background: Canvas; }
+}

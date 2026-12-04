@@ -52,8 +52,39 @@ const STOP_STEMS = new Set(["פעולה", "פעולות", "רעיון", "רעי�
 const isStop = (w) => STOP.has(w) || (/^(וה|ול|וב|ה|ל|ב|כ|מ|ש)/.test(w) && STOP_STEMS.has(w.slice(/^(וה|ול|וב)/.test(w) ? 2 : 1)));
 const GRADE_WORD = new Set(["כיתה", "כיתת", "כיתות", "לכיתה", "בכיתה", "שכבה", "שכבת", "שכבות", "לשכבה", "לשכבת", "בשכבה", "בשכבת"]);
 const GRADE_LET = new Set(["ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "יא", "יב"]);
+// "כיתה 7" כמו "כיתה ז"
+const GRADE_NUM = { 3: "ג", 4: "ד", 5: "ה", 6: "ו", 7: "ז", 8: "ח", 9: "ט", 10: "י", 11: "יא", 12: "יב" };
+const gradeLetter = (x) => (GRADE_LET.has(x) ? x : GRADE_NUM[x] || null);
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// "ל20", "כיתה7" (קידומת או מילת כיתה צמודה למספר) ו"20דקות" הן שתי מילים. מילה אחרת עם ספרות ("ייחודית74") נשארת שלמה, כי כך היא כתובה בשם של פעולה
+const GLUED_NUM = /^([בכלמהוש]{1,2}|כיתה|כיתת|בכיתה|לכיתה|שכבה|שכבת|בשכבה|לשכבה)(\d{1,3})$/;
+const GLUED_MIN = /^(\d{1,3})(דקות|דקה|דק)$/;
+const unglue = (w) => {
+  const m = GLUED_NUM.exec(w) || GLUED_MIN.exec(w);
+  return m ? [m[1], m[2]] : [w];
+};
+
+// משך בדקות מתוך המשפט: "20 דקות", "עשרים דקות", "עשרים וחמש דקות", "חמש עשרה דקות", "חצי שעה", "שעה וחצי", "שעתיים"
+const TENS = { עשרים: 20, שלושים: 30, ארבעים: 40, חמישים: 50, שישים: 60, תשעים: 90 };
+const UNITS = { חמש: 5, חמישה: 5, עשר: 10, עשרה: 10 };
+const isMinWord = (w) => w === "דקות" || w === "דקה" || w === "דק";
+/** ביטוי משך שמתחיל במילה i: { minutes, len } (len = כמה מילים הוא תופס), או null. */
+function minutesAt(words, i) {
+  const w = words[i];
+  const n1 = words[i + 1];
+  const n2 = words[i + 2];
+  if (/^\d{1,3}$/.test(w)) return isMinWord(n1) && Number(w) >= 1 && Number(w) <= 300 ? { minutes: Number(w), len: 2 } : null;
+  if ((w === "חצי" || w === "רבע") && n1 === "שעה") return { minutes: w === "חצי" ? 30 : 15, len: 2 };
+  if (w === "שעה" && (n1 === "וחצי" || n1 === "ורבע")) return { minutes: n1 === "וחצי" ? 90 : 75, len: 2 };
+  if (w === "שעתיים") return { minutes: 120, len: 1 };
+  if (TENS[w] && (n1 === "וחמש" || n1 === "וחמישה") && isMinWord(n2)) return { minutes: TENS[w] + 5, len: 3 };
+  if (TENS[w] && isMinWord(n1)) return { minutes: TENS[w], len: 2 };
+  if ((w === "חמש" || w === "חמישה") && (n1 === "עשרה" || n1 === "עשר") && isMinWord(n2)) return { minutes: 15, len: 3 };
+  if (UNITS[w] && isMinWord(n1)) return { minutes: UNITS[w], len: 2 };
+  return null;
+}
 
 /* ───────────────────────── ניתוח השאילתה ───────────────────────── */
 
@@ -73,7 +104,7 @@ export function parseQuery(raw) {
       grade = `${g[1]}'`;
       continue;
     }
-    for (const w of norm(piece).split(" ")) if (w) words.push(w);
+    for (const w of norm(piece).split(" ").flatMap(unglue)) if (w) words.push(w);
   }
   // ביטויים שמשמעותם מילה אחת במאגר
   for (let i = 0; i < words.length - 1; i++) {
@@ -85,23 +116,16 @@ export function parseQuery(raw) {
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const nx = words[i + 1];
-    if (!grade && GRADE_WORD.has(w) && nx && GRADE_LET.has(nx)) {
-      grade = `${nx}'`;
+    const gl = !grade && GRADE_WORD.has(w) && nx ? gradeLetter(nx) : null;
+    if (gl) {
+      grade = `${gl}'`;
       i++;
       continue;
     }
-    if (minutes === null && /^\d{1,3}$/.test(w) && nx && /^(דקות|דקה|דק)$/.test(nx) && Number(w) >= 1 && Number(w) <= 300) {
-      minutes = Number(w);
-      i++;
-      continue;
-    }
-    if (minutes === null && nx === "שעה" && (w === "חצי" || w === "רבע")) {
-      minutes = w === "חצי" ? 30 : 15;
-      i++;
-      continue;
-    }
-    if (minutes === null && w === "שעתיים") {
-      minutes = 120;
+    const m = minutes === null ? minutesAt(words, i) : null;
+    if (m) {
+      minutes = m.minutes;
+      i += m.len - 1;
       continue;
     }
     rest.push(w);
@@ -109,7 +133,9 @@ export function parseQuery(raw) {
   const uniq = [...new Set(rest)];
   const content = [];
   const ignored = [];
-  for (const w of uniq) (isStop(w) || (w.length === 1 && uniq.length > 1) ? ignored : content).push(w);
+  // אות עברית בודדת ("ל", "ב", "כ" שנשארו מ"ל-20") היא קידומת ולא מילה. ספרה בודדת כן נשארת
+  const prefixLetter = (w) => /^[א-ת]$/.test(w) && (uniq.length > 1 || grade !== null || minutes !== null);
+  for (const w of uniq) (isStop(w) || prefixLetter(w) ? ignored : content).push(w);
   let terms = content.slice(0, MAX_TERMS);
   let dropped = ignored;
   // רק מילות קישור ("מה יש"): מחפשים אותן כמו שהן, אלא אם זוהתה כיתה או משך

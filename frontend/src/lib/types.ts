@@ -114,6 +114,64 @@ export interface Stats {
   emailQueue: { status: string; c: number }[];
 }
 
+// שלב 144: בריאות התוכן (לוח אדמין, GET /api/admin/content-health)
+export interface ContentHealthWeak {
+  id: number;
+  title: string;
+  kind: string | null;
+  kindLabel: string;
+  ageGroup: string;
+  overall: number;
+  grade: string;
+  tip: { key: string; label: string; text: string } | null;
+}
+export interface ContentHealthByDimension {
+  id: number;
+  title: string;
+  kind: string | null;
+  ageGroup: string;
+  score: number;
+  tip: string;
+}
+export interface ContentHealthRef {
+  id: number;
+  title: string;
+  kind: string | null;
+  ageGroup: string;
+}
+export interface ContentHealth {
+  generatedAt: string;
+  total: number;
+  queue: { published: number; pending: number; unlisted: number; archived: number };
+  quality: {
+    average: number | null;
+    median: number | null;
+    grades: { label: string; count: number }[];
+    dimensions: { key: string; label: string; weight: number; average: number | null; low: number }[];
+    weakest: ContentHealthWeak[];
+    weakestBy: Record<string, ContentHealthByDimension[]>;
+    focus: { key: string; label: string; average: number } | null;
+  };
+  coverage: {
+    grades: string[];
+    kinds: { id: string; label: string }[];
+    grid: Record<string, Record<string, number>>;
+    perGrade: Record<string, number>;
+    perKind: Record<string, number>;
+    thin: { kind: string; kindLabel: string; grade: string; count: number }[];
+    thinMax: number;
+    empty: number;
+    unplaced: number;
+    outdoor: number;
+    durations: Record<string, number>;
+  };
+  duplicates: { pairs: { a: ContentHealthRef; b: ContentHealthRef; similarity: number; sameTitle: boolean }[]; total: number; scanned: number; of: number };
+  privacy: { flagged: number; items: { id: number; title: string; count: number; high: number }[] };
+  usage: { neverRun: number; ranShare: number; lowRated: { id: number; title: string; ratings: number; average: number }[] };
+  holidays: { days: number; gaps: number; events: { name: string; date: string; inDays: number; have: number; gap: boolean; idea: { topic: string; value: string } | null }[] };
+  tookMs: number;
+}
+
 export interface Run {
   id: number;
   activityId: number;
