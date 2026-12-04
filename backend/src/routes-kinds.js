@@ -23,6 +23,7 @@ import {
   pickFrom,
 } from "./kinds.js";
 import { getSetting, newActivityStatus, setSetting } from "./routes-extra.js";
+import { withExemplars } from "./library-exemplars.js";
 
 const text = (max) => z.string().trim().max(max);
 
@@ -113,7 +114,7 @@ export function registerKindRoutes(app, { db, limiter, fail, requireAdmin, optio
     const b = quickSchema.parse(req.body ?? {});
     const who = optionalAuth(req);
     const input = quickInput(b, who);
-    const g = await generateKinded(input);
+    const g = await generateKinded(withExemplars(db, input));
     const saved = saveGenerated(input, g, req, b.surprise || !b.topic ? "activity.surprise" : "activity.quick");
     res.status(201).json({ ...saved, why: b.topic ? undefined : { topic: input.topic, kind: input.kind } });
   });
@@ -155,7 +156,7 @@ export function registerKindRoutes(app, { db, limiter, fail, requireAdmin, optio
       energeticMode: src.energeticMode,
       style: b.style ?? styleSchema.parse(undefined),
     };
-    const g = await generateKinded(input);
+    const g = await generateKinded(withExemplars(db, input, { exclude: [src.title] }));
     const saved = saveGenerated(input, g, req, "activity.similar");
     audit(db, optionalUser(req), "activity.similar.from", { from: src.id, id: saved.id });
     res.status(201).json(saved);

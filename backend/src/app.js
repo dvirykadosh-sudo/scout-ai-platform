@@ -22,6 +22,7 @@ import { apportion, buildExternalPrompt, generateActivity, normalizeDraft, parse
 import { analyzeSample, extractText } from "./style.js";
 import { getActivity, insertActivity, rowToActivity, searchActivities, snapshotOf, updateActivity, publishedActivities } from "./activities.js";
 import { findLibraryReference } from "./library-ref.js";
+import { withExemplars } from "./library-exemplars.js";
 import { buildPlan } from "./plan.js";
 import { newActivityStatus, registerExtraRoutes } from "./routes-extra.js";
 import { generateKinded } from "./kinds.js";
@@ -542,14 +543,15 @@ export function createApp({ db, mailer, serveStatic = true, dbFile = config.dbPa
     } catch (e) {
       console.warn(`[מאגר] חיפוש בסיס נכשל: ${e.message}`);
     }
-    const g = await generateKinded({ ...input, ...(research?.summary ? { background: research.summary.extract } : {}), ...(reference ? { reference } : {}) });
+    // שלב 140: בלי בסיס מלא, המודל מקבל עד שתי דוגמאות מוצלחות מהמאגר (סוג, גיל ומשך קרובים). הן לא נשמרות בפעולה
+    const g = await generateKinded({ ...withExemplars(req.db, input, { reference }), ...(research?.summary ? { background: research.summary.extract } : {}), ...(reference ? { reference } : {}) });
     res.status(201).json(saveGenerated(input, { ...g, research }, req, "activity.generate"));
   });
 
   // a ready-to-paste prompt for any chat AI (Claude, ChatGPT...) in the user's own style
   app.post("/api/activities/prompt", limiter(15 * 60_000, 60), (req, res) => {
     const input = generateSchema.parse(req.body ?? {});
-    res.json({ prompt: buildExternalPrompt(input) });
+    res.json({ prompt: buildExternalPrompt(withExemplars(req.db, input)) });
   });
 
   // saves the reply that the chat AI wrote, as a normal activity
