@@ -42,6 +42,7 @@
 /login
 /methods
 /new
+/parents/abc123 expect404
 /pilot
 /plan
 /play

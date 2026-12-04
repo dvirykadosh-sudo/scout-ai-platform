@@ -180,6 +180,7 @@ describe("שלב 58: מפת הנתיבים", () => {
   "GET /api/me/gaps",
   "GET /api/meta",
   "GET /api/share/week/:token",
+  "GET /api/share/parents/:token",
   "GET /api/methods",
   "GET /api/newbie/guide",
   "GET /api/peak-ideas",

@@ -14947,6 +14947,34 @@
     }
    }
   },
+  "/api/share/parents/{token}": {
+   "get": {
+    "tags": [
+     "share"
+    ],
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Ok"
+     },
+     "400": {
+      "$ref": "#/components/responses/Bad"
+     },
+     "401": {
+      "$ref": "#/components/responses/Auth"
+     }
+    }
+   }
+  },
   "/api/share/week/{token}": {
    "get": {
     "tags": [

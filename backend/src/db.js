@@ -722,6 +722,8 @@ function migrate(db) {
   add("schedule", "series_date", "TEXT");
   db.exec(CAL76_SCHEMA);
   db.exec("CREATE INDEX IF NOT EXISTS idx_schedule_series ON schedule(series_id)");
+  // שלב 134: הודעה להורים בקישור "לוח הורים" (קישור צפייה בלבד, בלי שמות)
+  add("cal_links", "note", "TEXT");
   // שלב 77: ארון ציוד עם כמויות. כמות לכל קבוצת ציוד באירוע ובסדרה (JSON: { קבוצה: כמות })
   add("schedule", "gear_qty_json", "TEXT");
   add("schedule_series", "gear_qty_json", "TEXT");

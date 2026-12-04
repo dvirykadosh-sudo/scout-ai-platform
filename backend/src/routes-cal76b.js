@@ -117,19 +117,25 @@ export function registerCal76bRoutes(app, { db, limiter, fail, requireUser }) {
   });
 
   // ── 8 + 4. קישורים: צפייה בלבד למחליף, ומנוי יומן אישי (ICS) ──
-  const linkOut = (l) => ({ id: l.id, kind: l.kind, label: l.label || "", createdAt: l.created_at, expiresAt: l.expires_at, lastUsedAt: l.last_used_at, active: !l.revoked_at && (!l.expires_at || l.expires_at > nowIso()) });
+  const linkOut = (l) => ({ id: l.id, kind: l.kind, label: l.label || "", note: l.note || "", createdAt: l.created_at, expiresAt: l.expires_at, lastUsedAt: l.last_used_at, active: !l.revoked_at && (!l.expires_at || l.expires_at > nowIso()) });
   app.get("/api/me/cal-links", requireUser(), (req, res) => {
     noStore(res).json(db.prepare("SELECT * FROM cal_links WHERE user_id = ? AND revoked_at IS NULL ORDER BY id DESC LIMIT 30").all(req.user.id).map(linkOut));
   });
   app.post("/api/me/cal-links", requireUser(), limiter(15 * 60_000, 20), (req, res) => {
-    const v = z.object({ kind: z.enum(["week", "ics"]), label: text(60).optional(), days: z.number().int().min(1).max(180).optional() }).strict().parse(req.body ?? {});
+    const v = z.object({ kind: z.enum(["week", "ics", "parents"]), label: text(60).optional(), note: text(400).optional(), days: z.number().int().min(1).max(180).optional() }).strict().parse(req.body ?? {});
+    // שלב 134: "לוח הורים" הוא קישור ציבורי. ההודעה נבדקת בלי אפשרות עקיפה: בלי טלפון, מייל, קישור, מידע רפואי או שם של חניך
+    if (v.note && v.kind !== "parents") return res.status(400).json(fail("VALIDATION", "הודעה להורים אפשרית רק בקישור הורים"));
+    if (v.note) {
+      const findings = scanText(v.note); // כל ממצא חוסם, גם קישור, שם משתמש או שם שנראה כשם של חניך
+      if (findings.length) return res.status(409).json({ ...fail("PRIVACY", "בהודעה יש פרטים אישיים (טלפון, מייל, קישור או שם של חניך). הסירו אותם: הקישור פתוח לכל מי שיש לו אותו"), findings: findings.map((f) => ({ kind: f.kind, label: f.label, context: f.context })) });
+    }
     if (db.prepare("SELECT COUNT(*) AS c FROM cal_links WHERE user_id = ? AND revoked_at IS NULL").get(req.user.id).c >= 10) return res.status(409).json(fail("LIMIT", "אפשר עד 10 קישורים פעילים. בטלו ישנים"));
     // 24 בתים אקראיים = 32 תווים. מאחסנים רק גיבוב, ולכן הקישור המלא מוצג פעם אחת בלבד
     const token = randomBytes(24).toString("base64url");
-    const expires = v.kind === "week" ? new Date(Date.now() + (v.days ?? 60) * 86_400_000).toISOString() : null;
-    const r = db.prepare("INSERT INTO cal_links (user_id, kind, token_hash, label, created_at, expires_at) VALUES (?,?,?,?,?,?)").run(req.user.id, v.kind, hash(token), v.label || null, nowIso(), expires);
+    const expires = v.kind !== "ics" ? new Date(Date.now() + (v.days ?? 60) * 86_400_000).toISOString() : null;
+    const r = db.prepare("INSERT INTO cal_links (user_id, kind, token_hash, label, note, created_at, expires_at) VALUES (?,?,?,?,?,?,?)").run(req.user.id, v.kind, hash(token), v.label || null, v.note || null, nowIso(), expires);
     audit(db, req.user.username, "cal-link.add", { id: Number(r.lastInsertRowid), kind: v.kind });
-    res.status(201).json({ id: Number(r.lastInsertRowid), kind: v.kind, token, path: v.kind === "week" ? `/sub/${token}` : `/api/cal/${token}.ics`, expiresAt: expires });
+    res.status(201).json({ id: Number(r.lastInsertRowid), kind: v.kind, token, path: v.kind === "week" ? `/sub/${token}` : v.kind === "parents" ? `/parents/${token}` : `/api/cal/${token}.ics`, expiresAt: expires });
   });
   app.delete("/api/me/cal-links/:id", requireUser(), (req, res) => {
     const r = db.prepare("UPDATE cal_links SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL").run(nowIso(), Number(req.params.id), req.user.id);
@@ -171,6 +177,30 @@ export function registerCal76bRoutes(app, { db, limiter, fail, requireUser }) {
       });
     }
     res.json({ owner: nameOf(l.user_id), label: l.label || "", weekStart: start, weekEnd: end, prev: addDays(start, -7), next: addDays(start, 7), expiresAt: l.expires_at, days });
+  });
+
+  // שלב 134: "לוח הורים". ציבורי בכוונה, לכל מי שמחזיק בקישור. מראה יום, שעה, משך, קבוצה ומקום בלבד:
+  // בלי שם המדריך, בלי ציוד פנימי, בלי הערות, בלי קישור לפעולה, ובלי אף שם של חניך (המערכת בכלל לא שומרת כאלה ביומן).
+  app.get("/api/share/parents/:token", limiter(60_000, 60), (req, res) => {
+    publicHeaders(res);
+    const l = linkByToken(req.params.token, "parents");
+    if (!l) return notFound(res, "הקישור לא תקין או שפג תוקפו");
+    const date = isDate(String(req.query.date)) ? String(req.query.date) : israelToday();
+    const start = weekStart(date);
+    const rows = db.prepare(`${SCHEDULE_SELECT} WHERE s.user_id = ? AND s.date >= ? AND s.date <= ? ORDER BY s.date, s.time, s.id LIMIT 100`).all(l.user_id, start, addDays(start, 6));
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(start, i);
+      days.push({
+        date: d,
+        label: dayLabel(d),
+        events: rows.filter((r) => r.date === d).map((r) => {
+          const e = scheduleRow(r);
+          return { title: e.title, time: e.time, durationMin: e.durationMin, groupLabel: e.groupLabel, room: e.room };
+        }),
+      });
+    }
+    res.json({ label: l.label || "", note: l.note || "", weekStart: start, weekEnd: addDays(start, 6), prev: addDays(start, -7), next: addDays(start, 7), expiresAt: l.expires_at, days });
   });
 
   app.get("/api/cal/:file", limiter(60_000, 60), (req, res) => {

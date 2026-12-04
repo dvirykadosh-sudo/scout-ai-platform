@@ -203,8 +203,9 @@ export interface SeriesInfo {
 }
 export interface CalLink {
   id: number;
-  kind: "week" | "ics";
+  kind: "week" | "ics" | "parents";
   label: string;
+  note?: string;
   createdAt: string;
   expiresAt: string | null;
   lastUsedAt: string | null;

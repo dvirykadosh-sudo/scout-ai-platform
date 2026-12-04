@@ -8,7 +8,7 @@ import { Field } from "../ui";
 
 interface Created {
   id: number;
-  kind: "week" | "ics";
+  kind: "week" | "ics" | "parents";
   token: string;
   path: string;
   expiresAt: string | null;
@@ -20,10 +20,11 @@ const origin = () => (typeof window === "undefined" ? "" : window.location.origi
  * יצירת קישור: "week" = צפייה בלבד בשיבוץ השבוע למחליף (בלי הערות אישיות), "ics" = מנוי ללוח שנה בטלפון.
  * הקישור מוצג פעם אחת בלבד. בשרת נשמר רק גיבוב שלו, ולכן אי אפשר לשחזר אותו אחר כך (אפשר רק לבטל וליצור חדש).
  */
-export function LinkCreator({ kind, onCreated }: { kind: "week" | "ics"; onCreated?: () => void }) {
+export function LinkCreator({ kind, onCreated }: { kind: "week" | "ics" | "parents"; onCreated?: () => void }) {
   const { token } = useAuth();
   const toast = useToast();
   const [label, setLabel] = useState("");
+  const [note, setNote] = useState("");
   const [made, setMade] = useState<Created | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,9 +34,10 @@ export function LinkCreator({ kind, onCreated }: { kind: "week" | "ics"; onCreat
     setBusy(true);
     setErr("");
     try {
-      const r = await api<Created>("/api/me/cal-links", { method: "POST", token, body: { kind, ...(label.trim() ? { label: label.trim() } : {}) } });
+      const r = await api<Created>("/api/me/cal-links", { method: "POST", token, body: { kind, ...(label.trim() ? { label: label.trim() } : {}), ...(kind === "parents" && note.trim() ? { note: note.trim() } : {}) } });
       setMade(r);
       setLabel("");
+      setNote("");
       onCreated?.();
     } catch (e) {
       setErr(errorMessage(e));
@@ -56,11 +58,16 @@ export function LinkCreator({ kind, onCreated }: { kind: "week" | "ics"; onCreat
   return (
     <div className="cal76-link-creator">
       <div className="inline-form">
-        <Field label={kind === "week" ? "שם לקישור (למשל: למחליף של יום שני)" : "שם למנוי (למשל: הטלפון שלי)"} htmlFor={id}>
+        <Field label={kind === "week" ? "שם לקישור (למשל: למחליף של יום שני)" : kind === "parents" ? "כותרת להורים (למשל: הורי כיתה ו')" : "שם למנוי (למשל: הטלפון שלי)"} htmlFor={id}>
           <input id={id} value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} />
         </Field>
+        {kind === "parents" && (
+          <Field label="הודעה קצרה להורים (לא חובה, בלי טלפונים או קישורים)" htmlFor={`${id}-note`}>
+            <textarea id={`${id}-note`} value={note} maxLength={400} rows={3} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        )}
         <button type="button" className="btn btn-primary" onClick={create} disabled={busy}>
-          {busy ? "יוצר..." : kind === "week" ? "יצירת קישור צפייה בלבד" : "יצירת קישור מנוי"}
+          {busy ? "יוצר..." : kind === "week" ? "יצירת קישור צפייה בלבד" : kind === "parents" ? "יצירת קישור להורים" : "יצירת קישור מנוי"}
         </button>
       </div>
       {err && (
@@ -96,7 +103,9 @@ export function LinkCreator({ kind, onCreated }: { kind: "week" | "ics"; onCreat
             )}
           </p>
           <p className="hint">
-            {made.kind === "week"
+            {made.kind === "parents"
+              ? `כל מי שיש לו את הקישור רואה את לוח השבוע בלבד: יום, שעה, משך, קבוצה ומקום. בלי שם המדריך, בלי ציוד פנימי ובלי הערות, ואין בו שמות של חניכים. אפשר לשלוח אותו בקבוצת ההורים. תוקף: ${made.expiresAt ? `עד ${fmtDate(made.expiresAt)}` : "ללא הגבלה"}. אפשר לבטל בכל רגע.`
+              : made.kind === "week"
               ? `כל מי שיש לו את הקישור רואה את שיבוץ השבוע בלבד (שמות הפעולות, שעות, חדרים וציוד), בלי הערות אישיות. תוקף: ${made.expiresAt ? `עד ${fmtDate(made.expiresAt)}` : "ללא הגבלה"}. אפשר לבטל בכל רגע.`
               : "היומן מתעדכן אוטומטית (כל כמה שעות, לפי האפליקציה). אפשר לבטל בכל רגע, ואז המנוי ייעצר."}
           </p>
@@ -144,11 +153,11 @@ export function LinkList({ refreshKey = 0 }: { refreshKey?: number }) {
           {active.map((l) => (
             <li key={l.id}>
               <span>
-                <strong>{l.label || (l.kind === "week" ? "קישור צפייה בשבוע" : "מנוי ללוח שנה")}</strong> · {l.kind === "week" ? "צפייה בלבד" : "מנוי יומן"} · נוצר {fmtDate(l.createdAt)}
+                <strong>{l.label || (l.kind === "week" ? "קישור צפייה בשבוע" : l.kind === "parents" ? "לוח הורים" : "מנוי ללוח שנה")}</strong> · {l.kind === "week" ? "צפייה בלבד" : l.kind === "parents" ? "לוח הורים" : "מנוי יומן"} · נוצר {fmtDate(l.createdAt)}
                 {l.expiresAt ? ` · פג ב-${fmtDate(l.expiresAt)}` : ""}
                 {l.lastUsedAt ? ` · שימוש אחרון ${fmtDate(l.lastUsedAt)}` : " · עוד לא נפתח"}
               </span>
-              <button type="button" className="btn btn-small btn-danger" onClick={() => revoke(l)} aria-label={`ביטול הקישור ${l.label || (l.kind === "week" ? "צפייה בשבוע" : "מנוי יומן")}`}>
+              <button type="button" className="btn btn-small btn-danger" onClick={() => revoke(l)} aria-label={`ביטול הקישור ${l.label || (l.kind === "week" ? "צפייה בשבוע" : l.kind === "parents" ? "לוח הורים" : "מנוי יומן")}`}>
                 ביטול
               </button>
             </li>

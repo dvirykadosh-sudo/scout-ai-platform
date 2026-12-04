@@ -99,7 +99,7 @@ erDiagram
 ### cal (5)
 
 - `cal_blocks`: id*, user_id, date_from, date_to, label, kind, created_by, created_at · קשרים: user_id→users
-- `cal_links`: id*, user_id, kind, token_hash, label, created_at, expires_at, revoked_at, last_used_at · קשרים: user_id→users
+- `cal_links`: id*, user_id, kind, token_hash, label, created_at, expires_at, revoked_at, last_used_at, note · קשרים: user_id→users
 - `cal_notes`: id*, user_id, date, text, created_at · קשרים: user_id→users
 - `cal_prefs`: user_id*, remind24, wa24, updated_at · קשרים: user_id→users
 - `cal_targets`: user_id*, dim*, key*, target · קשרים: user_id→users
