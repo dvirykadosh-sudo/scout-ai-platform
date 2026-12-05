@@ -82,13 +82,18 @@ export function SurveyForm({ onDone }: { onDone?: () => void }) {
   const toast = useToast();
   const [f, setF] = useState({ ease: 0, missing: "", wouldUse: true });
   const [saved, setSaved] = useState(false);
+  const [easeErr, setEaseErr] = useState(""); // שלב 148: הודעה ליד הציון, מקושרת אליו, והמיקוד עובר אליו
   useEffect(() => {
     if (!token) return;
     api<{ ease: number; missing: string; wouldUse: boolean } | null>("/api/me/survey", { token }).then((s) => { if (s) { setF(s); setSaved(true); } }).catch(() => {});
   }, [token]);
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!f.ease) return toast("בחרו ציון בין 1 ל-5", { kind: "error" });
+    if (!f.ease) {
+      setEaseErr("בחרו ציון בין 1 ל-5");
+      document.getElementById("sv-ease-1")?.focus();
+      return;
+    }
     try {
       await api("/api/me/survey", { method: "POST", token, body: f });
       setSaved(true);
@@ -105,10 +110,26 @@ export function SurveyForm({ onDone }: { onDone?: () => void }) {
         <legend>כמה קל היה להשתמש באתר? (1 קשה, 5 קל מאוד)</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className="check">
-            <input type="radio" name="ease" checked={f.ease === n} onChange={() => setF({ ...f, ease: n })} />
+            <input
+              id={`sv-ease-${n}`}
+              type="radio"
+              name="ease"
+              checked={f.ease === n}
+              onChange={() => {
+                setF({ ...f, ease: n });
+                setEaseErr("");
+              }}
+              aria-invalid={easeErr ? true : undefined}
+              aria-describedby={easeErr ? "sv-ease-err" : undefined}
+            />
             <span>{n}</span>
           </label>
         ))}
+        {easeErr && (
+          <p className="error-text" id="sv-ease-err" role="alert">
+            {easeErr}
+          </p>
+        )}
       </fieldset>
       <Field label="מה הכי חסר לכם?" htmlFor="sv-missing">
         <textarea id="sv-missing" rows={3} maxLength={600} value={f.missing} onChange={(e) => setF({ ...f, missing: e.target.value })} />

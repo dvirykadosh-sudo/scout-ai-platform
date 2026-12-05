@@ -4,6 +4,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { timeMeter, type MeterLevel } from "@/lib/write75";
 import { KIND_LABEL, type Block } from "./WriteParts";
+import { useReturnFocus } from "./ui";
 
 const LEVEL_TEXT: Record<MeterLevel, string> = { empty: "טרם חולקו דקות", ok: "בתוך התכנון", near: "קרוב לתכנון", over: "חריגה מהתכנון", under: "חסר זמן בתכנון" };
 
@@ -51,6 +52,7 @@ interface FocusProps {
  * Esc יוצא. Alt+PageUp/PageDown עוברים בין שלבים, Ctrl+Z מבטל בשלב.
  */
 export function FocusMode({ block, index, total, blocks, planned, statusText, words, canUndo, locked, onChange, onPrev, onNext, onUndo, onHelp, onExit }: FocusProps) {
+  useReturnFocus(); // שלב 148: בסגירה המיקוד חוזר למי שפתח את המסך המלא
   const root = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [quiet, setQuiet] = useState(false);

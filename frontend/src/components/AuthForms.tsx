@@ -36,6 +36,18 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
   const [twofaMethods, setTwofaMethods] = useState<{ totp: boolean; email: boolean } | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
+  // שלב 148: שדות שהבדיקה בצד הלקוח מצאה חסרים. מסומנים aria-invalid ומקושרים להודעה, והמיקוד עובר לראשון (כמו באשף היצירה)
+  const [bad, setBad] = useState<string[]>([]);
+  const flag = (ids: string[], msg: string) => {
+    setError(msg);
+    setBad(ids);
+    document.getElementById(ids[0])?.focus();
+  };
+  const mark = (id: string) => (bad.includes(id) ? { "aria-invalid": true as const, "aria-describedby": "login-err" } : {});
+  const edit = (id: string, set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    set(e.target.value);
+    setBad((b) => (b.includes(id) ? b.filter((x) => x !== id) : b));
+  };
 
   useEffect(() => {
     api<Options>("/api/auth/options")
@@ -93,6 +105,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError("");
+    setBad([]);
     try {
       await fn();
     } catch (err) {
@@ -103,11 +116,13 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return; // הכפתור לא נחסם (disabled) בזמן הבקשה, כדי שהמיקוד של מי שמשתמש במקלדת לא יאבד. לכן כאן מונעים שליחה כפולה
     if (mode === "password") {
-      if (!username.trim() || !password) return setError("יש למלא שם משתמש, מייל או טלפון, וסיסמה");
-      if (captcha && !captchaAnswer.trim()) return setError("יש לענות על שאלת האבטחה");
+      if (!username.trim() || !password) return flag([!username.trim() && "login-user", !password && "login-pass"].filter((x): x is string => !!x), "יש למלא שם משתמש, מייל או טלפון, וסיסמה");
+      if (captcha && !captchaAnswer.trim()) return flag(["login-captcha"], "יש לענות על שאלת האבטחה");
       setBusy(true);
       setError("");
+      setBad([]);
       return api<LoginReply>("/api/auth/login", {
         method: "POST",
         body: { username: username.trim(), password, ...(captcha ? { captchaToken: captcha.token, captchaAnswer: captchaAnswer.trim() } : {}) },
@@ -129,11 +144,11 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
         .finally(() => setBusy(false));
     }
     if (mode === "twofa") {
-      if (code.trim().length < 4) return setError("יש להזין את הקוד");
+      if (code.trim().length < 4) return flag(["login-2fa"], "יש להזין את הקוד");
       return run(async () => accept(await api<LoginReply>("/api/auth/2fa", { method: "POST", body: { challenge, code: code.trim() } })));
     }
     if (mode === "magic") {
-      if (!username.trim()) return setError("יש להזין כתובת מייל");
+      if (!username.trim()) return flag(["login-magic"], "יש להזין כתובת מייל");
       return run(async () => {
         const r = await api<{ message: string; devToken?: string }>("/api/auth/magic/request", { method: "POST", body: { email: username.trim() } });
         setInfo(r.message);
@@ -141,7 +156,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
       });
     }
     if (!forgotSent) {
-      if (!username.trim()) return setError("יש להזין שם משתמש, מייל או טלפון");
+      if (!username.trim()) return flag(["forgot-id"], "יש להזין שם משתמש, מייל או טלפון");
       return run(async () => {
         const r = await api<{ message: string; devCode?: string }>("/api/auth/forgot", { method: "POST", body: { identifier: username.trim() } });
         setInfo(r.message);
@@ -149,7 +164,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
         if (r.devCode) setDevHint(`מצב פיתוח: הקוד הוא ${r.devCode}`);
       });
     }
-    if (fNew.length < 8) return setError("הסיסמה החדשה חייבת להכיל לפחות 8 תווים");
+    if (fNew.length < 8) return flag(["forgot-new"], "הסיסמה החדשה חייבת להכיל לפחות 8 תווים");
     return run(async () => {
       await api("/api/auth/reset", { method: "POST", body: { identifier: username.trim(), code: code.trim(), newPassword: fNew } });
       setMode("password");
@@ -164,6 +179,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
   const go = (m: Mode) => {
     setMode(m);
     setError("");
+    setBad([]);
     setInfo("");
     setDevHint("");
     setForgotSent(false);
@@ -178,7 +194,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
       </h2>
       {hint && mode === "password" && <p className="hint">{hint}</p>}
       {error && (
-        <p className="error-box" role="alert">
+        <p className="error-box" role="alert" id="login-err">
           {error}
         </p>
       )}
@@ -196,14 +212,14 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
       {mode === "password" && (
         <>
           <Field label="שם משתמש, מייל או טלפון" htmlFor="login-user">
-            <input id="login-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+            <input id="login-user" value={username} onChange={edit("login-user", setUsername)} autoComplete="username" {...mark("login-user")} />
           </Field>
           <Field label="סיסמה" htmlFor="login-pass">
-            <input id="login-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <input id="login-pass" type="password" value={password} onChange={edit("login-pass", setPassword)} autoComplete="current-password" {...mark("login-pass")} />
           </Field>
           {captcha && (
             <Field label={`שאלת אבטחה: ${captcha.question}`} htmlFor="login-captcha" hint="הוגדרה אחרי כמה ניסיונות כושלים, כדי להגן על החשבון">
-              <input id="login-captcha" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(e.target.value)} inputMode="numeric" autoComplete="off" dir="ltr" />
+              <input id="login-captcha" value={captchaAnswer} onChange={edit("login-captcha", setCaptchaAnswer)} inputMode="numeric" autoComplete="off" dir="ltr" {...mark("login-captcha")} />
             </Field>
           )}
         </>
@@ -214,7 +230,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
             <>
               <p role="status">{emailSent ? "שלחנו קוד בן 6 ספרות למייל שלכם. הוא תקף ל-10 דקות." : "שולחים קוד למייל..."}</p>
               <Field label="קוד מהמייל" htmlFor="login-2fa" hint="אם אין לכם גישה למייל, אפשר להזין קוד גיבוי">
-                <input id="login-2fa" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="numeric" dir="ltr" autoFocus />
+                <input id="login-2fa" value={code} onChange={edit("login-2fa", setCode)} {...mark("login-2fa")} autoComplete="one-time-code" inputMode="numeric" dir="ltr" autoFocus />
               </Field>
               <button type="button" className="btn btn-small" disabled={emailBusy} onClick={() => requestEmailCode(challenge)}>
                 {emailBusy ? "שולח..." : "שליחת קוד חדש"}
@@ -224,7 +240,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
             <>
               <p>פתחו את אפליקציית האימות והזינו את הקוד בן 6 הספרות, או בקשו קוד למייל. אפשר גם להזין קוד גיבוי.</p>
               <Field label="קוד אימות" htmlFor="login-2fa">
-                <input id="login-2fa" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="text" dir="ltr" autoFocus />
+                <input id="login-2fa" value={code} onChange={edit("login-2fa", setCode)} {...mark("login-2fa")} autoComplete="one-time-code" inputMode="text" dir="ltr" autoFocus />
               </Field>
               <button type="button" className="btn btn-small" disabled={emailBusy} onClick={() => requestEmailCode(challenge)}>
                 {emailBusy ? "שולח..." : emailSent ? "שליחת קוד חדש למייל" : "שליחת קוד למייל במקום"}
@@ -234,7 +250,7 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
             <>
               <p>פתחו את אפליקציית האימות והזינו את הקוד בן 6 הספרות. אם אין לכם גישה לאפליקציה, אפשר להזין קוד גיבוי.</p>
               <Field label="קוד אימות" htmlFor="login-2fa">
-                <input id="login-2fa" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="text" dir="ltr" autoFocus />
+                <input id="login-2fa" value={code} onChange={edit("login-2fa", setCode)} {...mark("login-2fa")} autoComplete="one-time-code" inputMode="text" dir="ltr" autoFocus />
               </Field>
             </>
           )}
@@ -243,14 +259,14 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
 
       {mode === "magic" && (
         <Field label="כתובת המייל" htmlFor="login-magic" hint="נשלח אליה קישור כניסה אם המייל מאומת בחשבון">
-          <input id="login-magic" type="email" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="email" dir="ltr" />
+          <input id="login-magic" type="email" value={username} onChange={edit("login-magic", setUsername)} autoComplete="email" dir="ltr" {...mark("login-magic")} />
         </Field>
       )}
       {mode === "forgot" && (
         <>
           {opts && !canSend && <p className="warn-box">שליחת קודים לא מוגדרת באתר הזה עדיין. פנו למנהל המערכת שיאפס לכם את הסיסמה.</p>}
           <Field label="שם משתמש, מייל או טלפון" htmlFor="forgot-id" hint="הקוד נשלח למייל או לטלפון המאומתים בחשבון">
-            <input id="forgot-id" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" disabled={forgotSent} />
+            <input id="forgot-id" value={username} onChange={edit("forgot-id", setUsername)} autoComplete="username" disabled={forgotSent} {...mark("forgot-id")} />
           </Field>
           {forgotSent && (
             <>
@@ -258,14 +274,14 @@ export function LoginForm({ title = "התחברות", hint, onDone }: { title?: 
                 <input id="forgot-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="numeric" dir="ltr" />
               </Field>
               <Field label="סיסמה חדשה" htmlFor="forgot-new" hint="לפחות 8 תווים">
-                <input id="forgot-new" type="password" value={fNew} onChange={(e) => setFNew(e.target.value)} autoComplete="new-password" />
+                <input id="forgot-new" type="password" value={fNew} onChange={edit("forgot-new", setFNew)} autoComplete="new-password" {...mark("forgot-new")} />
               </Field>
             </>
           )}
         </>
       )}
 
-      <button type="submit" className="btn btn-primary" disabled={busy}>
+      <button type="submit" className="btn btn-primary" aria-disabled={busy || undefined}>
         {busy ? "רגע..." : mode === "password" ? "כניסה" : mode === "twofa" ? "אימות" : mode === "magic" ? "שליחת קישור" : forgotSent ? "החלפת סיסמה" : "שליחת קוד"}
       </button>
       <div className="actions">

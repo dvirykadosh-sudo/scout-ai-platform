@@ -2,10 +2,10 @@
 
 // אדמין: יומן כניסות, מבקרים, חסימות והגדרות פרטיות (רעיונות 91–98).
 import { useCallback, useEffect, useState } from "react";
-import { API_URL, api, errorMessage, fmtDate } from "@/lib/api";
+import { API_URL, ApiError, api, errorMessage, fmtDate } from "@/lib/api";
 import { effectiveStaffOf } from "@/lib/staff";
 import { useAuth, useToast } from "./Providers";
-import { Field } from "./ui";
+import { Field, useFieldFlags } from "./ui";
 
 export async function downloadCsv(path: string, name: string, token: string | null) {
   const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -359,6 +359,7 @@ export function AdminBlocks() {
   const [note, setNote] = useState("");
   const [hours, setHours] = useState("");
   const [err, setErr] = useState("");
+  const { flag, mark, clear, reset } = useFieldFlags("blk-err"); // שלב 148: סימון השדה הלא תקין והעברת מיקוד אליו
   const load = useCallback(() => {
     api<Block[]>("/api/admin/blocks", { token })
       .then(setList)
@@ -368,6 +369,15 @@ export function AdminBlocks() {
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
+    reset();
+    if (target.trim().length < 3) {
+      setErr("כתבו כתובת IP או טווח, למשל 203.0.113.0/24");
+      return flag(["blk-target"]);
+    }
+    if (hours && !(Number(hours) >= 1)) {
+      setErr("משך החסימה הוא שעה אחת לפחות");
+      return flag(["blk-hours"]);
+    }
     try {
       await api("/api/admin/blocks", { method: "POST", token, body: { target: target.trim(), note: note.trim() || undefined, hours: hours ? Number(hours) : undefined } });
       setTarget("");
@@ -377,6 +387,11 @@ export function AdminBlocks() {
       load();
     } catch (x) {
       setErr(errorMessage(x));
+      // שגיאה בשדה מסוים: אימות מהשרת (לפי שם השדה), או כתובת לא תקינה, שלנו או שכבר חסומה (שגיאות בשדה הכתובת). מסמנים ומעבירים מיקוד
+      const byName: Record<string, string> = { target: "blk-target", note: "blk-note", hours: "blk-hours" };
+      const ids = x instanceof ApiError && x.fields ? Object.keys(x.fields).flatMap((k) => (byName[k] ? [byName[k]] : [])) : [];
+      if (x instanceof ApiError && ["BAD_IP", "SELF_BLOCK", "EXISTS"].includes(x.code)) ids.push("blk-target");
+      if (ids.length) flag(ids);
     }
   };
   const remove = async (b: Block) => {
@@ -395,19 +410,48 @@ export function AdminBlocks() {
       </h2>
       <p className="hint">כתובת חסומה לא מגיעה לאתר בכלל. אפשר לחסום כתובת בודדת או טווח כמו 203.0.113.0/24. לא ניתן לחסום את הכתובת שלכם.</p>
       {err && (
-        <p className="error-box" role="alert">
+        <p className="error-box" role="alert" id="blk-err">
           {err}
         </p>
       )}
       <form className="assist-settings" onSubmit={add} noValidate>
         <Field label="כתובת או טווח" htmlFor="blk-target">
-          <input id="blk-target" dir="ltr" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <input
+            id="blk-target"
+            dir="ltr"
+            value={target}
+            onChange={(e) => {
+              setTarget(e.target.value);
+              clear("blk-target");
+            }}
+            {...mark("blk-target")}
+          />
         </Field>
         <Field label="הערה" htmlFor="blk-note">
-          <input id="blk-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
+          <input
+            id="blk-note"
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              clear("blk-note");
+            }}
+            maxLength={120}
+            {...mark("blk-note")}
+          />
         </Field>
         <Field label="למשך (שעות, ריק = ללא הגבלה)" htmlFor="blk-hours">
-          <input id="blk-hours" type="number" min={1} dir="ltr" value={hours} onChange={(e) => setHours(e.target.value)} />
+          <input
+            id="blk-hours"
+            type="number"
+            min={1}
+            dir="ltr"
+            value={hours}
+            onChange={(e) => {
+              setHours(e.target.value);
+              clear("blk-hours");
+            }}
+            {...mark("blk-hours")}
+          />
         </Field>
         <button type="submit" className="btn btn-primary">חסימה</button>
       </form>
@@ -448,6 +492,7 @@ export function AdminSecuritySettings() {
   const toast = useToast();
   const [s, setS] = useState<Settings | null>(null);
   const [err, setErr] = useState("");
+  const { flag, mark, clear, reset } = useFieldFlags("set-err"); // שלב 148
   const canEdit = effectiveStaffOf(user?.staffRole) === "SUPER";
   useEffect(() => {
     api<Settings>("/api/admin/security/settings", { token })
@@ -459,6 +504,16 @@ export function AdminSecuritySettings() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
+    reset();
+    // שלב 148: בודקים טווחים לפני השליחה ואומרים בדיוק איזה שדה לתקן (השרת מחזיר הודעה כללית בלבד)
+    const bad: [string, string][] = [];
+    if (s.ipRetentionDays < 7 || s.ipRetentionDays > 365) bad.push(["set-ret", "שמירת יומן כניסות: בין 7 ל-365 ימים"]);
+    if (s.passwordMaxAgeDays < 0 || s.passwordMaxAgeDays > 730) bad.push(["set-age", "תוקף סיסמה: בין 0 ל-730 ימים"]);
+    if (!(s.autoBlockAfter === 0 || (s.autoBlockAfter >= 5 && s.autoBlockAfter <= 1000))) bad.push(["set-auto", "חסימה אוטומטית: 0 לכיבוי, או בין 5 ל-1000 כשלונות"]);
+    if (bad.length) {
+      setErr(bad.map((b) => b[1]).join(". "));
+      return flag(bad.map((b) => b[0]));
+    }
     try {
       const { ipRetentionDays, visitorIpMode, strictPasswords, passwordMaxAgeDays, autoBlockAfter } = s;
       setS(await api<Settings>("/api/admin/security/settings", { method: "PUT", token, body: { ipRetentionDays, visitorIpMode, strictPasswords, passwordMaxAgeDays, autoBlockAfter } }));
@@ -482,13 +537,26 @@ export function AdminSecuritySettings() {
       </h2>
       {!canEdit && <p className="hint">רק אדמין ראשי יכול לשנות את ההגדרות. אפשר לצפות בהן.</p>}
       {err && (
-        <p className="error-box" role="alert">
+        <p className="error-box" role="alert" id="set-err">
           {err}
         </p>
       )}
       <form className="assist-settings" onSubmit={save} noValidate>
         <Field label="שמירת יומן כניסות (ימים)" htmlFor="set-ret" hint="7 עד 365. אחרי התקופה הרשומות נמחקות אוטומטית">
-          <input id="set-ret" type="number" min={7} max={365} dir="ltr" disabled={!canEdit} value={s.ipRetentionDays} onChange={(e) => num("ipRetentionDays", e.target.value)} />
+          <input
+            id="set-ret"
+            type="number"
+            min={7}
+            max={365}
+            dir="ltr"
+            disabled={!canEdit}
+            value={s.ipRetentionDays}
+            onChange={(e) => {
+              num("ipRetentionDays", e.target.value);
+              clear("set-ret");
+            }}
+            {...mark("set-ret")}
+          />
         </Field>
         <Field label="אופן שמירת כתובות IP של מבקרים" htmlFor="set-mode" hint="גיבוב לא מאפשר לשחזר את הכתובת, אבל גם לא לחסום לפי הכתובת מהיומן">
           <select id="set-mode" disabled={!canEdit} value={s.visitorIpMode} onChange={(e) => setS({ ...s, visitorIpMode: e.target.value as Settings["visitorIpMode"] })}>
@@ -503,10 +571,36 @@ export function AdminSecuritySettings() {
           </select>
         </Field>
         <Field label="תוקף סיסמה (ימים, 0 = ללא הגבלה)" htmlFor="set-age">
-          <input id="set-age" type="number" min={0} max={730} dir="ltr" disabled={!canEdit} value={s.passwordMaxAgeDays} onChange={(e) => num("passwordMaxAgeDays", e.target.value)} />
+          <input
+            id="set-age"
+            type="number"
+            min={0}
+            max={730}
+            dir="ltr"
+            disabled={!canEdit}
+            value={s.passwordMaxAgeDays}
+            onChange={(e) => {
+              num("passwordMaxAgeDays", e.target.value);
+              clear("set-age");
+            }}
+            {...mark("set-age")}
+          />
         </Field>
         <Field label="חסימה אוטומטית אחרי כשלונות כניסה מאותה כתובת (0 = כבוי)" htmlFor="set-auto" hint="לפחות 5. זהירות: רשת משותפת כמו בית ספר עלולה להיחסם כולה">
-          <input id="set-auto" type="number" min={0} max={1000} dir="ltr" disabled={!canEdit} value={s.autoBlockAfter} onChange={(e) => num("autoBlockAfter", e.target.value)} />
+          <input
+            id="set-auto"
+            type="number"
+            min={0}
+            max={1000}
+            dir="ltr"
+            disabled={!canEdit}
+            value={s.autoBlockAfter}
+            onChange={(e) => {
+              num("autoBlockAfter", e.target.value);
+              clear("set-auto");
+            }}
+            {...mark("set-auto")}
+          />
         </Field>
         {canEdit && <button type="submit" className="btn btn-primary">שמירת הגדרות</button>}
       </form>

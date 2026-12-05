@@ -9,6 +9,7 @@ import { GlassSidebar } from "./GlassSidebar";
 import { FloatingDock } from "./FloatingDock";
 import dynamic from "next/dynamic";
 import { setPrefs, usePrefs } from "./shell-prefs";
+import { installFocusRescue } from "@/lib/focus148";
 
 // שלב 89: אנימציות ה-hover של הסרגל והדוק עברו ל-CSS, ו-framer-motion כבר לא נטען בכל עמוד (כ-33KB פחות).
 // שלב 89: חלון ההגדרות נטען רק בפתיחה הראשונה
@@ -43,6 +44,9 @@ export function SiteShell() {
   }, [active, prefs.collapsed, prefs.dock]);
 
   useEffect(() => setMenu(false), [pathname]);
+
+  // שלב 148: כפתור שליחה שנחסם בזמן בקשה לא משאיר את מי שמנווט במקלדת בלי מיקוד
+  useEffect(() => installFocusRescue(), []);
 
   useEffect(() => {
     const open = () => setSheet(true);

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL, api, errorMessage, fmtDate } from "@/lib/api";
 import { useToast } from "./Providers";
-import { Field, Modal, Skeleton } from "./ui";
+import { Field, Modal, Skeleton, useReturnFocus } from "./ui";
 import { VisitorComments } from "./WriteMore3";
 import { KIND_LABEL, Md, type Block, type Kind, type Snap } from "./WriteParts";
 
@@ -275,6 +275,7 @@ const fmt = (s: number) => `${String(Math.floor(Math.abs(s) / 60)).padStart(2, "
 
 /** 147: מצב הרצה. עוברים שלב אחרי שלב עם טיימר, בלי עורך ובלי הסחות. */
 export function RunMode({ snap, onClose }: { snap: Snap; onClose: () => void }) {
+  useReturnFocus(); // שלב 148: בסגירה המיקוד חוזר לכפתור שפתח את מצב ההרצה
   const [i, setI] = useState(0);
   const [left, setLeft] = useState((snap.blocks[0]?.minutes ?? 0) * 60);
   const [running, setRunning] = useState(false);

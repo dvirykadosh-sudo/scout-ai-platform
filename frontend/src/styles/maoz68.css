@@ -131,9 +131,9 @@ html.hc .field-walkie { border-color: #ffeb00; }
 html.saver .maoz-wave i, html.saver .maoz-ptt { animation: none !important; transition: none !important; }
 
 /* ───── תצוגה בהירה ───── */
-html.light .maoz-reply, html.light [data-panel="light"] .maoz-reply { background: #fbfaff; border-color: #cfc8e2; }
-html.light .maoz-log { background: #faf8ff; border-color: #cfc8e2; }
-html.light .maoz-line.is-kid { background: #fff; border-color: #d9d4e6; }
-html.light .maoz-type input, html.light .maoz-compose textarea { background: #fff; border-color: #a9a2c0; }
+html.light:not(.hc) .maoz-reply, html.light:not(.hc) [data-panel="light"] .maoz-reply { background: #fbfaff; border-color: #cfc8e2; }
+html.light:not(.hc) .maoz-log { background: #faf8ff; border-color: #cfc8e2; }
+html.light:not(.hc) .maoz-line.is-kid { background: #fff; border-color: #d9d4e6; }
+html.light:not(.hc) .maoz-type input, html.light:not(.hc) .maoz-compose textarea { background: #fff; border-color: #a9a2c0; }
 
 @media print { .maoz-lab, .field-walkie { display: none !important; } }

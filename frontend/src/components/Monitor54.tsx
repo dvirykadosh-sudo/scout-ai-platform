@@ -142,10 +142,19 @@ export function SiteMonitor() {
   // שלב 86 (WCAG 2.2.1): כשהאזהרה מופיעה היא מוכרזת והמיקוד עובר לכפתור ההארכה
   const extendBtn = useRef<HTMLButtonElement>(null);
   const wasWarn = useRef(false);
+  const beforeWarn = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (warn && !wasWarn.current) {
       announce("ההתחברות תפוג בעוד כמה דקות. אפשר להאריך אותה.", true);
+      // שלב 148: זוכרים איפה המשתמש היה (למשל בתוך מסמך), כדי להחזיר אותו לשם כשהאזהרה נסגרת
+      const a = document.activeElement;
+      beforeWarn.current = a instanceof HTMLElement && a !== document.body ? a : null;
       extendBtn.current?.focus();
+    } else if (!warn && wasWarn.current) {
+      const back = beforeWarn.current;
+      const a = document.activeElement;
+      beforeWarn.current = null;
+      if (back?.isConnected && (!a || a === document.body)) back.focus({ preventScroll: true });
     }
     wasWarn.current = warn;
   }, [warn]);

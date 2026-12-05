@@ -65,9 +65,9 @@ html.hc .eg-dots i { background: #fff; }
 
 /* תצוגה בהירה: רקעים נקיים במקום גוון אפור שקוף */
 .eg-msg, .eg-card { box-shadow: none; }
-html.light .eg-msg.is-eagle { background: #fff; border-color: #d9d4e6; }
-html.light .eg-card { background: #faf8ff; border-color: #cfc8e2; }
-html.light .lux-mascot-panel .eg-input.eg-input { background: #fff; border-color: #a9a2c0; }
+html.light:not(.hc) .eg-msg.is-eagle { background: #fff; border-color: #d9d4e6; }
+html.light:not(.hc) .eg-card { background: #faf8ff; border-color: #cfc8e2; }
+html.light:not(.hc) .lux-mascot-panel .eg-input.eg-input { background: #fff; border-color: #a9a2c0; }
 
 /* שלב 62ב: רשימות להעתקה וכפתורי פעולה */
 .eg-items { margin: 8px 0 0; padding-inline-start: 1.3em; display: grid; gap: 6px; line-height: 1.55; font-size: 0.93rem; }

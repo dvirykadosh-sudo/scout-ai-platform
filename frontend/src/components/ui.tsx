@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 export function Field({
   label,
@@ -45,6 +45,39 @@ export function Field({
   );
 }
 
+/**
+ * שלב 148: סימון שדות לא תקינים בטופס שההודעה שלו מוצגת במקום אחד (למשל תיבת שגיאה מעל הטופס).
+ * `flag(ids)` מסמן את השדות ומעביר מיקוד לראשון, `mark(id)` מחזיר לשדה aria-invalid וקישור להודעה (`errId`),
+ * `clear(id)` מנקה את הסימון כשהמשתמש מתחיל לתקן, `reset()` מנקה הכול (בתחילת שליחה חדשה).
+ */
+export function useFieldFlags(errId: string) {
+  const [bad, setBad] = useState<string[]>([]);
+  const flag = useCallback((ids: string[]) => {
+    setBad(ids);
+    document.getElementById(ids[0])?.focus();
+  }, []);
+  const mark = (id: string) => (bad.includes(id) ? { "aria-invalid": true as const, "aria-describedby": errId } : {});
+  const clear = (id: string) => setBad((b) => (b.includes(id) ? b.filter((x) => x !== id) : b));
+  const reset = useCallback(() => setBad([]), []);
+  return { flag, mark, clear, reset };
+}
+
+/**
+ * שלב 148: שכבה שמחליפה את המסך ואינה Modal (מצב כתיבה במסך מלא, מצב הרצה) מחזירה בסגירה את המיקוד למי שפתח אותה.
+ * קוראים לו בראש רכיב השכבה: הזיכרון נלקח ברינדור הראשון, לפני שהמיקוד עובר פנימה, והחזרה רק אם המיקוד נעלם לגוף העמוד.
+ */
+export function useReturnFocus() {
+  const opener = useRef<HTMLElement | null>(typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  useEffect(
+    () => () => {
+      const o = opener.current;
+      const a = document.activeElement;
+      if (o?.isConnected && (!a || a === document.body)) o.focus({ preventScroll: true });
+    },
+    [],
+  );
+}
+
 export function Modal({
   open,
   onClose,
@@ -62,6 +95,17 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+
+  // שלב 148: הכפתור שפתח את החלון מקבל את המיקוד בחזרה גם כשהרכיב שמחזיק את החלון מוריד אותו מהעמוד בסגירה (כך עושים רבים: מרנדרים אותו
+  // רק כשהוא פתוח). חלון שמוסר בלי close() לא מחזיר מיקוד לבד. הרישום חייב לבוא לפני showModal, שמעביר את המיקוד פנימה.
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      const a = document.activeElement;
+      if (opener?.isConnected && (!a || a === document.body)) opener.focus({ preventScroll: true }); // מי שכבר העביר את המיקוד למקום אחר לא נדרס
+    };
+  }, [open]);
 
   useEffect(() => {
     const d = ref.current;

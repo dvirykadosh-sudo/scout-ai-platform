@@ -511,7 +511,11 @@ export function JoinPage() {
   const go = (e: React.FormEvent) => {
     e.preventDefault();
     const c = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (c.length !== 6) return setErr("הקוד הוא 6 תווים: אותיות באנגלית ומספרים");
+    if (c.length !== 6) {
+      setErr("הקוד הוא 6 תווים: אותיות באנגלית ומספרים");
+      document.getElementById("q80-code")?.focus(); // שלב 148: המיקוד עובר לשדה שצריך לתקן
+      return;
+    }
     window.location.href = `/play/${c}`;
   };
   return (
@@ -521,7 +525,13 @@ export function JoinPage() {
         <label className="q80-label" htmlFor="q80-code">
           קוד החדר (מופיע על המסך)
         </label>
-        <input id="q80-code" className="q80-input q80-code-input" dir="ltr" value={code} maxLength={7} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} aria-describedby={err ? "q80-code-err" : undefined} />
+        <input id="q80-code" className="q80-input q80-code-input" dir="ltr" value={code} maxLength={7} autoComplete="off" autoCapitalize="characters" onChange={(e) => {
+            setCode(e.target.value);
+            if (err) setErr("");
+          }}
+          aria-invalid={err ? true : undefined}
+          aria-describedby={err ? "q80-code-err" : undefined}
+        />
         {err && (
           <p id="q80-code-err" className="q80-error" role="alert">
             {err}

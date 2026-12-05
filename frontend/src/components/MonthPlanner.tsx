@@ -100,6 +100,7 @@ export function MonthPlanner() {
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState<"" | "plan" | "schedule">("");
   const [error, setError] = useState("");
+  const [startErr, setStartErr] = useState(""); // שלב 148: שגיאת התאריך ליד השדה, מקושרת אליו
   const [result, setResult] = useState<ScheduleResult | null>(null);
   const [live, setLive] = useState("");
   const head = useRef<HTMLHeadingElement>(null);
@@ -132,7 +133,11 @@ export function MonthPlanner() {
     }
   }, [choice, open]);
 
-  const needLogin = () => toast("כדי לבנות חודש ולשבץ אותו ביומן צריך להתחבר לחשבון", { kind: "error" });
+  // שלב 148: מי שלא מחובר מקבל הודעה, והמיקוד עובר לקישור ההתחברות שבעמוד (במקום להישאר על כפתור שלא יעבוד)
+  const needLogin = () => {
+    toast("כדי לבנות חודש ולשבץ אותו ביומן צריך להתחבר לחשבון", { kind: "error" });
+    document.getElementById("month-login")?.focus();
+  };
 
   // שינוי בכיתה, במספר המפגשים או בתאריכים הופך את התוכנית שנבנתה ללא נכונה
   const reset = () => {
@@ -146,9 +151,11 @@ export function MonthPlanner() {
   const build = async (variant: number) => {
     if (!user) return needLogin();
     if (!start) {
-      setError("בחרו תאריך למפגש הראשון");
+      setStartErr("בחרו תאריך למפגש הראשון");
+      document.getElementById("month-start")?.focus();
       return;
     }
+    setStartErr("");
     setBusy("plan");
     setError("");
     setResult(null);
@@ -206,7 +213,7 @@ export function MonthPlanner() {
       <p className="hint">בוחרים כיתה ותאריך, והאתר מרכיב חודש של מפגשים מהמאגר: פותחים בערך, בונים לשיא, ומכניסים את החג שחל באותו שבוע. אפשר להחליף כל פעולה לפני השיבוץ.</p>
       {ready && !user && (
         <p className="hint kit-login">
-          כדי לבנות חודש צריך <Link href="/account">להתחבר</Link>, כי התוכנית מתחשבת ביומן שלכם ובפעולות שכבר העברתם.
+          כדי לבנות חודש צריך <Link id="month-login" href="/account">להתחבר</Link>, כי התוכנית מתחשבת ביומן שלכם ובפעולות שכבר העברתם.
         </p>
       )}
 
@@ -251,7 +258,7 @@ export function MonthPlanner() {
               ))}
             </select>
           </Field>
-          <Field label="תאריך המפגש הראשון" htmlFor="month-start">
+          <Field label="תאריך המפגש הראשון" htmlFor="month-start" error={startErr}>
             <input
               id="month-start"
               type="date"
@@ -259,6 +266,7 @@ export function MonthPlanner() {
               value={start}
               onChange={(e) => {
                 setStart(e.target.value);
+                setStartErr("");
                 reset();
               }}
               required

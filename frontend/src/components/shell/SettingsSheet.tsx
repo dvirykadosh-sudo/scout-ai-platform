@@ -47,7 +47,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
-  // בפתיחה: צילום המצב הנוכחי כטיוטה
+  // בפתיחה: צילום המצב הנוכחי כטיוטה, ושמירת הכפתור שפתח כדי להחזיר אליו את המיקוד בסגירה
   useEffect(() => {
     if (!open) return;
     const cur = readAppearance(a11y, getPrefs());
@@ -55,7 +55,6 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
     setDraft(cur);
     setReviewing(false);
     opener.current = document.activeElement as HTMLElement | null;
-    window.setTimeout(() => panel.current?.focus(), 0);
     return () => opener.current?.focus?.();
     // הצילום נלקח פעם אחת בפתיחה
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,9 +62,30 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   const close = useCallback(() => onClose(), [onClose]);
 
-  // Esc סוגר, ו-Tab נשאר בתוך החלון
+  // המיקוד נכנס לחלון כשהוא באמת על המסך (אחרי שהטיוטה נקבעה). אי אפשר להעביר אותו קודם: בפעם הראשונה הקוד של החלון נטען באיחור,
+  // והחלון מצויר רק אחרי הטיוטה, ולכן ניסיון מוקדם נכשל, המיקוד נשאר מאחורי הרקע ו-Esc לא עבד (שלב 148).
+  // אם המיקוד בורח החוצה (Tab מהכפתור האחרון, לחיצה ברקע) הוא חוזר פנימה, ו-Esc סוגר גם כשהמיקוד אבד.
+  // שכבה אחרת שפתחה את עצמה בכוונה (הודעת פג תוקף, חלון dialog) לא נדחקת החוצה.
+  const shown = open && !!saved && !!draft;
+  useEffect(() => {
+    if (!shown) return;
+    panel.current?.focus();
+    const back = (e: FocusEvent) => {
+      const t = e.target;
+      if (!panel.current || !(t instanceof Element) || panel.current.contains(t) || t.closest("[role='alertdialog'], dialog[open]")) return;
+      panel.current.focus();
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    document.addEventListener("focusin", back);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("focusin", back);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [shown, close]);
+
+  // Tab נשאר בתוך החלון
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") return close();
     if (e.key !== "Tab" || !panel.current) return;
     const f = [...panel.current.querySelectorAll<HTMLElement>("button, input, [href], [tabindex]:not([tabindex='-1'])")].filter((x) => !x.hasAttribute("disabled"));
     if (!f.length) return;

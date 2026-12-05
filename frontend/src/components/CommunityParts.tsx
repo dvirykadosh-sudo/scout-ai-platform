@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, errorMessage, fmtDate } from "@/lib/api";
+import { api, errorMessage, fmtDate, hebrewFieldLines } from "@/lib/api";
 import { addDaysIso, fmtDay, todayLocal, type ScheduleItem } from "@/lib/organizer";
 import { isAdminUser, useAuth, useToast } from "./Providers";
 import { TagSuggestions } from "./Lab74";
-import { Field, Skeleton } from "./ui";
+import { Field, Skeleton, useFieldFlags } from "./ui";
 
 interface Brief {
   id: number;
@@ -165,6 +165,8 @@ export function RequestsPage() {
   const toast = useToast();
   const [items, setItems] = useState<Req[] | null>(null);
   const [text, setText] = useState("");
+  // שלב 148: שגיאה ליד השדה (מקושרת אליו) ומעבר מיקוד, במקום הודעה כללית שנעלמת
+  const [textErr, setTextErr] = useState("");
   const load = useCallback(() => {
     api<Req[]>("/api/requests", { token })
       .then(setItems)
@@ -172,13 +174,21 @@ export function RequestsPage() {
   }, [token, toast]);
   useEffect(load, [load]);
   const send = async () => {
+    const flag = (msg: string) => {
+      setTextErr(msg);
+      document.getElementById("req-text")?.focus();
+    };
+    if (text.trim().length < 5) return flag("כתבו לפחות 5 תווים");
+    setTextErr("");
     try {
       await api("/api/requests", { method: "POST", token, body: { text } });
       setText("");
       toast("הבקשה נוספה", { kind: "success" });
       load();
     } catch (e) {
-      toast(errorMessage(e), { kind: "error" });
+      const lines = hebrewFieldLines(e, 1);
+      if (lines.length) flag(lines[0]);
+      else toast(errorMessage(e), { kind: "error" });
     }
   };
   const vote = async (id: number) => {
@@ -222,8 +232,16 @@ export function RequestsPage() {
             void send();
           }}
         >
-          <Field label="איזו פעולה חסרה לכם?" htmlFor="req-text" hint="למשל: פעולה על חנוכה לשכבה ו'">
-            <input id="req-text" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} />
+          <Field label="איזו פעולה חסרה לכם?" htmlFor="req-text" hint="למשל: פעולה על חנוכה לשכבה ו'" error={textErr}>
+            <input
+              id="req-text"
+              value={text}
+              maxLength={200}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (textErr) setTextErr("");
+              }}
+            />
           </Field>
           <button type="submit" className="btn btn-primary">
             שליחת בקשה
@@ -455,6 +473,8 @@ export function AdminAnnouncements() {
   const toast = useToast();
   const [items, setItems] = useState<Ann[]>([]);
   const [text, setText] = useState("");
+  const [err, setErr] = useState(""); // שלב 148: שגיאה מעל הטופס, מקושרת לשדה, והמיקוד עובר אליו
+  const { flag, mark, clear, reset } = useFieldFlags("ann-err");
   const load = useCallback(() => {
     api<Ann[]>("/api/announcements")
       .then(setItems)
@@ -462,12 +482,22 @@ export function AdminAnnouncements() {
   }, []);
   useEffect(load, [load]);
   const add = async () => {
+    setErr("");
+    reset();
+    if (text.trim().length < 3) {
+      setErr("כתבו הודעה של 3 תווים לפחות");
+      return flag(["ann-text"]);
+    }
     try {
       await api("/api/admin/announcements", { method: "POST", token, body: { text } });
       setText("");
       load();
     } catch (e) {
-      toast(errorMessage(e), { kind: "error" });
+      const lines = hebrewFieldLines(e, 1);
+      if (lines.length) {
+        setErr(lines[0]);
+        flag(["ann-text"]);
+      } else toast(errorMessage(e), { kind: "error" });
     }
   };
   const del = async (id: number) => {
@@ -479,6 +509,11 @@ export function AdminAnnouncements() {
       <h2 id="adm-ann-title" className="section-title">
         הודעות שבט בדף הבית
       </h2>
+      {err && (
+        <p className="error-box" role="alert" id="ann-err">
+          {err}
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -486,7 +521,16 @@ export function AdminAnnouncements() {
         }}
       >
         <Field label="הודעה חדשה" htmlFor="ann-text" hint="מופיעה בדף הבית לכולם. מוצגות שלוש האחרונות.">
-          <input id="ann-text" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} />
+          <input
+            id="ann-text"
+            value={text}
+            maxLength={300}
+            onChange={(e) => {
+              setText(e.target.value);
+              clear("ann-text");
+            }}
+            {...mark("ann-text")}
+          />
         </Field>
         <button type="submit" className="btn btn-primary">
           פרסום הודעה

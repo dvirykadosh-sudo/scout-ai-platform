@@ -409,7 +409,7 @@ html.saver .lux-monthlist i, html.saver .rd-shape, html.saver .dn-seg { animatio
 html.light .wr-title, html[data-panel="light"] .wr-title { background: none; color: var(--pal-wb, #9a3412); }
 html.hc .wr-title, html.hc .wr-big { background: none; color: #ffd400; }
 .wr-big { font-size: clamp(4rem, 18vw, 6rem); line-height: 1; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, var(--pal-a, #f97316), var(--pal-b, #a78bfa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html.light .wr-big, html[data-panel="light"] .wr-big { background: none; color: var(--pal-wb, #9a3412); }
+html.light:not(.hc) .wr-big, html[data-panel="light"]:not(.hc) .wr-big { background: none; color: var(--pal-wb, #9a3412); }
 .wr-sub { font-size: 1.15rem; margin: 0; }
 .wr-mini { color: var(--muted); font-size: 0.92rem; }
 .wr-line { margin: 4px 0; font-size: 1.15rem; }

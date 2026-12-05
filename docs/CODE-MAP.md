@@ -31,7 +31,7 @@
 2. פריט תפריט ב-`components/shell/nav-config.ts`.
 3. עמוד פרטי (דורש כניסה): להוסיף ל-`PRIVATE_PATHS` ב-`lib/seo.ts`, כדי שלא ייסרק ולא ייכנס ל-sitemap.
 4. מחלקות: `btn ghost` (לא `btn-ghost`), `btn-small`, `btn-primary`. סריקת הממשק בבדיקות נכשלת על מחלקה שלא קיימת.
-5. בדיקות: `npx tsc --noEmit -p . --noUnusedLocals`, `npm run lint:client`, `node run.mjs build-prod`, וסבב e2e שמכסה את העמוד (axe, בלי גלילה אופקית ב-390px).
+5. בדיקות: `npx tsc --noEmit -p . --noUnusedLocals`, `npm run lint:client`, `node run.mjs build-prod`, וסבב e2e שמכסה את העמוד (axe, בלי גלילה אופקית ב-390px). אם בעמוד יש מה שנפתח בלחיצה (חלון, תפריט, לשונית) או טופס עם שגיאות: גם סריקת המצבים האינטראקטיביים (`e2e/e2e-round-bq.mjs`, עם `SWEEP_ONLY` לעמוד שלכם). בטופס: שדה לא תקין מסומן `aria-invalid` עם הודעה מקושרת והמיקוד עובר אליו (`error` של `Field`, או `useFieldFlags` ב-`components/ui.tsx` כשההודעה אחת מעל הטופס). כפתור שליחה שנחסם בזמן בקשה מקבל את המיקוד בחזרה לבד (`lib/focus148.ts`), ושגיאת אימות מהשרת מציגה את מה שצריך לתקן (`errorMessage` ב-`lib/api.ts`).
 
 ## להוסיף בדיקה
 

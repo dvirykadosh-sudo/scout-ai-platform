@@ -173,8 +173,25 @@ export async function extractStyleFile<T>(file: File): Promise<T> {
 /** הודעת שגיאה למשתמש. בתקלת שרת מוסיפים קוד שאפשר להעביר למנהל. */
 export const errorMessage = (e: unknown): string => {
   if (e instanceof ApiError && e.status >= 500 && e.requestId) return `${e.message} (קוד תקלה: ${e.requestId})`;
+  // שלב 148: בשגיאת אימות מוסיפים גם את מה שצריך לתקן (הודעות השדות בעברית, עד שלוש) —
+  // עד עכשיו המשתמש ראה רק "הנתונים שנשלחו אינם תקינים" בלי לדעת איזה שדה.
+  if (e instanceof ApiError && e.code === "VALIDATION") {
+    const lines = hebrewFieldLines(e);
+    if (lines.length) return `${e.message}: ${lines.join("; ")}`;
+  }
   return e instanceof Error ? e.message : "אירעה שגיאה";
 };
+
+/** הודעות שדה מהשרת שכתובות בעברית (ברירות המחדל של הספרייה באנגלית ולא יועילו לקורא), בלי כפילויות, עד `max`. */
+export function hebrewFieldLines(e: unknown, max = 3): string[] {
+  if (!(e instanceof ApiError) || !e.fields) return [];
+  const out: string[] = [];
+  for (const m of Object.values(e.fields).flat()) {
+    if (/[\u0590-\u05FF]/.test(m) && !out.includes(m)) out.push(m);
+    if (out.length >= max) break;
+  }
+  return out;
+}
 
 /** Flattens server field errors into one list of readable lines. */
 export function fieldErrorLines(e: unknown): string[] {

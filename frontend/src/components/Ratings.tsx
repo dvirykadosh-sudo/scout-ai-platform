@@ -58,7 +58,11 @@ export function Ratings({ activityId, onSummary }: { activityId: number; onSumma
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (stars < 1) return setFormErrors(["יש לבחור דירוג בין 1 ל-5 כוכבים"]);
+    if (stars < 1) {
+      setFormErrors(["יש לבחור דירוג בין 1 ל-5 כוכבים"]);
+      document.getElementById(`rt-star-${activityId}-1`)?.focus(); // שלב 148: המיקוד עובר לדירוג שחסר
+      return;
+    }
     setBusy(true);
     setFormErrors([]);
     try {
@@ -105,7 +109,7 @@ export function Ratings({ activityId, onSummary }: { activityId: number; onSumma
 
       <form className="rating-form" onSubmit={submit} noValidate aria-label="הוספת דירוג">
         {formErrors.length > 0 && (
-          <div className="error-box" role="alert">
+          <div className="error-box" role="alert" id={`rt-err-${activityId}`}>
             <ul>
               {formErrors.map((x, i) => (
                 <li key={i}>{x}</li>
@@ -118,7 +122,18 @@ export function Ratings({ activityId, onSummary }: { activityId: number; onSumma
           <div className="star-row">
             {[1, 2, 3, 4, 5].map((n) => (
               <label key={n} className={`star-radio ${stars >= n ? "on" : ""}`}>
-                <input type="radio" name={`stars-${activityId}`} value={n} checked={stars === n} onChange={() => setStars(n)} />
+                <input
+                  id={`rt-star-${activityId}-${n}`}
+                  type="radio"
+                  name={`stars-${activityId}`}
+                  value={n}
+                  checked={stars === n}
+                  onChange={() => {
+                    setStars(n);
+                    setFormErrors((x) => (x.length ? [] : x));
+                  }}
+                  {...(stars < 1 && formErrors.length ? { "aria-invalid": true, "aria-describedby": `rt-err-${activityId}` } : {})}
+                />
                 <span aria-hidden="true">★</span>
                 <span className="sr-only">{n === 1 ? "כוכב אחד" : `${n} כוכבים`}</span>
               </label>

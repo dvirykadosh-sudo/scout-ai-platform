@@ -299,11 +299,18 @@ export function AssistantPage() {
     setListening(true);
   };
   useEffect(() => () => rec.current?.stop(), []);
+  // שלב 148: מצב ריכוז מחליף את המסך, והכפתור שפתח אותו נעלם איתו. בסגירה (כפתור יציאה או Esc) המיקוד חוזר אליו, ולא לראש העמוד
+  const focusOpener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!focus) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFocus(false);
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    return () => {
+      window.removeEventListener("keydown", k);
+      const o = focusOpener.current;
+      const a = document.activeElement;
+      if (o?.isConnected && (!a || a === document.body)) o.focus({ preventScroll: true });
+    };
   }, [focus]);
 
   const exportPdf = async () => {
@@ -446,7 +453,14 @@ export function AssistantPage() {
             <button type="button" className="btn" onClick={toggleDictation} aria-pressed={listening} disabled={!speechOk} title={speechOk ? undefined : "הדפדפן לא תומך בהכתבה"}>
               {listening ? "עצירת הכתבה" : "הכתבה בקול"}
             </button>
-            <button type="button" className="btn" onClick={() => setFocus(true)}>
+            <button
+              type="button"
+              className="btn"
+              onClick={(e) => {
+                focusOpener.current = e.currentTarget;
+                setFocus(true);
+              }}
+            >
               מצב ריכוז
             </button>
             {undo !== null && (

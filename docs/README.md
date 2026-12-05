@@ -11,6 +11,7 @@
 | להגדיר שליחת מיילים | [`SMTP-SETUP.md`](../SMTP-SETUP.md) |
 | אבטחה: ממצאים ותיקונים | [`SECURITY-AUDIT.md`](../SECURITY-AUDIT.md) |
 | בדיקת נגישות עם קורא מסך | [`NVDA-CHECKLIST.md`](../NVDA-CHECKLIST.md) |
+| בדיקת נגישות אוטומטית של מה שנפתח בלחיצה ושל טפסים (חלונות, תפריטים, שגיאות, מקלדת) | [`e2e/README.md`](../e2e/README.md), סריקת המצבים האינטראקטיביים |
 | פיילוט עם שבט | [`PILOT-KIT.md`](../PILOT-KIT.md) |
 | מפרט הבנייה המקורי | [`BUILD_SPEC.md`](../BUILD_SPEC.md) |
 | לדעת אם אפשר לשחזר מהגיבוי (תרגיל שחזור שבועי, כרטיס מצב הנתונים) | [`RESTORE-DRILL.md`](RESTORE-DRILL.md) |
