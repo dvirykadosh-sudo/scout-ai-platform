@@ -8,6 +8,7 @@
 - [ ] `node tools/secret-scan/scan.mjs` מדווח "לא נמצאו סודות"
 - [ ] `node tools/docs/env-table.mjs --check` (אם נוסף משתנה סביבה, מתועד ב-`tools/docs/env-notes.json`)
 - [ ] `npm audit` ב-`backend` וב-`frontend` בלי פגיעות חמורה
+- [ ] נוספה יכולת שמדריך רואה? פריט ב-`WHATS_NEW` (`frontend/src/components/WriteFinal.tsx`) עם `LATEST_VERSION` זהה (`p89/Small.tsx`), עזרה בעמוד (`frontend/src/lib/help96.ts`) וסעיף ב-[`USER-GUIDE.md`](USER-GUIDE.md). `stage149.test.js` בודק שכל מספר ושם כפתור בטקסטים האלה אמיתיים, ונכשל אם "מה חדש" מפגר ביותר מ-25 שלבים אחרי היומן
 
 **דפדפן** (כשהשתנה משהו שמשתמשים רואים)
 - [ ] סבב e2e רלוונטי עבר (`e2e/ROUNDS.md`): axe וללא גלילה אופקית ב-390px

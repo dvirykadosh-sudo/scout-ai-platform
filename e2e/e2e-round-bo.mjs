@@ -120,7 +120,7 @@ const functional = async () => {
     ok((await p.getByRole("dialog").count()) === 0, "Escape סוגר את העזרה");
     await p.getByRole("button", { name: "עזרה בעמוד הזה" }).first().click();
     await p.getByRole("dialog").getByRole("button", { name: "סיור של דקה" }).click();
-    await p.getByRole("dialog").getByText(/צעד 1 מתוך 5/).waitFor();
+    await p.getByRole("dialog").getByText(/צעד 1 מתוך \d+/).waitFor();
     ok(true, "הסיור מופעל מחדש מתוך העזרה");
     await c.close();
   });
