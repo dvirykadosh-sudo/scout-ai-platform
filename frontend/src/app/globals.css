@@ -1063,7 +1063,8 @@ dialog.modal::backdrop {
 }
 .toast-error {
   border-color: var(--danger);
-  background: #3a0f27;
+  /* שלב 150: היה רקע כהה קבוע, ובערכת נושא בהירה הטקסט הכהה נעלם עליו (ניגודיות 1.1) */
+  background: color-mix(in srgb, var(--danger) 16%, var(--panel));
 }
 html.hc .toast,
 html.hc .toast-error {
@@ -1620,6 +1621,11 @@ html.hc .chip-x { color: #ffd400; }
 }
 .plain-list { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .5rem; }
 .plain-list li { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; border: 1px solid var(--line, rgba(255,255,255,.2)); border-radius: 10px; padding: .5rem .85rem; }
+/* שלב 150: גרסאות ישנות ב"מה חדש" מקופלות מתחת לכותרת (הכותרת נשארת כותרת רמה 2 בתוך summary). המשולש הוא הכלל הכללי של כל details באתר (upgrade127.css) */
+.whats-old summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.whats-old summary h2 { margin: 0; }
+.whats-old[open] summary { margin-bottom: .25rem; }
+.whats-old summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
 .tabs button { min-height: 44px; }
 .tabs button[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--glow); color: var(--on-accent); font-weight: 700; }
@@ -2309,8 +2315,9 @@ html.hc .write-bar, html.hc .bottom-nav { backdrop-filter: none; background: #00
 /* 304: כרטיסים מתהפכים */
 .flip-wrap { margin: 12px 0; }
 .flip-grid { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; perspective: 1000px; }
-.flip-card { position: relative; display: block; width: 100%; min-height: 200px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transform-style: preserve-3d; }
-.flip-face { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--sh-2); backface-visibility: hidden; overflow: auto; }
+.flip-card { position: relative; display: grid; width: 100%; min-height: 200px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transform-style: preserve-3d; }
+/* שלב 150: שני צידי הכרטיס חולקים תא אחד, והכרטיס גבוה כמו הארוך שבהם. קודם הצד האחורי היה מוחלט עם גלילה פנימית, וגלילה בתוך כפתור אי אפשר להגיע אליה במקלדת */
+.flip-face { position: relative; grid-area: 1 / 1; display: flex; flex-direction: column; gap: 6px; justify-content: center; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--sh-2); backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); font-size: 0.95rem; line-height: 1.5; justify-content: flex-start; }
 .flip-front em { color: var(--muted); font-style: normal; font-size: 0.85rem; }
 @media (prefers-reduced-motion: no-preference) { .flip-card { transition: transform 0.55s; } .flip-card.is-flipped { transform: rotateY(180deg); } }

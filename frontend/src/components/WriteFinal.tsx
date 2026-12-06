@@ -434,6 +434,14 @@ export function TourButton({ kind }: { kind: "home" | "write" }) {
  */
 export const WHATS_NEW: { v: number; title: string; items: { id: string; text: string }[] }[] = [
   {
+    v: 150,
+    title: "שלב 150: אזהרות בטיחות מדויקות יותר ודף קצר יותר",
+    items: [
+      { id: "safety150", text: "אזהרות בטיחות מדויקות יותר: הסורק בעמוד הפעולה ובעורך הכתיבה מזהה עכשיו סיכון לפי מילה שלמה. המילים מראש, מסורת, חוזרים והרצפה כבר לא מפעילות אזהרות על אש, כלי חד, זרים וריצה, ולכן אזהרה שנשארת היא כנראה אמיתית. אזהרות על מדורה, נרות, ריצה או מסור נשארו" },
+      { id: "whatsnew150", text: "דף 'מה חדש' קצר יותר: שתי הגרסאות האחרונות פתוחות, והגרסאות הישנות נפתחות בלחיצה על הכותרת שלהן" },
+    ],
+  },
+  {
     v: 148,
     title: "שלבים 135 עד 148: ערכות מוכנות, חודש בלחיצה, חיפוש לפי משפט ו'נבדקה בשטח'",
     items: [
@@ -564,16 +572,16 @@ export const WHATS_NEW: { v: number; title: string; items: { id: string; text: s
   },
 ];
 
+/** שלב 150: שתי הגרסאות האחרונות פתוחות. הישנות מקופלות מתחת לכותרת, כדי שהדף לא יהיה ארוך (69 פריטים עם משוב לכל אחד). */
+export const OPEN_VERSIONS = 2;
+
 /** 198 + 199. */
 export function WhatsNewPage() {
   useEffect(() => storageSet(SEEN, String(LATEST_VERSION)), []);
   return (
     <div>
-      {WHATS_NEW.map((r) => (
-        <section key={r.v} className="card" aria-labelledby={`wn-${r.v}`}>
-          <h2 id={`wn-${r.v}`} className="section-title">
-            {r.title}
-          </h2>
+      {WHATS_NEW.map((r, i) => {
+        const list = (
           <ul className="plain-list">
             {r.items.map((it) => (
               <li key={it.id}>
@@ -584,8 +592,28 @@ export function WhatsNewPage() {
               </li>
             ))}
           </ul>
-        </section>
-      ))}
+        );
+        if (i < OPEN_VERSIONS) {
+          return (
+            <section key={r.v} className="card" aria-labelledby={`wn-${r.v}`}>
+              <h2 id={`wn-${r.v}`} className="section-title">
+                {r.title}
+              </h2>
+              {list}
+            </section>
+          );
+        }
+        return (
+          <details key={r.v} className="card whats-old">
+            <summary>
+              <h2 id={`wn-${r.v}`} className="section-title">
+                {r.title}
+              </h2>
+            </summary>
+            {list}
+          </details>
+        );
+      })}
     </div>
   );
 }

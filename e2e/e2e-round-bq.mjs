@@ -14,6 +14,10 @@ const ONLY = process.env.SWEEP_ONLY ? new RegExp(process.env.SWEEP_ONLY) : null;
 const MAX = Number(process.env.SWEEP_MAX || 16); // מצבים (לחיצות) לכל עמוד ולכל מצב תצוגה
 const CONC = Number(process.env.SWEEP_CONC || 3);
 const BUDGET = Number(process.env.SWEEP_BUDGET_MS || 90_000);
+// שלב 150: שעון עצר לכל עמוד. התקציב למעלה נבדק רק בין לחיצות, ולכן עמוד שנתקע באמצע פעולה (ציור איטי מאוד בלי כרטיס מסך, למשל) עצר את כל הסריקה שעות בלי שורת התקדמות.
+// עכשיו עמוד שלא סיים אחרי התקציב ועוד SWEEP_HARD_EXTRA_MS (ברירת מחדל 150 שניות) נחתך ונרשם כשגיאה עם הפעולה האחרונה, וממשיכים לעמוד הבא.
+const HARD = BUDGET + Number(process.env.SWEEP_HARD_EXTRA_MS || 150_000);
+const lastAct = new Map(); // עמוד ← הפעולה האחרונה שהתחילה בו, לשורת התקלה כשהוא נתקע
 const J = { "Content-Type": "application/json" };
 
 const MODES = {
@@ -31,7 +35,7 @@ const FLOW_NAMES = ["sheet", "wizard", "palette", "login", "focus", "mascot", "s
 const FLOWS_WANT = !process.env.SWEEP_FLOWS ? FLOW_NAMES : process.env.SWEEP_FLOWS === "none" ? [] : process.env.SWEEP_FLOWS.split(",").filter((f) => FLOW_NAMES.includes(f));
 
 // לא לוחצים על דברים שהורסים, מנתקים או שולחים החוצה. כל השאר נבדק.
-export const DENY = /מחק|מחיקה|הסר|התנתק|יציאה|שלח|פרסם|אפס|ארכב|שחזר|הפעל תרגיל|החלף סיסמה|נקה הכול|צור משתמש|הוסף משתמש|ייצוא|ייצא|הורד|הדפס|logout|delete|remove/i;
+export const DENY = /מחק|מחיקה|הסר|התנתק|יציאה|שלח|פרסם|פרסום|אפס|ארכב|שחזר|הפעל תרגיל|החלף סיסמה|נקה הכול|צור משתמש|הוסף משתמש|ייצוא|ייצא|הורד|הדפס|logout|delete|remove/i;
 
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log(c ? "OK  " : "FAIL", m); };
@@ -136,7 +140,7 @@ async function axe(p, where) {
     for (const n of v.nodes) {
       const target = n.target.join(" ");
       const key = `${v.id}|${target.replace(/\d+/g, "#")}`;
-      const f = findings.get(key) ?? { rule: v.id, impact: v.impact, help: v.help, target, html: n.html.slice(0, 160), where: new Set() };
+      const f = findings.get(key) ?? { rule: v.id, impact: v.impact, help: v.help, target, html: n.html.slice(0, 160), msg: (n.any.concat(n.all)[0]?.message || "").slice(0, 220), where: new Set() };
       f.where.add(where);
       findings.set(key, f);
     }
@@ -213,6 +217,8 @@ async function explore(p, where, startUrl, { max = MAX, budget = BUDGET, scope }
     done.add(cand.kind + "|" + cand.label);
     const loc = p.locator(`[data-sw="${cand.i}"]`).first();
     if (!(await loc.count())) continue;
+    lastAct.set(where, `לחיצה על "${cand.label}" (${cand.kind})`);
+    if (process.env.SWEEP_TRACE) console.log("פעולה", where, `"${cand.label}" (${cand.kind})`, await p.evaluate(() => `${document.querySelectorAll("*").length} צמתים, ${document.getAnimations().length} אנימציות, ${Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6)}MB`).catch(() => "?"), `${Math.round((Date.now() - t0) / 1000)}s`);
     const before = await sig(p);
     try {
       await loc.scrollIntoViewIfNeeded({ timeout: 1500 });
@@ -230,6 +236,7 @@ async function explore(p, where, startUrl, { max = MAX, budget = BUDGET, scope }
     const after = await sig(p);
     if (after === before) continue; // לא השתנה כלום על המסך
     const label = `${where} אחרי "${cand.label}" (${cand.kind})`;
+    lastAct.set(where, `axe אחרי "${cand.label}" (${cand.kind})`);
     await axe(p, label);
     const dlg = await dialogProbe(p);
     if (dlg) {
@@ -332,18 +339,35 @@ async function exploreForms(p, where, startUrl) {
 
 async function sweepRoute(route, mode) {
   const where = `${route} [${mode}]`;
+  const t0 = Date.now();
   const { c, p } = await newPage(mode);
-  try {
+  let timer;
+  const hung = new Promise((res) => { timer = setTimeout(() => res("hung"), HARD); });
+  const work = (async () => {
+    lastAct.set(where, "טעינת העמוד");
     await p.goto(B + route, { waitUntil: "domcontentloaded", timeout: 30000 });
     await settle(p);
-    if (p.url().includes("/login") && route !== "/login") { console.log("SKIP ", where, "→ הועבר לכניסה"); return; }
+    if (p.url().includes("/login") && route !== "/login") { console.log("SKIP ", where, "→ הועבר לכניסה"); return "skip"; }
+    lastAct.set(where, "axe במנוחה");
     await axe(p, where + " (במנוחה)");
+    lastAct.set(where, CREATE ? "שליחה ריקה של טפסים" : "בחירת מצבים ללחיצה");
     if (CREATE) await exploreForms(p, where, p.url());
-    await explore(p, where, p.url());
+    return await explore(p, where, p.url());
+  })();
+  work.catch(() => {}); // אם העמוד נחתך, ההמשך שלו נכשל כשההקשר נסגר, וזה לא צריך להפיל את הסריקה
+  try {
+    const r = await Promise.race([work, hung]);
+    if (r === "hung") {
+      console.log("HUNG ", where, `→ נחתך אחרי ${Math.round((Date.now() - t0) / 1000)} שניות, הפעולה האחרונה: ${lastAct.get(where)}`);
+      errors.add(`sweep ${where}: העמוד לא סיים תוך ${Math.round(HARD / 1000)} שניות ונחתך (הפעולה האחרונה: ${lastAct.get(where)})`);
+    } else if (r !== "skip") {
+      console.log(`עמוד ${where}: ${r} מצבים, ${Math.round((Date.now() - t0) / 1000)} שניות`);
+    }
   } catch (e) {
     errors.add(`sweep ${where}: ${e.message.split("\n")[0].slice(0, 120)}`);
   } finally {
-    await c.close();
+    clearTimeout(timer);
+    await Promise.race([c.close().catch(() => {}), new Promise((r) => setTimeout(r, 15_000))]);
   }
 }
 
@@ -788,7 +812,7 @@ await browser.close();
 console.log(`\nנסרקו ${jobs.length} שילובי עמוד ותצוגה, ${statesTried} מצבים, ${axeRuns} הרצות axe, ב-${Math.round((Date.now() - t00) / 1000)} שניות`);
 const list2 = [...findings.values()].sort((a, b) => b.where.size - a.where.size);
 ok(list2.length === 0, `axe: ${list2.length} ממצאים ייחודיים במצבים אינטראקטיביים`);
-for (const f of list2) console.log(`  ${f.impact}  ${f.rule}  ${f.target.slice(0, 90)}\n      ${f.help}\n      ${f.html}\n      ב-${f.where.size} מצבים, למשל: ${[...f.where][0]}`);
+for (const f of list2) console.log(`  ${f.impact}  ${f.rule}  ${f.target.slice(0, 90)}\n      ${f.help}${f.msg ? "\n      " + f.msg : ""}\n      ${f.html}\n      ב-${f.where.size} מצבים, למשל: ${[...f.where][0]}`);
 ok(focusIssues.length === 0, `מיקוד בחלונות: ${focusIssues.length} בעיות`);
 for (const m of [...new Set(focusIssues)]) console.log("  " + m);
 console.log(errors.size ? "שגיאות דפדפן:\n" + [...errors].join("\n") : "אין שגיאות דפדפן");

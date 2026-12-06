@@ -30,6 +30,11 @@ export interface TimelineResult {
 
 export const PHASE_LABELS: Record<Phase, string> = { opening: "פתיחה", body: "גוף", closing: "סיום" };
 
+/** שלב 150: "דקה אחת" ולא "1 דקות". שאר המספרים כרגיל. */
+export function minutesLabel(n: number): string {
+  return n === 1 ? "דקה אחת" : `${n} דקות`;
+}
+
 /** הסטייה המותרת בין סכום הדקות בשלבים למשך המתוכנן: 5%, ולפחות 2 דקות. */
 export function timelineTolerance(planned: number): number {
   return Math.max(2, Math.round(planned * 0.05));
@@ -75,7 +80,7 @@ export function timelineCheck(stages: TimelineStage[], planned: number): Timelin
     if (total && longest.minutes / total > 0.6) warnings.push({ id: "dominant", level: "medium", text: `השלב "${longest.name}" תופס ${longest.pct}% מהזמן. כדאי לוודא שיש מקום לשאר השלבים.` });
     if (segments[0].pct > 25) warnings.push({ id: "long-opening", level: "medium", text: `הפתיחה תופסת ${segments[0].pct}% מהזמן. פתיחה טובה קצרה ומעוררת עניין.` });
     const last = segments[n - 1];
-    if (total >= 30 && last.minutes < 3) warnings.push({ id: "short-closing", level: "medium", text: `הסיום קצר (${last.minutes} דקות). בלי סיכום החניכים לא מגבשים מה למדו.` });
+    if (total >= 30 && last.minutes < 3) warnings.push({ id: "short-closing", level: "medium", text: `הסיום קצר (${minutesLabel(last.minutes)}). בלי סיכום החניכים לא מגבשים מה למדו.` });
   }
   const summary = warnings.length ? `${warnings.length} הערות על חלוקת הזמן.` : `חלוקת הזמן מאוזנת: ${total} דקות.`;
   return { total, planned: plan, diff, status, segments, warnings, summary };

@@ -34,13 +34,15 @@ export function TimelineBar({ stages, planned }: { stages: { name: string; minut
         ))}
       </ol>
       {t.warnings.length > 0 ? (
-        <ul className="tl-warn" role="status">
-          {t.warnings.map((w) => (
-            <li key={w.id} className={w.level === "high" ? "tl-high" : ""}>
-              {w.text}
-            </li>
-          ))}
-        </ul>
+        <div role="status">
+          <ul className="tl-warn">
+            {t.warnings.map((w) => (
+              <li key={w.id} className={w.level === "high" ? "tl-high" : ""}>
+                {w.text}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <p className="hint">{t.summary}</p>
       )}

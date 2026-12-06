@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { storageGet } from "@/lib/api";
 
 const SEEN = "scout.whatsnew.seen";
-export const LATEST_VERSION = 148; // שלב 149: חייב להיות שווה למספר הגרסה הראשונה ב-WHATS_NEW (WriteFinal.tsx), אחרת התג "חדש" לא יופיע או לא ייעלם. נשמר בבדיקה.
+export const LATEST_VERSION = 150; // שלב 150 (נקבע בשלב 149): חייב להיות שווה למספר הגרסה הראשונה ב-WHATS_NEW (WriteFinal.tsx), אחרת התג "חדש" לא יופיע או לא ייעלם. נשמר בבדיקה.
 export function NewBadge() {
   const [show, setShow] = useState(false);
   useEffect(() => setShow(Number(storageGet(SEEN) ?? 0) < LATEST_VERSION), []);

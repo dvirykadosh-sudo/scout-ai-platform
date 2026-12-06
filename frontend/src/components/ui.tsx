@@ -95,6 +95,22 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+
+  // שלב 150: תוכן שגולל חייב להיות נגיש גם למי שמשתמש רק במקלדת (axe: scrollable-region-focusable). אין בו תמיד משהו שאפשר למקד (חלון של טקסט וטבלה, למשל),
+  // ולכן כשהתוכן גולל הוא עצמו מקבל מיקוד, עם שם מכותרת החלון. כשהוא לא גולל אין עוד עצירה מיותרת במקלדת.
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!open || !el) { setScrolls(false); return; }
+    const check = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    ro?.observe(el);
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(check);
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => { ro?.disconnect(); mo?.disconnect(); };
+  }, [open]);
 
   // שלב 148: הכפתור שפתח את החלון מקבל את המיקוד בחזרה גם כשהרכיב שמחזיק את החלון מוריד אותו מהעמוד בסגירה (כך עושים רבים: מרנדרים אותו
   // רק כשהוא פתוח). חלון שמוסר בלי close() לא מחזיר מיקוד לבד. הרישום חייב לבוא לפני showModal, שמעביר את המיקוד פנימה.
@@ -135,7 +151,9 @@ export function Modal({
               ×
             </button>
           </div>
-          <div className="modal-content">{children}</div>
+          <div ref={contentRef} className="modal-content" {...(scrolls ? { tabIndex: 0, role: "region", "aria-labelledby": titleId } : {})}>
+            {children}
+          </div>
           {footer && <div className="modal-foot">{footer}</div>}
         </div>
       )}

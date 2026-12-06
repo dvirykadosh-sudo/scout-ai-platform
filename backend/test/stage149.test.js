@@ -92,11 +92,12 @@ describe("149.1 גרסת 'מה חדש'", () => {
     }
   });
 
-  it("שני הסעיפים החדשים מכסים את כל השלבים: 97 עד 134 ו-135 עד 148", () => {
-    assert.deepEqual(WN.slice(0, 2).map((r) => r.v), [148, 134]);
-    assert.match(WN[0].title, /135 עד 148/);
-    assert.match(WN[1].title, /97 עד 134/);
-    assert.equal(WN[2].v, 96, "הסעיף הקודם נשאר");
+  it("הסעיפים החדשים מכסים את כל השלבים: 97 עד 134, 135 עד 148, ושלב 150 (נוסף בשלב 150)", () => {
+    assert.deepEqual(WN.slice(0, 3).map((r) => r.v), [150, 148, 134]);
+    assert.match(WN[0].title, /שלב 150/);
+    assert.match(WN[1].title, /135 עד 148/);
+    assert.match(WN[2].title, /97 עד 134/);
+    assert.equal(WN[3].v, 96, "הסעיף הקודם נשאר");
   });
 });
 
