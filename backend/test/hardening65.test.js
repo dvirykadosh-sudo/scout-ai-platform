@@ -180,9 +180,9 @@ describe("41–52. מטמון, חיפוש ונכסים", () => {
 
   it("לוגו קטן, גופנים מקומיים וכותרות מטמון בקונפיגורציה של האתר", () => {
     const fe = path.join(ROOT, "frontend");
-    const small = fs.statSync(path.join(fe, "public/logo-maoz-320.v1.webp")).size;
+    const small = fs.statSync(path.join(fe, "public/logo-maoz-320.v2.webp")).size;
     assert.ok(small < 40_000, `הלוגו הקטן שוקל ${small}`);
-    assert.ok(fs.statSync(path.join(fe, "public/logo-maoz-640.v1.webp")).size < 80_000);
+    assert.ok(fs.statSync(path.join(fe, "public/logo-maoz-640.v2.webp")).size < 80_000);
     const css = fs.readFileSync(path.join(fe, "src/app/globals.css"), "utf8");
     assert.doesNotMatch(css, /fonts\.googleapis/);
     const layout = fs.readFileSync(path.join(fe, "src/app/layout.tsx"), "utf8");

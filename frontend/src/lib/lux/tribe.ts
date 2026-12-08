@@ -169,7 +169,7 @@ export async function extractTribe(version: string): Promise<TribePal | null> {
     im = await loadImg(`/api/logo?v=${encodeURIComponent(version)}`);
   } catch {
     try {
-      im = await loadImg("/logo-maoz-320.v1.webp");
+      im = await loadImg("/logo-maoz-320.v2.webp");
     } catch {
       return null;
     }

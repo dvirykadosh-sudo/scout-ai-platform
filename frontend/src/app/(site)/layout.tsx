@@ -18,7 +18,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <tr>
           <td>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img decoding="async" fetchPriority="low" src="/logo-maoz-320.v1.webp" alt="" width={64} height={64} />
+            <img decoding="async" fetchPriority="low" src="/logo-maoz-320.v2.webp" alt="" width={64} height={64} />
             <span>שבט מעוז · מחולל פעולות</span>
           </td>
         </tr>
@@ -27,7 +27,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <tr>
           <td>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img decoding="async" fetchPriority="low" className="print-wm" src="/logo-maoz-640.v1.webp" alt="" aria-hidden="true" />
+            <img decoding="async" fetchPriority="low" className="print-wm" src="/logo-maoz-640.v2.webp" alt="" aria-hidden="true" />
             {/* שלב 89: סימון המעטפת לפני הציור הראשון. בלי זה הכותרת מצוירת קודם בגובה מלא ואז מתכווצת (CLS של 0.44 בכל עמוד) */}
             <script dangerouslySetInnerHTML={{ __html: SHELL_INIT }} />
             <a className="skip-link" href="#main">

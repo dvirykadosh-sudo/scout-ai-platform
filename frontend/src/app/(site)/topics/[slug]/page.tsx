@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!t) notFound();
   const n = (await topicItems(t)).length;
   const ok = INDEXING && n >= MIN_ITEMS;
-  return { title: t.title, description: t.description, alternates: { canonical: `/topics/${t.slug}` }, openGraph: { type: "website", locale: "he_IL", title: t.title, description: t.description, images: [{ url: "/logo-maoz-640.v1.webp", width: 640, height: 640, type: "image/webp", alt: "לוגו שבט מעוז" }] }, twitter: { card: "summary", title: t.title, description: t.description }, robots: ok ? { index: true, follow: true } : { index: false, follow: true } };
+  return { title: t.title, description: t.description, alternates: { canonical: `/topics/${t.slug}` }, openGraph: { type: "website", locale: "he_IL", title: t.title, description: t.description, images: [{ url: "/logo-maoz-640.v2.webp", width: 640, height: 640, type: "image/webp", alt: "לוגו שבט מעוז" }] }, twitter: { card: "summary", title: t.title, description: t.description }, robots: ok ? { index: true, follow: true } : { index: false, follow: true } };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

@@ -25,8 +25,8 @@ const lines = (t: string) => t.split(/\n+/).map((l) => l.replace(/^\s*(?:[-•*]
 export function ExportStudio() {
   const { id } = useParams<{ id: string }>();
   // שלב 65: הלוגו המותאם של האדמין אם יש, ואחרת הקובץ המובנה (בלי בקשה ל-/api/logo שמחזירה 404)
-  const logoSrc = useLogoUrl() ?? "/logo-maoz-320.v1.webp";
-  const wmSrc = logoSrc.includes("/api/logo") ? logoSrc : "/logo-maoz-640.v1.webp";
+  const logoSrc = useLogoUrl() ?? "/logo-maoz-320.v2.webp";
+  const wmSrc = logoSrc.includes("/api/logo") ? logoSrc : "/logo-maoz-640.v2.webp";
   const [a, setA] = useState<Activity | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"doc" | "cards" | "poster" | "story" | "thanks">("doc");

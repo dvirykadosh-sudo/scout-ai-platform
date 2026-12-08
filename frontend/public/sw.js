@@ -3,14 +3,14 @@
 // שלב 85 (v4): עמודי "במכשיר" ו"מצב שטח" נשמרים מראש עם הקבצים שלהם, נכסים עם גרסה (hash בשם) נשמרים לתמיד,
 // עמוד שלא נשמר נופל לעמוד "במכשיר" כשאין רשת, וגרסה חדשה מחכה להסכמה ("יש גרסה חדשה") במקום להחליף קוד באמצע פעולה.
 // Push: התראה בלי תוכן; ה-service worker שואל את השרת מה להציג לפי כתובת המנוי.
-const VERSION = "v4";
+const VERSION = "v5";
 const MAX_ENTRIES = 60;
 const MAX_STATIC = 250;
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const SHELL = `shell-${VERSION}`;
 const OK_API = [/^\/api\/activities\/\d+$/, /^\/api\/meta$/];
-const PRECACHE = ["/field", "/device", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo-maoz-320.v1.webp"];
+const PRECACHE = ["/field", "/device", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo-maoz-320.v2.webp"];
 const VERSIONED = /^\/(_next\/static\/|shots\/|icon-|apple-touch-icon|logo-maoz-.*\.v\d+\.)/;
 
 self.addEventListener("install", (e) => {

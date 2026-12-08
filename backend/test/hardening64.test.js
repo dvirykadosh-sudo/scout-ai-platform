@@ -488,12 +488,12 @@ describe("29. Service Worker לא שומר תוכן אישי", () => {
     m.handlers.activate({ waitUntil: (p) => (waited = p) });
     await waited;
     assert.ok(m.deleted.includes("pages-v3"));
-    assert.ok(!m.deleted.includes("pages-v4"));
+    assert.ok(!m.deleted.includes("pages-v5"));
     const m2 = mk();
     let w2;
     m2.handlers.message({ data: "clear-private", waitUntil: (p) => (w2 = p) });
     await w2;
-    assert.deepEqual(m2.deleted, ["pages-v4"]);
+    assert.deepEqual(m2.deleted, ["pages-v5"]);
   });
 });
 
