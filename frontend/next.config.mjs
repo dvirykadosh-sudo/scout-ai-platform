@@ -25,7 +25,10 @@ const nextConfig = {
     return [
       { source: "/logo-maoz-320.v2.webp", headers: year },
       { source: "/logo-maoz-640.v2.webp", headers: year },
+      { source: "/icon-192.v2.png", headers: year },
       { source: "/icon-192.png", headers: week },
+      { source: "/icon-512.v2.png", headers: year },
+      { source: "/icon-384.v2.png", headers: year },
       { source: "/icon-512.png", headers: week },
       { source: "/icon-maskable-512.png", headers: week },
     ];

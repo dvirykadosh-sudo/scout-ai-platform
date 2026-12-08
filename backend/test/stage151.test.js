@@ -41,7 +41,7 @@ describe("שלב 151: לוגו v2", () => {
   });
 
   it("אייקוני PWA, apple-touch והתוסף בגדלים הנכונים", () => {
-    const want = { "frontend/public/icon-192.png": 192, "frontend/public/icon-384.png": 384, "frontend/public/icon-512.png": 512, "frontend/public/icon-maskable-512.png": 512, "frontend/public/apple-touch-icon.png": 180, "extension/icons/16.png": 16, "extension/icons/32.png": 32, "extension/icons/48.png": 48, "extension/icons/128.png": 128 };
+    const want = { "frontend/public/icon-192.png": 192, "frontend/public/icon-384.png": 384, "frontend/public/icon-512.png": 512, "frontend/public/icon-192.v2.png": 192, "frontend/public/icon-384.v2.png": 384, "frontend/public/icon-512.v2.png": 512, "frontend/public/icon-maskable-512.png": 512, "frontend/public/apple-touch-icon.png": 180, "extension/icons/16.png": 16, "extension/icons/32.png": 32, "extension/icons/48.png": 48, "extension/icons/128.png": 128 };
     for (const [f, n] of Object.entries(want)) {
       const p = png(f);
       assert.deepEqual([p.w, p.h], [n, n], f);
@@ -71,6 +71,18 @@ describe("שלב 151: לוגו v2", () => {
     const sw = read("frontend/public/sw.js");
     assert.match(sw, /const VERSION = "v5";/);
     assert.match(sw, /logo-maoz-320\.v2\.webp/);
+  });
+
+  it("אייקוני האפליקציה מוגשים בשם עם גרסה (v2) ומטמון שנתי: מטמון הקצה של Render שמר את הישנים שבוע (נמצא באתר החי)", () => {
+    const man = read("frontend/public/manifest.webmanifest");
+    assert.doesNotMatch(man, /\/icon-(192|384|512)\.png/);
+    for (const n of [192, 384, 512]) assert.match(man, new RegExp(`/icon-${n}\\.v2\\.png`));
+    assert.doesNotMatch(read("frontend/src/app/layout.tsx"), /"\/icon-192\.png"/);
+    assert.doesNotMatch(read("frontend/public/sw.js"), /\/icon-(192|512)\.png/);
+    const nc = read("frontend/next.config.mjs");
+    for (const n of [192, 384, 512]) assert.match(nc, new RegExp(`source: "/icon-${n}\\.v2\\.png", headers: year`));
+    const a = fs.readFileSync(path.join(ROOT, "frontend/public/icon-192.png")), b = fs.readFileSync(path.join(ROOT, "frontend/public/icon-192.v2.png"));
+    assert.ok(a.equals(b), "העותק עם הגרסה זהה לקובץ הקיים");
   });
 
   it("מחולל הלוגו נשמר בריפו (tools/logo), כך שאפשר לשחזר ולשנות את הסמל", () => {

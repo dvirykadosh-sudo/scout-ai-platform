@@ -10,7 +10,7 @@ const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const SHELL = `shell-${VERSION}`;
 const OK_API = [/^\/api\/activities\/\d+$/, /^\/api\/meta$/];
-const PRECACHE = ["/field", "/device", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/logo-maoz-320.v2.webp"];
+const PRECACHE = ["/field", "/device", "/manifest.webmanifest", "/icon-192.v2.png", "/icon-512.v2.png", "/logo-maoz-320.v2.webp"];
 const VERSIONED = /^\/(_next\/static\/|shots\/|icon-|apple-touch-icon|logo-maoz-.*\.v\d+\.)/;
 
 self.addEventListener("install", (e) => {
@@ -124,7 +124,7 @@ self.addEventListener("push", (e) => {
       } catch {
         /* בלי רשת: ההודעה הכללית */
       }
-      await self.registration.showNotification(msg.title, { body: msg.body, icon: "/icon-192.png", badge: "/icon-192.png", lang: "he", dir: "rtl", tag: "maoz-reminder", data: { url: msg.url || "/calendar" } });
+      await self.registration.showNotification(msg.title, { body: msg.body, icon: "/icon-192.v2.png", badge: "/icon-192.v2.png", lang: "he", dir: "rtl", tag: "maoz-reminder", data: { url: msg.url || "/calendar" } });
     })(),
   );
 });
